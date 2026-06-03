@@ -1,3 +1,27 @@
+# Build and Release workflow
+#
+# Triggered on every push to main (or manually via workflow_dispatch).
+#
+# The version in pubspec.yaml is the single source of truth for releases.
+# If the version has no corresponding git tag yet, the pipeline builds and
+# publishes a new release, then creates the tag automatically.
+# If the tag already exists, the pipeline skips all builds (no duplicate releases).
+#
+# Steps:
+#   1. check-version  — Reads the version from pubspec.yaml and checks whether
+#                       a git tag for that version already exists. If it does,
+#                       the rest of the pipeline is skipped.
+#   2. build-windows  — Builds a Flutter Windows executable and zips it.
+#   3. build-linux    — Builds a Flutter Linux executable and zips it.
+#   4. build-android  — Signs and builds a release APK using the keystore stored
+#                       in GitHub secrets.
+#   5. release        — Creates the git tag, then publishes a GitHub Release with
+#                       the Windows zip, Linux zip, and Android APK as assets.
+#
+# To release: bump the version in pubspec.yaml and push to main. That's it.
+#
+# Required secrets: SUPABASE_URL, SUPABASE_KEY, ANDROID_KEYSTORE_BASE64, ANDROID_KEY_PASSWORD
+
 name: Build and Release
 
 on:
@@ -16,33 +40,25 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       should_release: ${{ steps.check.outputs.should_release }}
-      version: ${{ steps.info.outputs.version }}
       tag_name: ${{ steps.info.outputs.tag_name }}
-      min_version: ${{ steps.info.outputs.min_version }}
-      update_url: ${{ steps.info.outputs.update_url }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Extract Info from pubspec.yaml
+      - name: Extract version from pubspec.yaml
         id: info
         run: |
           VERSION=$(yq eval '.version' pubspec.yaml | cut -d'+' -f1)
-          MIN_VERSION=$(yq eval '.update_config.min_supported_version' pubspec.yaml)
-          UPDATE_URL=$(yq eval '.update_config.update_url' pubspec.yaml)
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
           echo "tag_name=v$VERSION" >> $GITHUB_OUTPUT
-          echo "min_version=$MIN_VERSION" >> $GITHUB_OUTPUT
-          echo "update_url=$UPDATE_URL" >> $GITHUB_OUTPUT
 
       - name: Check if tag exists
         id: check
         run: |
           if git rev-parse "${{ steps.info.outputs.tag_name }}" >/dev/null 2>&1; then
             echo "should_release=false" >> $GITHUB_OUTPUT
-            echo "Version ${{ steps.info.outputs.tag_name }} already exists. Skipping release."
+            echo "Version ${{ steps.info.outputs.tag_name }} already tagged. Skipping release."
           else
             echo "should_release=true" >> $GITHUB_OUTPUT
           fi
@@ -182,7 +198,6 @@ jobs:
           path: artifacts
 
       - name: Create Release
-        id: create_release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.check-version.outputs.tag_name }}
