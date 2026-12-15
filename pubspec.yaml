@@ -20,7 +20,7 @@ version: 0.0.9+1
 
 # Custom metadata for the update system
 update_config:
-  min_supported_version: 0.0.7
+  min_supported_version: 0.0.9
   update_url: https://github.com/zOuateRabbit/opengoalz/releases
 
 environment:
