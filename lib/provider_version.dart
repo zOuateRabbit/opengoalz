@@ -19,7 +19,7 @@ class VersionProvider extends ChangeNotifier {
 
   Future<void> _fetchFromGithub() async {
     const rawUrl =
-        'https://raw.githubusercontent.com/Pierre160493/opengoalz/main/pubspec.yaml';
+        'https://raw.githubusercontent.com/zOuateRabbit/opengoalz/main/pubspec.yaml';
     final response = await http.get(Uri.parse(rawUrl));
 
     if (response.statusCode == 200) {

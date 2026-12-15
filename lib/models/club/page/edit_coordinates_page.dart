@@ -75,7 +75,7 @@ class _EditCoordinatesPageState extends State<EditCoordinatesPage> {
         Uri.parse(url),
         headers: {
           'User-Agent':
-              'OpenGoalz/1.0 (https://github.com/Pierre160493/opengoalz)'
+              'OpenGoalz/1.0 (https://github.com/zOuateRabbit/opengoalz)'
         },
       );
       if (response.statusCode == 200) {

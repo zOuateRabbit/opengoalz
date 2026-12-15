@@ -10,7 +10,7 @@ You manage all of the club's decisions in order to climb the ranks and be the be
 
 The goal is to create a more realistic and dynamic experience than Hattrick and a multiplayer experience that is more fun than Football Manager.
 
-You will find all you need to know about **OpenGoalZ** in the following wiki: <https://github.com/Pierre160493/opengoalz/wiki>:
+You will find all you need to know about **OpenGoalZ** in the following wiki: <https://github.com/zOuateRabbit/opengoalz/wiki>:
 
 ## Contributing
 
@@ -40,7 +40,7 @@ The game is designed to be played on:
   - Android: ✅
   - iOS: ❓
 
-You will find all the releases here <https://github.com/Pierre160493/opengoalz/releases>
+You will find all the releases here <https://github.com/zOuateRabbit/opengoalz/releases>
 
 ## Community
 
