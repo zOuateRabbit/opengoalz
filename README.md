@@ -8,7 +8,7 @@
 
 You manage all of the club's decisions in order to climb the ranks and be the best club against other managers online !
 
-The goal is to create a more realistic and dynamic experience than Hattrick and a multiplayer experience that is more fun than Football Manager.
+It started as a fan project, inspired by Hattrick and Football Manager: an online multiplayer world like Hattrick, with some of the depth of Football Manager, free and open source.
 
 You will find all you need to know about **OpenGoalZ** in the following wiki: <https://github.com/zOuateRabbit/opengoalz/wiki>:
 
@@ -46,6 +46,6 @@ You will find all the releases here <https://github.com/zOuateRabbit/opengoalz/r
 
 Join our community on Discord to discuss the project, share ideas, and get support: <https://discord.gg/M2eQ3HK7vQ>
 
-## LicenseU
+## License
 
 This project is licensed under the MIT License.
