@@ -24,12 +24,12 @@ class PlayerShirtNumberIcon extends StatelessWidget {
   final Color? hasNumberColor;
 
   const PlayerShirtNumberIcon({
-    Key? key,
+    super.key,
     required this.player,
     this.customIcon,
     this.noNumberColor,
     this.hasNumberColor,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

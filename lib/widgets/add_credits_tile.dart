@@ -11,7 +11,7 @@ class ClaimCreditsTile extends StatelessWidget {
 
   final Profile user;
 
-  const ClaimCreditsTile({Key? key, required this.user}) : super(key: key);
+  const ClaimCreditsTile({super.key, required this.user});
 
   @override
   Widget build(BuildContext context) {

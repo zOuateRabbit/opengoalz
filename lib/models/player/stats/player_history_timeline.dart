@@ -8,8 +8,7 @@ import 'package:opengoalz/widgets/error_with_back_button.dart';
 class PlayerHistoryTimeline extends StatefulWidget {
   final Player player;
 
-  const PlayerHistoryTimeline({Key? key, required this.player})
-      : super(key: key);
+  const PlayerHistoryTimeline({super.key, required this.player});
 
   @override
   _PlayerHistoryTimelineState createState() => _PlayerHistoryTimelineState();

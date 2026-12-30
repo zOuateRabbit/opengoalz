@@ -20,8 +20,7 @@ class StaffDetailTab extends StatelessWidget {
   final Club club;
   final String title;
 
-  const StaffDetailTab({Key? key, required this.club, required this.title})
-      : super(key: key);
+  const StaffDetailTab({super.key, required this.club, required this.title});
 
   @override
   Widget build(BuildContext context) {

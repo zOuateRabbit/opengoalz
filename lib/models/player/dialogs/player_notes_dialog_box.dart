@@ -7,7 +7,7 @@ import 'package:opengoalz/postgresql_requests.dart';
 
 class PlayerNotesDialogBox extends StatefulWidget {
   final Player player;
-  PlayerNotesDialogBox({required this.player});
+  const PlayerNotesDialogBox({super.key, required this.player});
   @override
   _PlayerNotesDialogBoxState createState() => _PlayerNotesDialogBoxState();
 }

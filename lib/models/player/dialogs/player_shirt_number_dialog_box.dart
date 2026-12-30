@@ -10,7 +10,7 @@ import 'package:provider/provider.dart';
 
 class PlayerShirtNumberDialogBox extends StatefulWidget {
   final Player player;
-  PlayerShirtNumberDialogBox({required this.player});
+  const PlayerShirtNumberDialogBox({super.key, required this.player});
   @override
   _PlayerShirtNumberDialogBoxState createState() =>
       _PlayerShirtNumberDialogBoxState();

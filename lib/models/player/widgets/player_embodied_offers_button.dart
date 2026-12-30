@@ -10,8 +10,7 @@ import 'package:provider/provider.dart';
 class PlayerEmbodiedOffersButton extends StatelessWidget {
   final Player player;
 
-  const PlayerEmbodiedOffersButton({Key? key, required this.player})
-      : super(key: key);
+  const PlayerEmbodiedOffersButton({super.key, required this.player});
 
   @override
   Widget build(BuildContext context) {

@@ -28,7 +28,7 @@ import 'package:opengoalz/models/club/page/edit_coordinates_page.dart';
 
 class ClubPage extends StatefulWidget {
   final int idClub;
-  const ClubPage({Key? key, required this.idClub}) : super(key: key);
+  const ClubPage({super.key, required this.idClub});
 
   static Route<void> route(int idClub) {
     return MaterialPageRoute(
@@ -228,7 +228,7 @@ class _ClubPageState extends State<ClubPage> {
                               ),
                             ),
                             Text(
-                              '${formatDate(club.createdAt)}',
+                              formatDate(club.createdAt),
                               style: TextStyle(fontSize: fontSizeSmall),
                             ),
                           ],
@@ -253,9 +253,7 @@ class _ClubPageState extends State<ClubPage> {
                             club.userSince == null
                                 ? 'This club doesn'
                                     't have a human manager, invite a friend !'
-                                : 'Since: ' +
-                                    DateFormat.yMMMMd('en_US')
-                                        .format(club.userSince!),
+                                : 'Since: ${DateFormat.yMMMMd('en_US').format(club.userSince!)}',
                             style: styleItalicBlueGrey.copyWith(
                                 fontSize: fontSizeSmall)),
                         onTap: club.userSince == null

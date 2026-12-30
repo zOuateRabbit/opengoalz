@@ -8,10 +8,10 @@ class PlayerSortButton extends StatelessWidget {
   final VoidCallback onSort;
 
   const PlayerSortButton({
-    Key? key,
+    super.key,
     required this.players,
     required this.onSort,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

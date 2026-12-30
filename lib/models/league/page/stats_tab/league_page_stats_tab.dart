@@ -17,7 +17,7 @@ import 'package:rxdart/rxdart.dart';
 class LeaguePageStatsTab extends StatelessWidget {
   final League league;
 
-  const LeaguePageStatsTab({Key? key, required this.league}) : super(key: key);
+  const LeaguePageStatsTab({super.key, required this.league});
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +48,7 @@ class LeaguePageStatsTab extends StatelessWidget {
       ..sort((a, b) => b.value.compareTo(a.value));
     sortedPlayerAssists = sortedPlayerAssists.toList();
 
-    Stream<List<Player>> _playersStream = supabase
+    Stream<List<Player>> playersStream = supabase
         .from('players')
         .stream(primaryKey: ['id'])
         .inFilter(
@@ -89,7 +89,7 @@ class LeaguePageStatsTab extends StatelessWidget {
         });
 
     return StreamBuilder<List<Player>>(
-        stream: _playersStream,
+        stream: playersStream,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return loadingCircularAndText('Loading top scorers and assists');
@@ -98,13 +98,14 @@ class LeaguePageStatsTab extends StatelessWidget {
           } else if (!snapshot.hasData) {
             return ErrorWithBackButton(errorMessage: 'No data available');
           } else {
-            Map<int, Player> players = Map.fromIterable(snapshot.data!,
-                key: (player) => player.id, value: (player) => player);
+            Map<int, Player> players = {
+              for (var player in snapshot.data!) player.id: player
+            };
             return DefaultTabController(
               length: 2,
               child: Column(
                 children: [
-                  Container(
+                  SizedBox(
                     height: 42, // Set the height as per your requirement
                     child: TabBar(
                       tabs: [
@@ -156,7 +157,7 @@ class LeaguePageStatsTab extends StatelessWidget {
                         ? Colors.amber
                         : Colors.blue,
             child: Text(
-              '${rank}.',
+              '$rank.',
               style: TextStyle(
                   color: Colors.black,
                   fontSize: fontSizeLarge,

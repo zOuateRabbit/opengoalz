@@ -13,7 +13,7 @@ import 'package:opengoalz/models/mails/mail_list.dart';
 import '../models/club/class/club_widgets.dart';
 
 class MailsPage extends StatefulWidget {
-  const MailsPage({Key? key}) : super(key: key);
+  const MailsPage({super.key});
 
   static Route<void> route() {
     return MaterialPageRoute(
@@ -26,10 +26,10 @@ class MailsPage extends StatefulWidget {
 }
 
 class _MailsPageState extends State<MailsPage> {
-  bool _filterGameResult = true;
-  bool _filterTransferInfo = true;
-  bool _filterSeasonInfo = true;
-  bool _filterClubInfo = true;
+  final bool _filterGameResult = true;
+  final bool _filterTransferInfo = true;
+  final bool _filterSeasonInfo = true;
+  final bool _filterClubInfo = true;
 
   @override
   void initState() {

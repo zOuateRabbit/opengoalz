@@ -12,7 +12,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 class TeamCompTab extends StatefulWidget {
   final TeamComp? teamcomp;
 
-  const TeamCompTab({Key? key, required this.teamcomp}) : super(key: key);
+  const TeamCompTab({super.key, required this.teamcomp});
 
   @override
   _TeamCompTabState createState() => _TeamCompTabState();
@@ -352,8 +352,7 @@ class _TeamCompTabState extends State<TeamCompTab> {
                           playerWithPosition: playerWithPosition,
                           teamComp: selectedTeamcomp,
                         ),
-                      ))
-                  .toList(),
+                      )),
               SizedBox(width: width),
             ],
           ),

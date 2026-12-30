@@ -7,8 +7,7 @@ import 'package:opengoalz/extensionBuildContext.dart';
 class LeagueOtherLeaguesSelectionWidget extends StatelessWidget {
   final League league;
 
-  const LeagueOtherLeaguesSelectionWidget({Key? key, required this.league})
-      : super(key: key);
+  const LeagueOtherLeaguesSelectionWidget({super.key, required this.league});
 
   @override
   Widget build(BuildContext context) {

@@ -11,19 +11,19 @@ Future<bool> operationInDB(
   Map<String, Object?>? data,
   Map<String, Object>? matchCriteria,
   Map<String, List<dynamic>>? inFilterMatchCriteria,
-  String? messageSuccess = null,
+  String? messageSuccess,
 }) async {
   /// Check if data is present for the INSERT and UPDATE operation
   if (['INSERT', 'UPDATE', 'FUNCTION'].contains(operationType.toUpperCase())) {
     if (data == null) {
       throw Exception(
-          'Data is required for the ${operationType} operation in the operationInDB function');
+          'Data is required for the $operationType operation in the operationInDB function');
     }
   }
   if (['UPDATE', 'DELETE'].contains(operationType.toUpperCase())) {
     if (inFilterMatchCriteria == null && matchCriteria == null) {
       throw Exception(
-          'matchCriteria is required for the ${operationType} operation in the operationInDB function');
+          'matchCriteria is required for the $operationType operation in the operationInDB function');
     }
   }
   try {

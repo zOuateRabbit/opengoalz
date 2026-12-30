@@ -11,7 +11,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../constants.dart';
 
 class SplashPage extends StatefulWidget {
-  const SplashPage({Key? key}) : super(key: key);
+  const SplashPage({super.key});
 
   @override
   SplashPageState createState() => SplashPageState();
@@ -70,7 +70,7 @@ class SplashPageState extends State<SplashPage> {
         Provider.of<VersionProvider>(context, listen: false);
     bool needsUpdate = versionProvider.needsUpdate;
     print(
-        '[SplashPage: Version Check] Remote version: ${versionProvider.latestVersion}, Local version: ${localVersion}, Needs update: ${needsUpdate}');
+        '[SplashPage: Version Check] Remote version: ${versionProvider.latestVersion}, Local version: $localVersion, Needs update: $needsUpdate');
 
     return needsUpdate;
   }

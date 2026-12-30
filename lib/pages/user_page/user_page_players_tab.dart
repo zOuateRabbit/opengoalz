@@ -9,7 +9,7 @@ import 'package:opengoalz/pages/user_page/user_page_add_player_tile.dart';
 class UserPagePlayersTab extends StatelessWidget {
   final Profile user;
 
-  const UserPagePlayersTab({Key? key, required this.user}) : super(key: key);
+  const UserPagePlayersTab({super.key, required this.user});
 
   @override
   Widget build(BuildContext context) {

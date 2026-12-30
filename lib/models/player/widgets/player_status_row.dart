@@ -19,9 +19,9 @@ class PlayerStatusRow extends StatelessWidget {
   final Player player;
 
   const PlayerStatusRow({
-    Key? key,
+    super.key,
     required this.player,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

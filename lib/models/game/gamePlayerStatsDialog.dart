@@ -10,7 +10,7 @@ Widget buildPlayerStatsDialog(BuildContext context, Game game) {
   return AlertDialog(
     title: Text(
         'Player Stats playing as: ${getPositionText(game.playerGameBestStats!.gamePlayerStatsBest!.position, shortText: false)}'),
-    content: Container(
+    content: SizedBox(
       width: min(double.infinity, maxWidth),
       child: SingleChildScrollView(
         child: Column(

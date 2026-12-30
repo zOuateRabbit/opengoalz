@@ -14,8 +14,7 @@ class PlayerActionsIconButton extends StatelessWidget {
   final Player player;
   final int? index;
 
-  const PlayerActionsIconButton({Key? key, required this.player, this.index})
-      : super(key: key);
+  const PlayerActionsIconButton({super.key, required this.player, this.index});
 
   @override
   Widget build(BuildContext context) {
@@ -131,8 +130,8 @@ class PlayerActionsIconButton extends StatelessWidget {
                                     'date_bid_end': null,
                                   },
                                   matchCriteria: {'id': player.id},
-                                  messageSuccess: player.getFullName() +
-                                      ' is glad to stay in your club !');
+                                  messageSuccess:
+                                      '${player.getFullName()} is glad to stay in your club !');
                             },
                             subtitle: Text(
                                 'Unfire ${player.getFullName()} from your club',
@@ -202,8 +201,8 @@ class PlayerActionsIconButton extends StatelessWidget {
                                           .username,
                                   'inp_stop_embody': true,
                                 },
-                                messageSuccess: 'You are no longer embodying ' +
-                                    player.getFullName());
+                                messageSuccess:
+                                    'You are no longer embodying ${player.getFullName()}');
                           },
                           subtitle: Text(
                               'Stop embodying ${player.getFullName()}',
@@ -344,8 +343,8 @@ class PlayerActionsIconButton extends StatelessWidget {
                                           .username,
                                   'inp_start_embody': true,
                                 },
-                                messageSuccess: 'You are now embodying ' +
-                                    player.getFullName());
+                                messageSuccess:
+                                    'You are now embodying ${player.getFullName()}');
                           },
                           subtitle: Text(
                               'Start embodying ${player.getFullName()}',

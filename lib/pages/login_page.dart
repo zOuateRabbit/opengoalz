@@ -12,7 +12,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({Key? key, this.email}) : super(key: key);
+  const LoginPage({super.key, this.email});
 
   static Route<void> route({String? email}) {
     return MaterialPageRoute(builder: (context) => LoginPage(email: email));
@@ -87,7 +87,7 @@ class _LoginPageState extends State<LoginPage> {
         context.showSnackBarError(
             'Network error: Unable to connect to server. Check your internet connection.');
       } else {
-        context.showSnackBarError('ERROR: ${error}');
+        context.showSnackBarError('ERROR: $error');
       }
     }
     if (mounted) {
@@ -120,7 +120,7 @@ class _LoginPageState extends State<LoginPage> {
       print('Error resetting password: ${error.message}');
       context.showSnackBarError(error.message);
     } catch (error) {
-      context.showSnackBarError('UNKNOWN ERROR: ${error}');
+      context.showSnackBarError('UNKNOWN ERROR: $error');
     }
   }
 

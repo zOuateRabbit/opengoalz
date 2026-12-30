@@ -8,9 +8,9 @@ class UserPageAddPlayerTile extends StatelessWidget {
   final Profile user;
 
   const UserPageAddPlayerTile({
-    Key? key,
+    super.key,
     required this.user,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +39,7 @@ class UserPageAddPlayerTile extends StatelessWidget {
       ),
       subtitle: Text(
           canCreatePlayer
-              ? 'You can handle another player for ${creditsRequiredForPlayer} credits !'
+              ? 'You can handle another player for $creditsRequiredForPlayer credits !'
               : 'Missing ${creditsRequiredForPlayer - user.creditsAvailable} credits to handle another player',
           style: styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall)),
       trailing: IconButton(

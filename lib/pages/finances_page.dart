@@ -18,7 +18,7 @@ import '../models/club/class/club_widgets.dart';
 
 class FinancesPage extends StatefulWidget {
   final Club club;
-  const FinancesPage({Key? key, required this.club}) : super(key: key);
+  const FinancesPage({super.key, required this.club});
 
   static Route<void> route(Club club) {
     return MaterialPageRoute(
@@ -194,7 +194,7 @@ class _FinancesPageState extends State<FinancesPage> {
                       ? 'Current Week'
                       : _selectedWeek == 1
                           ? 'Last week'
-                          : '${_selectedWeek} weeks ago',
+                          : '$_selectedWeek weeks ago',
                   style: TextStyle(fontSize: fontSizeMedium),
                 ),
                 Row(
@@ -442,7 +442,7 @@ class _FinancesPageState extends State<FinancesPage> {
         title: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Container(
+            SizedBox(
                 width: 120,
                 child: Text(title,
                     style:

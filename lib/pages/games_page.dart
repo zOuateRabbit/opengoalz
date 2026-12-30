@@ -21,8 +21,7 @@ import '../models/club/class/club_widgets.dart';
 class GamesPage extends StatefulWidget {
   final int idClub;
   final int? seasonNumber;
-  const GamesPage({Key? key, required this.idClub, this.seasonNumber = null})
-      : super(key: key);
+  const GamesPage({super.key, required this.idClub, this.seasonNumber});
 
   static Route<void> route(int idClub) {
     return MaterialPageRoute(
@@ -293,7 +292,7 @@ class _HomePageState extends State<GamesPage> {
               ),
               body: MaxWidthContainer(
                 child: DefaultTabController(
-                  length: gamesCurrent.length == 0 ? 2 : 3, // Number of tabs
+                  length: gamesCurrent.isEmpty ? 2 : 3, // Number of tabs
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -306,7 +305,7 @@ class _HomePageState extends State<GamesPage> {
                               text: 'Played (${gamesPlayed.length})'),
 
                           /// Current games title
-                          if (gamesCurrent.length > 0)
+                          if (gamesCurrent.isNotEmpty)
                             buildTabWithIcon(
                                 icon: iconGameIsPlaying,
                                 text: 'Current (${gamesCurrent.length})'),
@@ -325,7 +324,7 @@ class _HomePageState extends State<GamesPage> {
                             _buildGameList(gamesPlayed),
 
                             /// Current games (if exists)
-                            if (gamesCurrent.length > 0)
+                            if (gamesCurrent.isNotEmpty)
                               _buildGameList(gamesCurrent),
 
                             /// Incoming games

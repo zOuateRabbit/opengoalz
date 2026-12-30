@@ -19,8 +19,9 @@ enum ScoutsPageTab { scoutingNetwork, followedPlayers, poachedPlayers }
 
 class ScoutsPage extends StatefulWidget {
   final ScoutsPageTab initialTab; // Modify this line
-  const ScoutsPage({Key? key, this.initialTab = ScoutsPageTab.scoutingNetwork})
-      : super(key: key); // Modify this line
+  const ScoutsPage(
+      {super.key,
+      this.initialTab = ScoutsPageTab.scoutingNetwork}); // Modify this line
 
   static Route<void> route(
       {ScoutsPageTab initialTab = ScoutsPageTab.scoutingNetwork}) {
@@ -36,7 +37,7 @@ class ScoutsPage extends StatefulWidget {
 }
 
 class _ScoutsPageState extends State<ScoutsPage> {
-  int _costForNewPlayer = 7000;
+  final int _costForNewPlayer = 7000;
 
   @override
   void initState() {
@@ -47,10 +48,10 @@ class _ScoutsPageState extends State<ScoutsPage> {
   Widget build(BuildContext context) {
     return Consumer<UserSessionProvider>(
       builder: (context, userSessionProvider, child) {
-        final _user = userSessionProvider.user;
+        final user = userSessionProvider.user;
         final followedPlayerIds = [
-          ..._user.selectedClub!.playersFavorite.map((pf) => pf.idPlayer),
-          ..._user.selectedClub!.playersPoached.map((pp) => pp.idPlayer)
+          ...user.selectedClub!.playersFavorite.map((pf) => pf.idPlayer),
+          ...user.selectedClub!.playersPoached.map((pp) => pp.idPlayer)
         ];
 
         return StreamBuilder<List<Player>>(
@@ -60,7 +61,7 @@ class _ScoutsPageState extends State<ScoutsPage> {
               .inFilter('id', followedPlayerIds)
               .order('date_birth', ascending: true)
               .map((maps) =>
-                  maps.map((map) => Player.fromMap(map, _user)).toList()),
+                  maps.map((map) => Player.fromMap(map, user)).toList()),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return loadingCircularAndText('Loading...');
@@ -88,7 +89,7 @@ class _ScoutsPageState extends State<ScoutsPage> {
                       DefaultTextStyle.merge(
                         style: TextStyle(fontSize: fontSizeLarge),
                         child:
-                            getClubNameClickable(context, _user.selectedClub!),
+                            getClubNameClickable(context, user.selectedClub!),
                       ),
                     ],
                   ),
@@ -109,7 +110,7 @@ class _ScoutsPageState extends State<ScoutsPage> {
                                   'Every week, you can invest a sum of money into the scouting network to build up its strength.\n\n'
                                   'The expenses dedicated to scouting are theoretical and represent the amount you plan to spend each week, if your finances permit it !\n\n'
                                   'As you continue to invest, the scouting network strength will increase.\n\n'
-                                  'Once the scouting strength reaches ${_costForNewPlayer}, you can call the scouts to find a new player.\n\n'
+                                  'Once the scouting strength reaches $_costForNewPlayer, you can call the scouts to find a new player.\n\n'
                                   'You can also view the historical data of scouting expenses and the strength of your scouting network over time.',
                                   style: TextStyle(fontSize: fontSizeMedium),
                                 ),
@@ -148,15 +149,15 @@ class _ScoutsPageState extends State<ScoutsPage> {
                             buildTabWithIcon(
                               icon: iconFavorite,
                               text:
-                                  'Followed (${_user.selectedClub!.playersFavorite.length + _user.selectedClub!.playersPoached.length})',
+                                  'Followed (${user.selectedClub!.playersFavorite.length + user.selectedClub!.playersPoached.length})',
                             ),
                           ],
                         ),
                         Expanded(
                           child: TabBarView(
                             children: [
-                              ScoutsMainTab(_user.selectedClub!),
-                              _getFollowedPlayersTab(_user, players),
+                              ScoutsMainTab(user.selectedClub!),
+                              _getFollowedPlayersTab(user, players),
                             ],
                           ),
                         ),
@@ -197,7 +198,7 @@ class _ScoutsPageState extends State<ScoutsPage> {
             child: TabBarView(
               children: [
                 /// Favorites
-                playersFavorite.length == 0
+                playersFavorite.isEmpty
                     ? ErrorWithBackButton(
                         errorMessage: 'No favorite players found')
                     : ListView.builder(

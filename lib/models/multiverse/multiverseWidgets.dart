@@ -25,7 +25,7 @@ Widget getMultiverseIconFromMultiverse(Multiverse multiverse) {
     children: [
       if (syncColor != Colors.green)
         Tooltip(
-          message: 'Last run: ' + formatDate(multiverse.lastRun),
+          message: 'Last run: ${formatDate(multiverse.lastRun)}',
           child: Icon(
             Icons.sync_problem,
             color: syncColor,
@@ -39,7 +39,7 @@ Widget getMultiverseIconFromMultiverse(Multiverse multiverse) {
 Widget getMultiverseSpeedRow(Multiverse multiverse) {
   return Tooltip(
     message:
-        'Multiverse Speed: ' + getMultiverseSpeedDescription(multiverse.speed),
+        'Multiverse Speed: ${getMultiverseSpeedDescription(multiverse.speed)}',
     child: Row(
       children: [
         Icon(iconMultiverseSpeed,
@@ -65,7 +65,7 @@ Widget getMultiverseIconFromId_Clickable(
     stream: Multiverse.streamFromId(idMultiverse),
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) {
-        return Container(
+        return SizedBox(
           width: 60,
           child: Row(
             children: [
@@ -159,12 +159,13 @@ Widget getMultiverseListTileFromId(BuildContext context, int idMultiverse) {
 }
 
 String getMultiverseSpeedDescription(int speed) {
-  if (speed <= 7)
+  if (speed <= 7) {
     return '$speed games per week';
-  else if (speed < 7 * 24)
+  } else if (speed < 7 * 24) {
     return '${speed / 7} games per day';
-  else
+  } else {
     return '${speed / (7 * 24)} games per hour';
+  }
 }
 
 Widget getMultiverseSelectionListTile(

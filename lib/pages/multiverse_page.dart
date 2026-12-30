@@ -15,8 +15,7 @@ class MultiversePage extends StatefulWidget {
   final int? idMultiverse;
   final bool isReturningMultiverse;
   const MultiversePage(
-      {Key? key, this.idMultiverse, this.isReturningMultiverse = false})
-      : super(key: key);
+      {super.key, this.idMultiverse, this.isReturningMultiverse = false});
 
   static Route<Multiverse> route(int? idMultiverse,
       {bool isReturningMultiverse = false}) {
@@ -102,13 +101,13 @@ class _MultiversePageState extends State<MultiversePage>
       _eventGames.add({
         multiverse.dateSeasonStart
                 .add(Duration(hours: (hoursBetweenGames * 14) * (i - 1))):
-            'Launch of the season ${i}'
+            'Launch of the season $i'
       });
       for (int j = 0; j < 14; j++) {
         _eventGames.add({
           multiverse.dateSeasonStart.add(
                   Duration(hours: hoursBetweenGames * (((i - 1) * 14) + j))):
-              'Season ${i} Game ${j + 1}'
+              'Season $i Game ${j + 1}'
         });
       }
     }

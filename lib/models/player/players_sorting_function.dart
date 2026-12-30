@@ -286,7 +286,7 @@ void showSortingOptions(
                 ],
               ),
             );
-          }).toList(),
+          }),
         ],
       );
     },

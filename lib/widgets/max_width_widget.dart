@@ -4,7 +4,7 @@ import 'package:opengoalz/constants.dart';
 class MaxWidthContainer extends StatelessWidget {
   final Widget child;
 
-  const MaxWidthContainer({Key? key, required this.child}) : super(key: key);
+  const MaxWidthContainer({super.key, required this.child});
 
   @override
   Widget build(BuildContext context) {

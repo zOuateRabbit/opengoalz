@@ -39,7 +39,7 @@ Widget getGameWeights(BuildContext context, Game game) {
               double width = constraints.maxWidth * 0.5;
               double height = width * (111 / 74); // Maintain the aspect ratio
 
-              return Container(
+              return SizedBox(
                 width: width, // Set the width to the available width
                 height: height, // Maintain the aspect ratio
                 child: Stack(

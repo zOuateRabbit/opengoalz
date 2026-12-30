@@ -91,7 +91,6 @@ class ClubData {
         .order('week_number')
         .order('season_number', ascending: true)
         .map((maps) {
-          maps.forEach((map) {});
           return maps.map((map) => ClubData.fromMap(map)).toList();
         });
   }
@@ -99,7 +98,7 @@ class ClubData {
   // Method to show club history dialog box
   static Future<void> showClubDataHistoryChartDialog(
       BuildContext context, int idClub, String columnName, String titleName,
-      {var dataToAppend = null}) async {
+      {var dataToAppend}) async {
     final List<num>? dataHistory =
         await fetchClubDataHistory(context, idClub, columnName);
 

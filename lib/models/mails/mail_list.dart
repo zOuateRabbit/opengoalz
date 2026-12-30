@@ -9,7 +9,7 @@ class MailList extends StatelessWidget {
   final List<Mail> mails;
   final bool isTrash;
 
-  const MailList({required this.mails, required this.isTrash});
+  const MailList({super.key, required this.mails, required this.isTrash});
 
   @override
   Widget build(BuildContext context) {

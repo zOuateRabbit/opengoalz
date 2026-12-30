@@ -12,10 +12,10 @@ class CurrentRankingTab extends StatelessWidget {
   final bool isReturningBotClub;
 
   const CurrentRankingTab({
-    Key? key,
+    super.key,
     required this.league,
     this.isReturningBotClub = false,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -182,7 +182,7 @@ class CurrentRankingTab extends StatelessWidget {
                 trailing: CircleAvatar(
                   backgroundColor: Colors.grey,
                   child: Text(
-                    '${club.clubData.leaguePoints.toString()}',
+                    club.clubData.leaguePoints.toString(),
                     style: TextStyle(
                         color: Colors.black,
                         fontSize: fontSizeLarge,

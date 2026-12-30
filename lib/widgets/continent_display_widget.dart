@@ -7,10 +7,10 @@ class ContinentRowWidget extends StatelessWidget {
   final int? idMultiverse;
 
   const ContinentRowWidget({
-    Key? key,
+    super.key,
     required this.continentName,
     required this.idMultiverse,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

@@ -10,7 +10,7 @@ import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
 class LeaguePageGamesTab extends StatelessWidget {
   final League league;
 
-  const LeaguePageGamesTab({Key? key, required this.league}) : super(key: key);
+  const LeaguePageGamesTab({super.key, required this.league});
 
   @override
   Widget build(BuildContext context) {

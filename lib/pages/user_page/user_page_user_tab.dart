@@ -11,7 +11,7 @@ import 'package:opengoalz/widgets/perso_alert_dialog_box.dart';
 class UserPageUserTab extends StatelessWidget {
   final Profile user;
 
-  const UserPageUserTab({Key? key, required this.user}) : super(key: key);
+  const UserPageUserTab({super.key, required this.user});
 
   @override
   Widget build(BuildContext context) {

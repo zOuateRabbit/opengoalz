@@ -1,4 +1,6 @@
 /// Split the value into a string with a correct format.
+library;
+
 import 'package:intl/intl.dart';
 
 String stringValueSeparated(int value) {
@@ -13,6 +15,6 @@ String positionWithIndex(int position) {
   } else if (position == 3) {
     return '3rd';
   } else {
-    return position.toString() + 'th';
+    return '${position}th';
   }
 }

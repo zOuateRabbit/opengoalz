@@ -6,8 +6,7 @@ import 'package:opengoalz/models/player/dialogs/player_user_points_dialog.dart';
 class PlayerUserPointsButton extends StatelessWidget {
   final Player player;
 
-  const PlayerUserPointsButton({Key? key, required this.player})
-      : super(key: key);
+  const PlayerUserPointsButton({super.key, required this.player});
 
   @override
   Widget build(BuildContext context) {

@@ -20,7 +20,8 @@ import 'package:opengoalz/widgets/tickingTime.dart';
 class SellFirePlayerDialogBox extends StatefulWidget {
   final int idPlayer;
   final bool firePlayer;
-  SellFirePlayerDialogBox({required this.idPlayer, this.firePlayer = false});
+  const SellFirePlayerDialogBox(
+      {super.key, required this.idPlayer, this.firePlayer = false});
   @override
   _SellFirePlayerDialogBoxState createState() =>
       _SellFirePlayerDialogBoxState();

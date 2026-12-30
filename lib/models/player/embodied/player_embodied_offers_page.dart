@@ -15,8 +15,7 @@ import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
 class PlayerEmbodiedOffersPage extends StatefulWidget {
   final int playerId;
 
-  const PlayerEmbodiedOffersPage({Key? key, required this.playerId})
-      : super(key: key);
+  const PlayerEmbodiedOffersPage({super.key, required this.playerId});
 
   @override
   State<PlayerEmbodiedOffersPage> createState() =>

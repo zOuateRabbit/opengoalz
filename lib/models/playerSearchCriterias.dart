@@ -196,8 +196,7 @@ class PlayerSearchCriterias {
               setState, isMin, currentAge, -0.1, Icons.keyboard_arrow_down),
           Tooltip(
             message: dateOfBirth != null
-                ? 'Birth Date: ' +
-                    DateFormat('MMMM d, yyyy').format(dateOfBirth)
+                ? 'Birth Date: ${DateFormat('MMMM d, yyyy').format(dateOfBirth)}'
                 : 'Select multiverse for date of birth',
             child: Text('$ageLabel Age: $currentAge'),
           ),

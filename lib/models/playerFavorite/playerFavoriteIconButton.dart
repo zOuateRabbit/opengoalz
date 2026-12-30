@@ -10,7 +10,8 @@ class PlayerFavoriteIconButton extends StatefulWidget {
   final Player player;
   final Profile user;
 
-  PlayerFavoriteIconButton({required this.player, required this.user});
+  const PlayerFavoriteIconButton(
+      {super.key, required this.player, required this.user});
 
   @override
   _PlayerFavoriteIconButtonState createState() =>
@@ -272,8 +273,7 @@ class _PlayerFavoriteIconButtonState extends State<PlayerFavoriteIconButton> {
               'id': widget.player.favorite!.id,
               if (_notes != widget.player.favorite?.notes) 'notes': _notes,
               if (_dateDelete != widget.player.favorite?.dateDelete)
-                'date_delete':
-                    _dateDelete != null ? _dateDelete!.toIso8601String() : null,
+                'date_delete': _dateDelete?.toIso8601String(),
             },
             matchCriteria: {'id': widget.player.favorite!.id},
             messageSuccess:

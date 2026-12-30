@@ -6,7 +6,7 @@ import 'package:opengoalz/postgresql_requests.dart';
 class PostItNote extends StatefulWidget {
   final Player player;
 
-  const PostItNote({Key? key, required this.player}) : super(key: key);
+  const PostItNote({super.key, required this.player});
 
   @override
   _PostItNoteState createState() => _PostItNoteState();

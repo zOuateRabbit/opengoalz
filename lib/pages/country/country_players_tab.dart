@@ -10,9 +10,9 @@ class CountryPlayersTab extends StatefulWidget {
   final Country country;
 
   const CountryPlayersTab({
-    Key? key,
+    super.key,
     required this.country,
-  }) : super(key: key);
+  });
 
   @override
   State<CountryPlayersTab> createState() => _CountryPlayersTabState();
@@ -48,7 +48,7 @@ class _CountryPlayersTabState extends State<CountryPlayersTab> {
             size: iconSizeMedium,
           ),
           title: Text(
-            '${playersCount} Players from ${widget.country.name}',
+            '$playersCount Players from ${widget.country.name}',
             style: TextStyle(fontSize: fontSizeMedium),
           ),
           subtitle: Text(

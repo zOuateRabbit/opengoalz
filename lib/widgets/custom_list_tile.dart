@@ -12,7 +12,7 @@ class CustomListTile extends StatelessWidget {
   final double? leadingIconSize;
 
   const CustomListTile({
-    Key? key,
+    super.key,
     this.leadingWidget,
     this.leadingIcon,
     required this.title,
@@ -24,17 +24,16 @@ class CustomListTile extends StatelessWidget {
       borderRadius: BorderRadius.all(Radius.circular(8.0)),
     ),
     this.leadingIconSize,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: leadingWidget != null
-          ? leadingWidget
-          : leadingIcon != null
+      leading: leadingWidget ??
+          (leadingIcon != null
               ? Icon(leadingIcon,
                   size: leadingIconSize ?? iconSize, color: leadingIconColor)
-              : null,
+              : null),
       title: title,
       subtitle: subtitle,
       shape: shape,

@@ -9,7 +9,7 @@ import 'package:opengoalz/widgets/history_timeline_widget.dart';
 class ClubHistoryPage extends StatefulWidget {
   final Club club;
 
-  const ClubHistoryPage({Key? key, required this.club}) : super(key: key);
+  const ClubHistoryPage({super.key, required this.club});
 
   @override
   _ClubHistoryPageState createState() => _ClubHistoryPageState();

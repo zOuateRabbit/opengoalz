@@ -12,8 +12,7 @@ import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
 class PlayerCardStatsWidget extends StatefulWidget {
   final Player player;
 
-  const PlayerCardStatsWidget({Key? key, required this.player})
-      : super(key: key);
+  const PlayerCardStatsWidget({super.key, required this.player});
 
   @override
   _PlayerCardStatsWidgetState createState() => _PlayerCardStatsWidgetState();
@@ -243,8 +242,7 @@ class _PlayerCardStatsWidgetState extends State<PlayerCardStatsWidget> {
               statsHistoryAll: [
                 if (listPlayerHistoricStats.isNotEmpty)
                   ...listPlayerHistoricStats
-                      .map((s) => s[stat.toLowerCase()].toDouble())
-                      .toList(),
+                      .map((s) => s[stat.toLowerCase()].toDouble()),
                 widget.player.toJson()[stat.toLowerCase()]
               ],
 
@@ -325,7 +323,7 @@ class _PlayerCardStatsWidgetState extends State<PlayerCardStatsWidget> {
             ? 'No comparison'
             : _weekOffsetToCompareWithNow == 1
                 ? 'Compare with last week'
-                : 'Compare with ${_weekOffsetToCompareWithNow} weeks ago',
+                : 'Compare with $_weekOffsetToCompareWithNow weeks ago',
         style: styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall),
       ),
       shape: shapePersoRoundedBorder(),

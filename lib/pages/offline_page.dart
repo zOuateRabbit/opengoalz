@@ -5,7 +5,7 @@ import 'package:opengoalz/pages/splash_page.dart';
 class OfflinePage extends StatelessWidget {
   final VoidCallback onReturn;
 
-  OfflinePage({required this.onReturn});
+  const OfflinePage({super.key, required this.onReturn});
 
   static Route route({required VoidCallback onReturn}) {
     return MaterialPageRoute<void>(

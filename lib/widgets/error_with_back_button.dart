@@ -4,8 +4,7 @@ import 'package:opengoalz/constants.dart';
 class ErrorWithBackButton extends StatelessWidget {
   final String errorMessage;
 
-  const ErrorWithBackButton({Key? key, required this.errorMessage})
-      : super(key: key);
+  const ErrorWithBackButton({super.key, required this.errorMessage});
 
   @override
   Widget build(BuildContext context) {

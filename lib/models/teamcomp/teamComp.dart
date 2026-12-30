@@ -75,11 +75,11 @@ class TeamComp {
     return playersWithPosition.map((player) => player.id).toList();
   }
 
-  void initPlayers(List<Player?> list_players) {
+  void initPlayers(List<Player?> listPlayers) {
     for (PlayerWithPosition playerWithPosition
         in playersWithPosition.where((player) => player.id != null).toList()) {
       playerWithPosition.player =
-          list_players.firstWhere((lp) => lp!.id == playerWithPosition.id);
+          listPlayers.firstWhere((lp) => lp!.id == playerWithPosition.id);
       if (playerWithPosition.player == null) {
         throw Exception(
             'No player found with id {${playerWithPosition.id}} for the club with id {{$idClub}} for the game {{}}');

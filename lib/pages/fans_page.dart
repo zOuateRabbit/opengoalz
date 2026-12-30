@@ -9,7 +9,7 @@ import 'package:provider/provider.dart';
 
 class FansPage extends StatefulWidget {
   final int idClub;
-  const FansPage({Key? key, required this.idClub}) : super(key: key);
+  const FansPage({super.key, required this.idClub});
 
   static Route<void> route(int idClub) {
     return MaterialPageRoute(

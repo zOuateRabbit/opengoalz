@@ -13,9 +13,9 @@ class GameCardWidget extends StatelessWidget {
 
   const GameCardWidget(
     this.game, {
-    Key? key,
+    super.key,
     this.player,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

@@ -10,7 +10,7 @@ import 'package:provider/provider.dart';
 class PlayerTrainingDialog extends StatefulWidget {
   final Player player;
 
-  PlayerTrainingDialog({required this.player});
+  const PlayerTrainingDialog({super.key, required this.player});
 
   @override
   _PlayerTrainingDialogState createState() => _PlayerTrainingDialogState();
@@ -97,7 +97,7 @@ class _PlayerTrainingDialogState extends State<PlayerTrainingDialog> {
                 subtitle: Stack(
                   children: [
                     if (trainingRatioNew[i] != trainingRatioOld[i])
-                      Container(
+                      SizedBox(
                         height: 20, // Set the desired height here
                         child: LinearProgressIndicator(
                           value: max(trainingRatioNew[i], trainingRatioOld[i]),
@@ -108,7 +108,7 @@ class _PlayerTrainingDialogState extends State<PlayerTrainingDialog> {
                                   : Colors.red),
                         ),
                       ),
-                    Container(
+                    SizedBox(
                       height: 20, // Set the desired height here
                       child: LinearProgressIndicator(
                         value: min(trainingRatioNew[i], trainingRatioOld[i]),
@@ -148,7 +148,7 @@ class _PlayerTrainingDialogState extends State<PlayerTrainingDialog> {
                         });
                       },
                     ),
-                    Container(
+                    SizedBox(
                       width: 60,
                       child: TextField(
                         controller: controllers[i],

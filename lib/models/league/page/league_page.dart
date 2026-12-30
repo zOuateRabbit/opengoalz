@@ -27,12 +27,12 @@ class LeaguePage extends StatefulWidget {
   final bool isReturningBotClub;
 
   const LeaguePage({
-    Key? key,
+    super.key,
     required this.idLeague,
     this.idSelectedClub,
     this.seasonNumber,
     this.isReturningBotClub = false,
-  }) : super(key: key);
+  });
 
   static Route<Club?> route(int idLeague,
       {int? idClub, bool isReturningBotClub = false}) {
@@ -278,7 +278,7 @@ class _RankingPageState extends State<LeaguePage> {
                           : null, // Button is disabled if input is not valid
                       child: persoValidRow(
                         isSeasonInputValid
-                            ? 'Open Season ${parsedSeason}'
+                            ? 'Open Season $parsedSeason'
                             : 'Invalid Season',
                       ),
                     ),
@@ -444,7 +444,7 @@ class _RankingPageState extends State<LeaguePage> {
                   body: _selectedSeason > league.seasonNumber
                       ? ErrorWithBackButton(
                           errorMessage:
-                              'Selected season ${_selectedSeason} is greater than the current season ${league.seasonNumber}. Please select a valid season.',
+                              'Selected season $_selectedSeason is greater than the current season ${league.seasonNumber}. Please select a valid season.',
                         )
                       : MaxWidthContainer(
                           child: DefaultTabController(

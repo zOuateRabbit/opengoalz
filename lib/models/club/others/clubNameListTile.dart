@@ -26,7 +26,7 @@ Widget getClubNameFromId(BuildContext context, int idClub) {
         idClub, Provider.of<UserSessionProvider>(context, listen: false).user),
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) {
-        return Container(
+        return SizedBox(
           width: 60,
           child: Row(
             children: [

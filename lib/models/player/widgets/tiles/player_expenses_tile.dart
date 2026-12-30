@@ -129,7 +129,7 @@ class PlayerExpensesTile extends StatelessWidget {
       return;
     }
 
-    final TextEditingController _expensesMissedToPayInPriorityController =
+    final TextEditingController expensesMissedToPayInPriorityController =
         TextEditingController(
       text: player.expensesMissedToPayInPriority.toString(),
     );
@@ -201,7 +201,7 @@ class PlayerExpensesTile extends StatelessWidget {
                     /// Choose the amount to pay (with input)
                     formSpacer6,
                     TextField(
-                      controller: _expensesMissedToPayInPriorityController,
+                      controller: expensesMissedToPayInPriorityController,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
                         labelText:
@@ -216,7 +216,7 @@ class PlayerExpensesTile extends StatelessWidget {
                             width: 2,
                           ),
                         ),
-                        suffixIcon: _expensesMissedToPayInPriorityController
+                        suffixIcon: expensesMissedToPayInPriorityController
                                     .text !=
                                 player.expensesMissedToPayInPriority.toString()
                             ? IconButton(
@@ -225,8 +225,7 @@ class PlayerExpensesTile extends StatelessWidget {
                                 tooltip:
                                     'Reset to current: ${player.expensesMissedToPayInPriority}',
                                 onPressed: () {
-                                  _expensesMissedToPayInPriorityController
-                                          .text =
+                                  expensesMissedToPayInPriorityController.text =
                                       player.expensesMissedToPayInPriority
                                           .toString();
                                   setState(() {
@@ -245,11 +244,11 @@ class PlayerExpensesTile extends StatelessWidget {
                         int? val = int.tryParse(value);
                         String sanitized =
                             (val == null || val < 0) ? '0' : val.toString();
-                        if (_expensesMissedToPayInPriorityController.text !=
+                        if (expensesMissedToPayInPriorityController.text !=
                             sanitized) {
-                          _expensesMissedToPayInPriorityController.text =
+                          expensesMissedToPayInPriorityController.text =
                               sanitized;
-                          _expensesMissedToPayInPriorityController.selection =
+                          expensesMissedToPayInPriorityController.selection =
                               TextSelection.fromPosition(
                             TextPosition(offset: sanitized.length),
                           );
@@ -272,26 +271,26 @@ class PlayerExpensesTile extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     TextButton(
-                      child: persoRowWithIcon(
-                        iconSuccessfulOperation,
-                        'Set ${_expensesMissedToPayInPriorityController.text} as missed expenses to pay in priority',
-                        color: Colors.green,
-                      ),
                       onPressed: (errorText == null &&
-                              _expensesMissedToPayInPriorityController.text
+                              expensesMissedToPayInPriorityController.text
                                       .trim() !=
                                   player.expensesMissedToPayInPriority
                                       .toString()
                                       .trim())
                           ? () {
                               int toPay = int.tryParse(
-                                      _expensesMissedToPayInPriorityController
+                                      expensesMissedToPayInPriorityController
                                           .text
                                           .trim()) ??
                                   0;
                               _payExpenses(context, toPay);
                             }
                           : null,
+                      child: persoRowWithIcon(
+                        iconSuccessfulOperation,
+                        'Set ${expensesMissedToPayInPriorityController.text} as missed expenses to pay in priority',
+                        color: Colors.green,
+                      ),
                     ),
                     TextButton(
                       child: persoCancelRow(),

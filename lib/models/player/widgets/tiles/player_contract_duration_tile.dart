@@ -9,8 +9,7 @@ import 'package:opengoalz/widgets/tickingTime.dart';
 class PlayerCardContractDurationTile extends StatelessWidget {
   final Player player;
 
-  const PlayerCardContractDurationTile({Key? key, required this.player})
-      : super(key: key);
+  const PlayerCardContractDurationTile({super.key, required this.player});
 
   @override
   Widget build(BuildContext context) {
@@ -99,7 +98,9 @@ class PlayerCardContractDurationTile extends StatelessWidget {
                             color: Colors.green,
                           ),
                           title: Text(
-                            '${player.dateEndContract != null ? formatDate(player.dateEndContract!) : 'N/A'}',
+                            player.dateEndContract != null
+                                ? formatDate(player.dateEndContract!)
+                                : 'N/A',
                             style: TextStyle(fontSize: fontSizeMedium),
                           ),
                           subtitle: Text('Contract end date',

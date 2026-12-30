@@ -127,8 +127,7 @@ Widget getClubRankingRow(BuildContext context, Club club) {
         formSpacer3,
         Flexible(
           child: Text(
-              positionWithIndex(club.clubData.posLeague) +
-                  ' with ${club.clubData.leaguePoints} points',
+              '${positionWithIndex(club.clubData.posLeague)} with ${club.clubData.leaguePoints} points',
               overflow: TextOverflow.ellipsis,
               style: styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall)),
         ),

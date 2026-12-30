@@ -23,7 +23,7 @@ import '../constants.dart';
 
 class TransferPage extends StatefulWidget {
   final int idClub;
-  const TransferPage({Key? key, required this.idClub}) : super(key: key);
+  const TransferPage({super.key, required this.idClub});
 
   static Route<void> route(int idClub) {
     return MaterialPageRoute<void>(

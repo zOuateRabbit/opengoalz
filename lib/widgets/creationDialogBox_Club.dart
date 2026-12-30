@@ -15,6 +15,8 @@ import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CreationDialogBox_Club extends StatefulWidget {
+  const CreationDialogBox_Club({super.key});
+
   @override
   _CreationDialogBox_Club createState() => _CreationDialogBox_Club();
 }

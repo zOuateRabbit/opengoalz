@@ -27,8 +27,7 @@ class CountryPage extends StatefulWidget {
   final int idCountry;
   final int? idMultiverse; // Add this parameter
 
-  const CountryPage({Key? key, required this.idCountry, this.idMultiverse})
-      : super(key: key);
+  const CountryPage({super.key, required this.idCountry, this.idMultiverse});
 
   static Route<Country> route(int idCountry, {int? idMultiverse}) {
     return MaterialPageRoute(
@@ -229,7 +228,8 @@ class _CountryPageState extends State<CountryPage>
     );
   }
 
-  _countryMainTab(BuildContext context, Country country, int? idMultiverse) {
+  ListView _countryMainTab(
+      BuildContext context, Country country, int? idMultiverse) {
     return ListView(
       children: [
         getCountryTileFromCountry(context, country, idMultiverse,
@@ -268,7 +268,7 @@ class _CountryPageState extends State<CountryPage>
     );
   }
 
-  _clubsTab(BuildContext context, Country country) {
+  Widget _clubsTab(BuildContext context, Country country) {
     if (country.clubsSelected.isEmpty) {
       return const Center(
         child: ErrorWithBackButton(

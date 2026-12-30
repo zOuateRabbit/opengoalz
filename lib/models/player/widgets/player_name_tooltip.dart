@@ -8,11 +8,11 @@ class PlayerNameTooltip extends StatelessWidget {
   final double? fontSize;
 
   const PlayerNameTooltip({
-    Key? key,
+    super.key,
     required this.player,
     this.isSurname = false,
     this.fontSize,
-  }) : super(key: key);
+  });
 
   Widget _getPlayerNameTextWidget(BuildContext context, {double? fontSize}) {
     return Text(

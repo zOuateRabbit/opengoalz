@@ -8,7 +8,7 @@ import 'package:opengoalz/widgets/tickingTime.dart';
 class PlayerTransferTile extends StatelessWidget {
   final Player player;
 
-  const PlayerTransferTile({Key? key, required this.player}) : super(key: key);
+  const PlayerTransferTile({super.key, required this.player});
 
   @override
   Widget build(BuildContext context) {

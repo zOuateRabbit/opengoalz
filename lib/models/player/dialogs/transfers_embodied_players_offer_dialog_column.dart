@@ -9,10 +9,10 @@ class TransfersEmbodiedPlayersOfferColumn extends StatelessWidget {
   final TransfersEmbodiedPlayersOffer offer;
 
   const TransfersEmbodiedPlayersOfferColumn({
-    Key? key,
+    super.key,
     required this.player,
     required this.offer,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

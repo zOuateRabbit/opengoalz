@@ -27,7 +27,7 @@ class UserPage extends StatefulWidget {
   final String? userName;
   final String? uuidUser;
 
-  const UserPage({Key? key, this.userName, this.uuidUser}) : super(key: key);
+  const UserPage({super.key, this.userName, this.uuidUser});
 
   static Route<void> route({String? userName, String? uuidUser}) {
     return MaterialPageRoute(
@@ -313,8 +313,9 @@ class _UserPageState extends State<UserPage> {
 
   void _showAccountDeletionDialog(BuildContext context, Profile user) {
     /// If the account is not scheduled for deletion, show an error message
-    if (user.dateDelete == null)
+    if (user.dateDelete == null) {
       context.showSnackBarError('Account is not scheduled for deletion.');
+    }
 
     /// Show a dialog with the date scheduled for deletion
     showDialog(

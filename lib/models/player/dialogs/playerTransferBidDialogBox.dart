@@ -18,7 +18,7 @@ import 'package:opengoalz/models/player/widgets/player_name_tooltip.dart';
 
 class PlayerTransferBidDialogBox extends StatefulWidget {
   final int idPlayer;
-  PlayerTransferBidDialogBox({required this.idPlayer});
+  const PlayerTransferBidDialogBox({super.key, required this.idPlayer});
   @override
   _PlayerTransferBidDialogBoxState createState() =>
       _PlayerTransferBidDialogBoxState();

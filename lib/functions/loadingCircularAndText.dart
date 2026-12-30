@@ -19,6 +19,8 @@ Widget loadingCircularAndText(String text) => Center(
     );
 
 class PlayerJugglingAnimation extends StatefulWidget {
+  const PlayerJugglingAnimation({super.key});
+
   @override
   _PlayerJugglingAnimationState createState() =>
       _PlayerJugglingAnimationState();

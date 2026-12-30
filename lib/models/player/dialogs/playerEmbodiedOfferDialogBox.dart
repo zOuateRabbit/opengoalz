@@ -15,7 +15,7 @@ import 'package:opengoalz/models/player/widgets/player_name_tooltip.dart';
 
 class PlayerEmbodiedOfferDialogBox extends StatefulWidget {
   final int idPlayer;
-  PlayerEmbodiedOfferDialogBox({required this.idPlayer});
+  const PlayerEmbodiedOfferDialogBox({super.key, required this.idPlayer});
   @override
   _PlayerEmbodiedOfferDialogBoxState createState() =>
       _PlayerEmbodiedOfferDialogBoxState();

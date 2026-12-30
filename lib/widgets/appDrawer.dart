@@ -24,7 +24,7 @@ import 'package:opengoalz/models/mails/mailsWidget.dart';
 import 'package:provider/provider.dart';
 
 class AppDrawer extends StatefulWidget {
-  const AppDrawer({Key? key}) : super(key: key);
+  const AppDrawer({super.key});
 
   @override
   _AppDrawerState createState() => _AppDrawerState();

@@ -24,7 +24,7 @@ class ChartData {
 class ChartDialogBox extends StatelessWidget {
   final ChartData chartData;
 
-  ChartDialogBox({required this.chartData});
+  const ChartDialogBox({super.key, required this.chartData});
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +57,7 @@ class ChartDialogBox extends StatelessWidget {
           child: Text(chartData.title,
               style: TextStyle(
                   fontSize: fontSizeLarge, fontWeight: FontWeight.bold))),
-      content: Container(
+      content: SizedBox(
         height: MediaQuery.of(context).size.height * 0.9,
         width: MediaQuery.of(context).size.width * 0.9,
         child: LineChart(

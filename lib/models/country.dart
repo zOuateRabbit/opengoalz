@@ -6,7 +6,7 @@ class Country {
   List<Club> clubsSelected = [];
   List<Player> playersAll = [];
   List<Player> playersSelected = [];
-  String? selectedContinent = null;
+  String? selectedContinent;
 
   final int id;
   final String name;

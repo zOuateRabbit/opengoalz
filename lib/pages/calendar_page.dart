@@ -16,7 +16,7 @@ import 'package:opengoalz/widgets/error_with_back_button.dart';
 
 class CalendarPage extends StatefulWidget {
   final int idClub;
-  const CalendarPage({Key? key, required this.idClub}) : super(key: key);
+  const CalendarPage({super.key, required this.idClub});
 
   static Route<void> route(int idClub) {
     return MaterialPageRoute(
@@ -75,15 +75,15 @@ class _CalendarPageState extends State<CalendarPage> {
                   _eventGames.add({
                     multiverse.dateSeasonStart.add(Duration(
                             hours: (hoursBetweenGames * 14) * (i - 1))):
-                        'Launch of the season ${i}'
+                        'Launch of the season $i'
                   });
                   // Loop through the games of the season
                   for (int j = 0; j < 14; j++) {
-                    print('Season ${i} Game ${j + 1}');
+                    print('Season $i Game ${j + 1}');
                     _eventGames.add({
                       multiverse.dateSeasonStart.add(Duration(
                               hours: hoursBetweenGames * (((i - 1) * 14) + j))):
-                          'Season ${i} Game ${j + 1}'
+                          'Season $i Game ${j + 1}'
                     });
                   } // End loop through the games of the season
                 } // End loop through the seasons

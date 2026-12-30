@@ -3,7 +3,7 @@ import 'package:opengoalz/models/player/class/player.dart';
 import 'package:opengoalz/models/player/widgets/player_stat_linear_widget.dart';
 
 Widget WidgetOtherStats(BuildContext context, Player player,
-    List<Map> listPlayerHistoricStats, int _weekOffsetToCompareWithNow) {
+    List<Map> listPlayerHistoricStats, int weekOffsetToCompareWithNow) {
   final stats = [
     'Motivation',
     'Form',
@@ -35,13 +35,12 @@ Widget WidgetOtherStats(BuildContext context, Player player,
             statsHistoryAll: [
               if (listPlayerHistoricStats.isNotEmpty)
                 ...listPlayerHistoricStats
-                    .map((s) => s[stat.toLowerCase()].toDouble())
-                    .toList(),
+                    .map((s) => s[stat.toLowerCase()].toDouble()),
               player.toJson()[stat.toLowerCase()]
             ],
 
             /// Week offset to compare with now
-            weekOffsetToCompareWithNow: _weekOffsetToCompareWithNow,
+            weekOffsetToCompareWithNow: weekOffsetToCompareWithNow,
           ),
       ],
     ),

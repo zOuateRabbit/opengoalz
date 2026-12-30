@@ -24,7 +24,7 @@ class UserSessionProvider extends ChangeNotifier {
 
     try {
       /// Fetch the user from the database
-      await supabase
+      supabase
           .from('profiles')
           .stream(primaryKey: ['id'])
           .eq(key, value)
@@ -102,9 +102,7 @@ class UserSessionProvider extends ChangeNotifier {
         .listen((List<Club> clubs) {
           user.clubs = clubs;
 
-          if (selectedIdClub == null) {
-            selectedIdClub = user.idDefaultClub;
-          }
+          selectedIdClub ??= user.idDefaultClub;
 
           if (selectedIdClub != null) {
             user.selectedClub = clubs.firstWhere(

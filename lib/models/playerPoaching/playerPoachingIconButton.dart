@@ -10,7 +10,8 @@ class PlayerPoachingIconButton extends StatefulWidget {
   final Player player;
   final Profile user;
 
-  PlayerPoachingIconButton({required this.player, required this.user});
+  const PlayerPoachingIconButton(
+      {super.key, required this.player, required this.user});
 
   @override
   _PlayerPoachingIconButtonState createState() =>
@@ -397,8 +398,7 @@ class _PlayerPoachingIconButtonState extends State<PlayerPoachingIconButton> {
               'id': widget.player.poaching!.id,
               if (_notes != widget.player.poaching?.notes) 'notes': _notes,
               if (_dateDelete != widget.player.poaching?.dateDelete)
-                'date_delete':
-                    _dateDelete != null ? _dateDelete!.toIso8601String() : null,
+                'date_delete': _dateDelete?.toIso8601String(),
               if (_investmentTarget != widget.player.poaching?.investmentTarget)
                 'investment_target': _investmentTarget,
               if (_maxPrice != widget.player.poaching?.maxPrice)

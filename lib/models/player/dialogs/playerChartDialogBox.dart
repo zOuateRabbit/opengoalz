@@ -6,7 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> showHistoryChartDialog(
     BuildContext context, int idToFetch, String columnName, String titleName,
-    {var dataToAppend = null}) async {
+    {var dataToAppend}) async {
   final List<num>? dataHistory =
       await fetchDataHistory(context, idToFetch, columnName);
 

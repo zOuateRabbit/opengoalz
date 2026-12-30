@@ -23,7 +23,7 @@ import '../models/club/class/club_widgets.dart';
 
 class StaffPage extends StatefulWidget {
   final int idClub;
-  const StaffPage({Key? key, required this.idClub}) : super(key: key);
+  const StaffPage({super.key, required this.idClub});
 
   static Route<void> route(int idClub) {
     return MaterialPageRoute(
@@ -166,7 +166,7 @@ class _StaffPageState extends State<StaffPage> {
 class StaffOverviewTab extends StatelessWidget {
   final Club club;
 
-  const StaffOverviewTab({Key? key, required this.club}) : super(key: key);
+  const StaffOverviewTab({super.key, required this.club});
 
   @override
   Widget build(BuildContext context) {

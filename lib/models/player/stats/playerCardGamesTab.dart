@@ -17,7 +17,7 @@ import 'package:rxdart/rxdart.dart';
 class PlayerGamesTab extends StatefulWidget {
   final Player player;
 
-  PlayerGamesTab(this.player);
+  const PlayerGamesTab(this.player, {super.key});
 
   @override
   _PlayerGamesTabState createState() => _PlayerGamesTabState();
@@ -127,9 +127,7 @@ class _PlayerGamesTabState extends State<PlayerGamesTab> {
           _maxSeasonNumber = games
               .map((game) => game.seasonNumber)
               .reduce((a, b) => a > b ? a : b);
-          if (_selectedSeasonNumber == null) {
-            _selectedSeasonNumber = _maxSeasonNumber;
-          }
+          _selectedSeasonNumber ??= _maxSeasonNumber;
         });
       }
     });
@@ -243,10 +241,7 @@ class _PlayerGamesTabState extends State<PlayerGamesTab> {
                                   style: TextStyle(fontSize: fontSizeSmall)),
                               InkWell(
                                 child: Text(
-                                  'Weight: ' +
-                                      bestSeasonGame.playerGameBestStats!
-                                          .gamePlayerStatsBest!.sumWeights
-                                          .toString(),
+                                  'Weight: ${bestSeasonGame.playerGameBestStats!.gamePlayerStatsBest!.sumWeights}',
                                   style: TextStyle(
                                       color: Colors.green,
                                       fontWeight: FontWeight.bold,

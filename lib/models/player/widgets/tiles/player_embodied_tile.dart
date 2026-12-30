@@ -7,7 +7,7 @@ import 'package:opengoalz/models/profile.dart';
 class PlayerEmbodiedTile extends StatelessWidget {
   final Player player;
 
-  const PlayerEmbodiedTile({Key? key, required this.player}) : super(key: key);
+  const PlayerEmbodiedTile({super.key, required this.player});
 
   @override
   Widget build(BuildContext context) {

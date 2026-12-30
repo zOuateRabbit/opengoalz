@@ -5,10 +5,10 @@ import 'package:opengoalz/utils/mail_operations.dart';
 
 Future<void> showMailFilterDialog(
     BuildContext context, List<Mail> mails, Function setState) async {
-  bool _filterGameResult = true;
-  bool _filterTransferInfo = true;
-  bool _filterSeasonInfo = true;
-  bool _filterClubInfo = true;
+  bool filterGameResult = true;
+  bool filterTransferInfo = true;
+  bool filterSeasonInfo = true;
+  bool filterClubInfo = true;
 
   List<Mail> mailsGameResult =
       mails.where((mail) => mail.isGameResult).toList();
@@ -31,7 +31,7 @@ Future<void> showMailFilterDialog(
             title: Text('Filter Mails',
                 style: TextStyle(
                     fontSize: fontSizeLarge, fontWeight: FontWeight.bold)),
-            content: Container(
+            content: SizedBox(
               width: maxWidth * 0.8, // Set the desired width here
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -39,7 +39,7 @@ Future<void> showMailFilterDialog(
                   /// Game Result Mails
                   ListTile(
                     leading: Icon(Icons.sports_soccer,
-                        color: _filterGameResult ? Colors.green : Colors.red),
+                        color: filterGameResult ? Colors.green : Colors.red),
                     title: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -49,7 +49,7 @@ Future<void> showMailFilterDialog(
                               mailsGameResultLength.toString(),
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: _filterGameResult
+                                color: filterGameResult
                                     ? Colors.green
                                     : Colors.red,
                                 fontSize: fontSizeMedium,
@@ -61,10 +61,10 @@ Future<void> showMailFilterDialog(
                           ],
                         ),
                         Checkbox(
-                          value: _filterGameResult,
+                          value: filterGameResult,
                           onChanged: (value) {
                             setState(() {
-                              _filterGameResult = value!;
+                              filterGameResult = value!;
                             });
                           },
                         ),
@@ -83,7 +83,7 @@ Future<void> showMailFilterDialog(
                                     title: Text('Confirm Deletion'),
                                     content: Text(mailsGameResultLength == 1
                                         ? 'Are you sure you want to delete the Game Result mail ?'
-                                        : 'Are you sure you want to delete the ${mailsGameResultLength} Game Result mails ?'),
+                                        : 'Are you sure you want to delete the $mailsGameResultLength Game Result mails ?'),
                                     actions: [
                                       TextButton(
                                           onPressed: () {
@@ -112,10 +112,10 @@ Future<void> showMailFilterDialog(
                                   data: data);
                               if (isOk) {
                                 setState(() {
-                                  mailsGameResult.forEach((mail) {
+                                  for (var mail in mailsGameResult) {
                                     mail.dateDelete =
                                         DateTime.now().add(Duration(days: 7));
-                                  });
+                                  }
                                 });
                               }
                               Navigator.of(context).pop();
@@ -130,7 +130,7 @@ Future<void> showMailFilterDialog(
                   /// Transfer Info Mails
                   ListTile(
                     leading: Icon(iconTransfers,
-                        color: _filterTransferInfo ? Colors.green : Colors.red),
+                        color: filterTransferInfo ? Colors.green : Colors.red),
                     title: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -140,7 +140,7 @@ Future<void> showMailFilterDialog(
                               mailsTransferInfoLength.toString(),
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: _filterTransferInfo
+                                color: filterTransferInfo
                                     ? Colors.green
                                     : Colors.red,
                                 fontSize: fontSizeMedium,
@@ -152,10 +152,10 @@ Future<void> showMailFilterDialog(
                           ],
                         ),
                         Checkbox(
-                          value: _filterTransferInfo,
+                          value: filterTransferInfo,
                           onChanged: (value) {
                             setState(() {
-                              _filterTransferInfo = value!;
+                              filterTransferInfo = value!;
                             });
                           },
                         ),
@@ -174,7 +174,7 @@ Future<void> showMailFilterDialog(
                                     title: Text('Confirm Deletion'),
                                     content: Text(mailsTransferInfoLength == 1
                                         ? 'Are you sure you want to delete the Transfer Info mail ?'
-                                        : 'Are you sure you want to delete the ${mailsTransferInfoLength} Transfer Info mails ?'),
+                                        : 'Are you sure you want to delete the $mailsTransferInfoLength Transfer Info mails ?'),
                                     actions: [
                                       TextButton(
                                           onPressed: () {
@@ -203,10 +203,10 @@ Future<void> showMailFilterDialog(
                                   data: data);
                               if (isOk) {
                                 setState(() {
-                                  mailsTransferInfo.forEach((mail) {
+                                  for (var mail in mailsTransferInfo) {
                                     mail.dateDelete =
                                         DateTime.now().add(Duration(days: 7));
-                                  });
+                                  }
                                 });
                               }
                               Navigator.of(context).pop();
@@ -221,7 +221,7 @@ Future<void> showMailFilterDialog(
                   /// Season Info Mails
                   ListTile(
                     leading: Icon(iconDetails,
-                        color: _filterSeasonInfo ? Colors.green : Colors.red),
+                        color: filterSeasonInfo ? Colors.green : Colors.red),
                     title: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -231,7 +231,7 @@ Future<void> showMailFilterDialog(
                               mailsSeasonInfoLength.toString(),
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: _filterSeasonInfo
+                                color: filterSeasonInfo
                                     ? Colors.green
                                     : Colors.red,
                                 fontSize: fontSizeMedium,
@@ -243,10 +243,10 @@ Future<void> showMailFilterDialog(
                           ],
                         ),
                         Checkbox(
-                          value: _filterSeasonInfo,
+                          value: filterSeasonInfo,
                           onChanged: (value) {
                             setState(() {
-                              _filterSeasonInfo = value!;
+                              filterSeasonInfo = value!;
                             });
                           },
                         ),
@@ -265,7 +265,7 @@ Future<void> showMailFilterDialog(
                                     title: Text('Confirm Deletion'),
                                     content: Text(mailsSeasonInfoLength == 1
                                         ? 'Are you sure you want to delete the Season Info mail ?'
-                                        : 'Are you sure you want to delete the ${mailsSeasonInfoLength} Season Info mails ?'),
+                                        : 'Are you sure you want to delete the $mailsSeasonInfoLength Season Info mails ?'),
                                     actions: [
                                       TextButton(
                                           onPressed: () {
@@ -294,10 +294,10 @@ Future<void> showMailFilterDialog(
                                   data: data);
                               if (isOk) {
                                 setState(() {
-                                  mailsSeasonInfo.forEach((mail) {
+                                  for (var mail in mailsSeasonInfo) {
                                     mail.dateDelete =
                                         DateTime.now().add(Duration(days: 7));
-                                  });
+                                  }
                                 });
                               }
                               Navigator.of(context).pop();
@@ -312,7 +312,7 @@ Future<void> showMailFilterDialog(
                   /// Club Info Mails
                   ListTile(
                     leading: Icon(iconClub,
-                        color: _filterClubInfo ? Colors.green : Colors.red),
+                        color: filterClubInfo ? Colors.green : Colors.red),
                     title: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -323,7 +323,7 @@ Future<void> showMailFilterDialog(
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 color:
-                                    _filterClubInfo ? Colors.green : Colors.red,
+                                    filterClubInfo ? Colors.green : Colors.red,
                                 fontSize: fontSizeMedium,
                               ),
                             ),
@@ -333,10 +333,10 @@ Future<void> showMailFilterDialog(
                           ],
                         ),
                         Checkbox(
-                          value: _filterClubInfo,
+                          value: filterClubInfo,
                           onChanged: (value) {
                             setState(() {
-                              _filterClubInfo = value!;
+                              filterClubInfo = value!;
                             });
                           },
                         ),
@@ -355,7 +355,7 @@ Future<void> showMailFilterDialog(
                                     title: Text('Confirm Deletion'),
                                     content: Text(mailsClubInfoLength == 1
                                         ? 'Are you sure you want to delete the Club Info mail ?'
-                                        : 'Are you sure you want to delete the ${mailsClubInfoLength} Club Info mails ?'),
+                                        : 'Are you sure you want to delete the $mailsClubInfoLength Club Info mails ?'),
                                     actions: [
                                       TextButton(
                                           onPressed: () {
@@ -384,10 +384,10 @@ Future<void> showMailFilterDialog(
                                   data: data);
                               if (isOk) {
                                 setState(() {
-                                  mailsClubInfo.forEach((mail) {
+                                  for (var mail in mailsClubInfo) {
                                     mail.dateDelete =
                                         DateTime.now().add(Duration(days: 7));
-                                  });
+                                  }
                                 });
                               }
                               Navigator.of(context).pop();
@@ -408,10 +408,10 @@ Future<void> showMailFilterDialog(
                   TextButton(
                     onPressed: () {
                       setState(() {
-                        _filterGameResult = true;
-                        _filterTransferInfo = true;
-                        _filterSeasonInfo = true;
-                        _filterClubInfo = true;
+                        filterGameResult = true;
+                        filterTransferInfo = true;
+                        filterSeasonInfo = true;
+                        filterClubInfo = true;
                       });
                       Navigator.of(context).pop();
                     },

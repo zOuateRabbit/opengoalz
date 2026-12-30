@@ -9,7 +9,7 @@ import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:opengoalz/widgets/error_with_back_button.dart';
 
 class CountriesSelectionPage extends StatefulWidget {
-  const CountriesSelectionPage({Key? key}) : super(key: key);
+  const CountriesSelectionPage({super.key});
 
   static Route<Country> route() {
     return MaterialPageRoute(

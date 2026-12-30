@@ -21,7 +21,7 @@ Widget gameStatsWidget(Game game) {
       } else {
         final List<GameStat> gameStats = snapshot.data as List<GameStat>;
         for (var gameStat in gameStats) {
-          print(gameStat.period.toString() + ' ' + gameStat.minute.toString());
+          print('${gameStat.period} ${gameStat.minute}');
         }
         return Column(
           children: [

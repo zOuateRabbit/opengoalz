@@ -4,24 +4,25 @@ import 'package:opengoalz/models/game/class/game.dart';
 
 Widget getScoreRowFromGame(Game game) {
   /// If the game is not played yet
-  if (game.isPlaying == null)
+  if (game.isPlaying == null) {
     return Icon(Icons.sync, size: iconSizeSmall);
-  else if (game.isPlaying == true)
+  } else if (game.isPlaying == true) {
     return Row(
       children: [
         Icon(Icons.av_timer, size: iconSizeSmall, color: Colors.green),
         Text('Game in progress', style: TextStyle(color: Colors.green)),
       ],
     );
-  else if (game.scoreLeft == null && game.scoreRight == null)
+  } else if (game.scoreLeft == null && game.scoreRight == null) {
     return Text('ERROR: Unknown left and right score of the game $game.id',
         style: TextStyle(fontSize: fontSizeSmall));
-  else if (game.scoreRight == null)
+  } else if (game.scoreRight == null) {
     return Text('ERROR: Unknown left score of the game $game.id',
         style: TextStyle(fontSize: fontSizeSmall));
-  else if (game.scoreRight == null)
+  } else if (game.scoreRight == null) {
     return Text('ERROR: Unknown right score of the game $game.id',
         style: TextStyle(fontSize: fontSizeSmall));
+  }
 
   return getScoreRowFromScore(game.isLeftForfeit ? -1 : game.scoreLeft!,
       game.isRightForfeit ? -1 : game.scoreRight!, game.isCup,

@@ -32,12 +32,12 @@ class PlayerCard extends StatefulWidget {
       isReturningPlayer; // Whether the player card is for a returning player (e.g., from a search result)
 
   const PlayerCard({
-    Key? key,
+    super.key,
     required this.player,
-    this.index = null,
+    this.index,
     this.isExpanded = false,
     this.isReturningPlayer = false,
-  }) : super(key: key);
+  });
 
   @override
   _PlayerCardState createState() => _PlayerCardState();

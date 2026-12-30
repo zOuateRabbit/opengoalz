@@ -21,12 +21,12 @@ class TeamCompPage extends StatefulWidget {
   final int? idTeamcomp;
 
   const TeamCompPage._({
-    Key? key,
+    super.key,
     this.idClub,
     this.seasonNumber,
     this.weekNumber,
     this.idTeamcomp,
-  }) : super(key: key);
+  });
 
   factory TeamCompPage.withId({
     Key? key,

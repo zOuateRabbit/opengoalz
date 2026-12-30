@@ -18,8 +18,7 @@ class TeamCompsPage extends StatefulWidget {
   final int idClub;
   final int seasonNumber;
   const TeamCompsPage(
-      {Key? key, required this.idClub, required this.seasonNumber})
-      : super(key: key);
+      {super.key, required this.idClub, required this.seasonNumber});
 
   static Route<void> route(int idClub, int seasonNumber) {
     return MaterialPageRoute(
@@ -96,7 +95,7 @@ class _TeamCompsPageState extends State<TeamCompsPage> {
               .stream(primaryKey: ['id'])
               .inFilter(
                   'id',
-                  [
+                  <Object>{
                     ...club.teamComps
                         .expand((TeamComp teamComp) =>
                             teamComp.playersIdToListOfInt())
@@ -107,7 +106,7 @@ class _TeamCompsPageState extends State<TeamCompsPage> {
                             teamComp.playersIdToListOfInt())
                         .where((id) => id != null)
                         .cast<Object>()
-                  ].toSet().toList())
+                  }.toList())
               .map((maps) => maps
                   .map((map) => Player.fromMap(
                       map,
@@ -129,12 +128,10 @@ class _TeamCompsPageState extends State<TeamCompsPage> {
               .stream(primaryKey: ['id'])
               .inFilter(
                   'id_teamcomp',
-                  [
-                    ...club.defaultTeamComps
-                        .map((teamComp) => teamComp.id)
-                        .toList(),
-                    ...club.teamComps.map((teamComp) => teamComp.id).toList(),
-                  ].toSet().toList())
+                  <Object>{
+                    ...club.defaultTeamComps.map((teamComp) => teamComp.id),
+                    ...club.teamComps.map((teamComp) => teamComp.id),
+                  }.toList())
               .order('minute', ascending: true)
               .map((maps) => maps.map((map) => GameSub.fromMap(map)).toList())
               .map((subs) {
@@ -210,14 +207,14 @@ class _TeamCompsPageState extends State<TeamCompsPage> {
                         tabs: [
                           buildTabWithIcon(icon: Icons.save, text: 'Defaults'),
                           buildTabWithIcon(
-                              icon: iconGames, text: 'Season ${_seasonNumber}'),
+                              icon: iconGames, text: 'Season $_seasonNumber'),
                         ],
                       ),
                       Expanded(
                         child: TabBarView(
                           children: [
                             /// Default teamcomps
-                            club.defaultTeamComps.length == 0
+                            club.defaultTeamComps.isEmpty
                                 ? Center(
                                     child:
                                         Text('No default teamcomps found...'))
@@ -264,7 +261,7 @@ class _TeamCompsPageState extends State<TeamCompsPage> {
                                   ),
 
                             /// Season teamcomps
-                            club.teamComps.length == 0
+                            club.teamComps.isEmpty
                                 ? Center(
                                     child: Text(
                                       'No teamcomps found for season $_seasonNumber...',

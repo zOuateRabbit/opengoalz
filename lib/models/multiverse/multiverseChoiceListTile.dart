@@ -8,7 +8,8 @@ class MultiverseChoiceListTile extends StatelessWidget {
   final ValueChanged<Multiverse?> onMultiverseSelected;
   final VoidCallback onMultiverseReset;
 
-  MultiverseChoiceListTile({
+  const MultiverseChoiceListTile({
+    super.key,
     required this.selectedMultiverse,
     required this.onMultiverseSelected,
     required this.onMultiverseReset,

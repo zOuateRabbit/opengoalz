@@ -22,12 +22,12 @@ class TeamCompPlayerCard extends StatefulWidget {
   final TeamComp teamComp;
 
   const TeamCompPlayerCard({
-    Key? key,
+    super.key,
     required this.context,
     required this.width,
     required this.playerWithPosition,
     required this.teamComp,
-  }) : super(key: key);
+  });
 
   @override
   _PlayerTeamCompCardState createState() => _PlayerTeamCompCardState();
@@ -95,7 +95,7 @@ class _PlayerTeamCompCardState extends State<TeamCompPlayerCard> {
             return AlertDialog(
               title:
                   Text('Current player for ${widget.playerWithPosition.name}'),
-              content: Container(
+              content: SizedBox(
                 width: min(MediaQuery.of(context).size.width, maxWidth),
                 child: SingleChildScrollView(
                   child: PlayerCard(
@@ -218,13 +218,13 @@ class _PlayerTeamCompCardState extends State<TeamCompPlayerCard> {
                           );
                         },
                       );
-                      if (!minuteController.text.isEmpty &&
+                      if (minuteController.text.isNotEmpty &&
                           int.tryParse(minuteController.text) == null) {
                         print(minuteController.text);
                         context.showSnackBarError(
                           'The minute of substitution is not valid !',
                         );
-                      } else if (!conditionController.text.isEmpty &&
+                      } else if (conditionController.text.isNotEmpty &&
                           int.tryParse(conditionController.text) == null) {
                         context.showSnackBarError(
                           'The condition of substitution is not valid !',
@@ -274,7 +274,7 @@ class _PlayerTeamCompCardState extends State<TeamCompPlayerCard> {
           },
         );
       },
-      child: Container(
+      child: SizedBox(
         width: widget.width,
         height: widget.width * 1.2,
         child: Card(

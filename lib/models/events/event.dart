@@ -107,7 +107,7 @@ class GameEvent {
         minute = '120+${gameMinute - 120}';
       }
     }
-    return minute + '\'';
+    return '$minute\'';
   }
 
   Widget getEventPresentation(BuildContext context) {

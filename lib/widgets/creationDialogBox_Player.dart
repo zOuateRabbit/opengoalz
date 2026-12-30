@@ -14,7 +14,7 @@ import 'package:opengoalz/widgets/country_tile.dart';
 import 'package:provider/provider.dart';
 
 class CreationDialogBox_Player extends StatefulWidget {
-  CreationDialogBox_Player();
+  const CreationDialogBox_Player({super.key});
   @override
   _CreationDialogBox_Player createState() => _CreationDialogBox_Player();
 }

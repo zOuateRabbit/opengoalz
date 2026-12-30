@@ -10,7 +10,8 @@ class MailWidget extends StatelessWidget {
   final Mail mail;
   final Function onStateChange;
 
-  const MailWidget({required this.mail, required this.onStateChange});
+  const MailWidget(
+      {super.key, required this.mail, required this.onStateChange});
 
   @override
   Widget build(BuildContext context) {
@@ -187,8 +188,9 @@ class MailWidget extends StatelessWidget {
 
   Icon _getMailIcon(Mail mail) {
     if (mail.isTransferInfo) return Icon(iconTransfers, color: Colors.green);
-    if (mail.isGameResult)
+    if (mail.isGameResult) {
       return Icon(Icons.sports_soccer, color: Colors.green);
+    }
     if (mail.isSeasonInfo) return Icon(iconDetails, color: Colors.green);
     if (mail.isClubInfo) return Icon(iconClub, color: Colors.green);
     return Icon(Icons.label_important, color: Colors.green);

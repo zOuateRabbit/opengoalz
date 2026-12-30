@@ -7,7 +7,7 @@ import 'package:opengoalz/pages/user_page/user_page_add_club_tile.dart';
 class UserPageClubsTab extends StatelessWidget {
   final Profile user;
 
-  const UserPageClubsTab({Key? key, required this.user}) : super(key: key);
+  const UserPageClubsTab({super.key, required this.user});
 
   @override
   Widget build(BuildContext context) {

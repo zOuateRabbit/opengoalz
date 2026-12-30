@@ -7,7 +7,7 @@ import 'package:opengoalz/models/player/widgets/player_name_tooltip.dart';
 class PlayerHistoryPage extends StatelessWidget {
   final Player player;
 
-  const PlayerHistoryPage({Key? key, required this.player}) : super(key: key);
+  const PlayerHistoryPage({super.key, required this.player});
 
   @override
   Widget build(BuildContext context) {

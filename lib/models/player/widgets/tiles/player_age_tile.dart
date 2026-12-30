@@ -18,9 +18,9 @@ class PlayerAgeTile extends StatelessWidget {
   final Player player;
 
   const PlayerAgeTile({
-    Key? key,
+    super.key,
     required this.player,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

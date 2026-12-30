@@ -11,9 +11,9 @@ class EmbodiedUserIconButton extends StatelessWidget {
   final String userName;
 
   const EmbodiedUserIconButton({
-    Key? key,
+    super.key,
     required this.userName,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

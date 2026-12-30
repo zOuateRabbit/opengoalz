@@ -10,11 +10,11 @@ class LeaguePageMainTab extends StatelessWidget {
   final bool isReturningBotClub;
 
   const LeaguePageMainTab({
-    Key? key,
+    super.key,
     required this.league,
     this.selectedSeason,
     this.isReturningBotClub = false,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

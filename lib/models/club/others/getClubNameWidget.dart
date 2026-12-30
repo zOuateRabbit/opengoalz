@@ -14,9 +14,9 @@ class ClubNameClickable extends StatelessWidget {
   final int idClub;
 
   const ClubNameClickable({
-    Key? key,
+    super.key,
     required this.idClub,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

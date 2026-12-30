@@ -25,10 +25,9 @@ class PlayersPage extends StatefulWidget {
   final bool isReturningPlayer;
 
   const PlayersPage(
-      {Key? key,
+      {super.key,
       required this.playerSearchCriterias,
-      this.isReturningPlayer = false})
-      : super(key: key);
+      this.isReturningPlayer = false});
 
   @override
   State<PlayersPage> createState() => _PlayersPageState();

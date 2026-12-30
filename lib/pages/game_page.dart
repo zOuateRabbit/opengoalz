@@ -21,8 +21,7 @@ import 'package:rxdart/rxdart.dart';
 class GamePage extends StatefulWidget {
   final int idGame;
   final int? idSelectedClub;
-  const GamePage({Key? key, required this.idGame, this.idSelectedClub})
-      : super(key: key);
+  const GamePage({super.key, required this.idGame, this.idSelectedClub});
 
   static Route<void> route(int idGame, int? idSelectedClub) {
     return MaterialPageRoute(

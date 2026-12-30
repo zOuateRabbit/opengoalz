@@ -11,7 +11,7 @@ import 'package:provider/provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 class SettingsPage extends StatelessWidget {
-  SettingsPage();
+  const SettingsPage({super.key});
 
   static Route route() {
     return MaterialPageRoute<void>(builder: (_) => SettingsPage());
@@ -159,7 +159,7 @@ class SettingsPage extends StatelessWidget {
                   onTap: () {
                     showAboutDialog(
                       context: context,
-                      applicationIcon: Container(
+                      applicationIcon: SizedBox(
                         width: 120.w,
                         height: 120.w,
                         child: Image.asset('assets/icon/opengoalz.png'),

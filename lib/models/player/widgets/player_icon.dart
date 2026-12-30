@@ -7,11 +7,11 @@ class PlayerIcon extends StatelessWidget {
   final Color? color;
 
   const PlayerIcon({
-    Key? key,
+    super.key,
     required this.player,
     this.size = 24.0,
     this.color,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

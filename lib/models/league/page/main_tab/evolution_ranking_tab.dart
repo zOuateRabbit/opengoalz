@@ -15,10 +15,10 @@ class EvolutionRankingTab extends StatefulWidget {
   final bool isReturningBotClub;
 
   const EvolutionRankingTab({
-    Key? key,
+    super.key,
     required this.league,
     this.isReturningBotClub = false,
-  }) : super(key: key);
+  });
 
   @override
   _EvolutionRankingTabState createState() => _EvolutionRankingTabState();
@@ -182,7 +182,7 @@ class _EvolutionRankingTabState extends State<EvolutionRankingTab> {
                         zoomGraph = value;
                       });
                     },
-                    activeColor: Colors.green,
+                    activeThumbColor: Colors.green,
                   ),
                 ),
               ],

@@ -8,8 +8,7 @@ import 'package:opengoalz/widgets/graph_widget.dart';
 class PlayerUserPointsTile extends StatelessWidget {
   final Player player;
 
-  const PlayerUserPointsTile({Key? key, required this.player})
-      : super(key: key);
+  const PlayerUserPointsTile({super.key, required this.player});
 
   @override
   Widget build(BuildContext context) {

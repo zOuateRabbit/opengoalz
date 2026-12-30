@@ -12,7 +12,7 @@ class ScoutsMainTab extends StatelessWidget {
   final Club club;
   final int _costForNewPlayer = 7000;
 
-  ScoutsMainTab(this.club);
+  const ScoutsMainTab(this.club, {super.key});
 
   @override
   Widget build(BuildContext context) {

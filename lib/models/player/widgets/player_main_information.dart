@@ -28,9 +28,9 @@ class PlayerMainInformation extends StatelessWidget {
   final Player player;
 
   const PlayerMainInformation({
-    Key? key,
+    super.key,
     required this.player,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

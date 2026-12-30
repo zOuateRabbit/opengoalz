@@ -22,8 +22,7 @@ class ContinentPage extends StatefulWidget {
   final int? idMultiverse;
 
   const ContinentPage(
-      {Key? key, required this.nameContinent, this.idMultiverse})
-      : super(key: key);
+      {super.key, required this.nameContinent, this.idMultiverse});
 
   static Route<List<Country>> route(String nameContinent, {int? idMultiverse}) {
     return MaterialPageRoute(
@@ -110,7 +109,7 @@ class _ContinentPageState extends State<ContinentPage>
           List<Country> countries = snapshot.data!;
           countries
               .sort((a, b) => b.clubsAll.length.compareTo(a.clubsAll.length));
-          countries.forEach((country) {
+          for (var country in countries) {
             country.clubsSelected = _selectedMultiverse == null
                 ? country.clubsAll
                 : country.clubsAll
@@ -119,7 +118,7 @@ class _ContinentPageState extends State<ContinentPage>
                     .toList();
             country.clubsSelected.sort(
                 (a, b) => a.clubData.eloPoints.compareTo(b.clubData.eloPoints));
-          });
+          }
           return Scaffold(
             appBar: AppBar(
               title: Text('Continent: ${widget.nameContinent}'),

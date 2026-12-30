@@ -10,7 +10,8 @@ import 'package:opengoalz/pages/multiverse_page.dart';
 
 class playerSearchDialogBox extends StatefulWidget {
   final PlayerSearchCriterias inputPlayerSearchCriterias;
-  playerSearchDialogBox({required this.inputPlayerSearchCriterias});
+  const playerSearchDialogBox(
+      {super.key, required this.inputPlayerSearchCriterias});
   @override
   _playerSearchDialogBoxState createState() => _playerSearchDialogBoxState();
 }
@@ -152,7 +153,7 @@ class _playerSearchDialogBoxState extends State<playerSearchDialogBox> {
                                 side:
                                     BorderSide(color: Colors.green, width: 1.0),
                               ),
-                              title: Text('${country.name}',
+                              title: Text(country.name,
                                   style: TextStyle(fontSize: fontSizeSmall)),
                               trailing: IconButton(
                                 tooltip:
@@ -169,7 +170,7 @@ class _playerSearchDialogBoxState extends State<playerSearchDialogBox> {
                             ),
                           ],
                         );
-                      }).toList(),
+                      }),
                     ],
                   ),
                 ),
@@ -551,7 +552,7 @@ class _playerSearchDialogBoxState extends State<playerSearchDialogBox> {
                             ),
                           ],
                         );
-                      }).toList(),
+                      }),
                     ],
                   ),
                 ),
@@ -656,6 +657,8 @@ class _playerSearchDialogBoxState extends State<playerSearchDialogBox> {
 }
 
 class LoadingIndicator extends StatefulWidget {
+  const LoadingIndicator({super.key});
+
   @override
   _LoadingIndicatorState createState() => _LoadingIndicatorState();
 }
@@ -706,7 +709,8 @@ class StatusSelector extends StatefulWidget {
   final PlayerStatus selectedStatus;
   final Function(PlayerStatus) onStatusSelected;
 
-  StatusSelector({
+  const StatusSelector({
+    super.key,
     required this.selectedStatus,
     required this.onStatusSelected,
   });

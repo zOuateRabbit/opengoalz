@@ -8,7 +8,7 @@ import 'login_page.dart';
 import '../constants.dart';
 
 class RegisterPage extends StatefulWidget {
-  const RegisterPage({Key? key, required this.isRegistering}) : super(key: key);
+  const RegisterPage({super.key, required this.isRegistering});
 
   static Route<void> route({bool isRegistering = false}) {
     return MaterialPageRoute(
@@ -151,7 +151,7 @@ class _RegisterPageState extends State<RegisterPage> {
     _validateUsername();
     _validateEmail();
     _validatePasswords();
-    if (!await _validateFormFields()) return;
+    if (!_validateFormFields()) return;
 
     setState(() {
       _isLoading = true;

@@ -11,7 +11,7 @@ import 'package:opengoalz/postgresql_requests.dart';
 class ScoutsDialog extends StatefulWidget {
   final Club club;
 
-  ScoutsDialog({required this.club});
+  const ScoutsDialog({super.key, required this.club});
 
   @override
   _ScoutsDialogState createState() => _ScoutsDialogState();
@@ -19,7 +19,7 @@ class ScoutsDialog extends StatefulWidget {
 
 class _ScoutsDialogState extends State<ScoutsDialog> {
   bool _isLoading = false;
-  Map<String, dynamic> _playerWeigths = {
+  final Map<String, dynamic> _playerWeigths = {
     'Keeper': {'value': 0, 'weight': 0.0},
     'Defense': {'value': 0, 'weight': 0.0},
     'Passing': {'value': 0, 'weight': 0.0},
@@ -78,7 +78,7 @@ class _ScoutsDialogState extends State<ScoutsDialog> {
                       title: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('${key}: ${_playerWeigths[key]['value']}',
+                          Text('$key: ${_playerWeigths[key]['value']}',
                               style: TextStyle(fontSize: fontSizeMedium)),
                           Row(
                             children: [
@@ -141,7 +141,7 @@ class _ScoutsDialogState extends State<ScoutsDialog> {
                       leading: Icon(iconStats, color: Colors.green),
                       shape: shapePersoRoundedBorder(),
                     );
-                  }).toList(),
+                  }),
                 ],
               ),
             ),

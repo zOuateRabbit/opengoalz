@@ -3,8 +3,7 @@ import 'package:opengoalz/constants.dart';
 
 /// Set of extension methods to easily display a snackbar
 extension ShowSnackBar on BuildContext {
-  void showSnackBar(String message,
-      {Icon? icon = null, Color? backgroundColor = null}) {
+  void showSnackBar(String message, {Icon? icon, Color? backgroundColor}) {
     print('showSnackBar called with message: $message');
     ScaffoldMessenger.of(this).showSnackBar(
       // ScaffoldMessenger.of(this, rootNavigator: true).showSnackBar(
@@ -36,13 +35,13 @@ extension ShowSnackBar on BuildContext {
   }
 
   /// Displays a red snackbar indicating error
-  void showSnackBarSuccess(String message, {Icon? icon = null}) {
+  void showSnackBarSuccess(String message, {Icon? icon}) {
     icon ??= Icon(iconSuccessfulOperation, color: Colors.green);
     showSnackBar(message, icon: icon);
   }
 
   /// Displays a red snackbar indicating error
-  void showSnackBarError(String message, {Icon? icon = null}) {
+  void showSnackBarError(String message, {Icon? icon}) {
     // icon ??= Icon(iconError, color: Colors.red);
     icon ??= Icon(iconError);
     showSnackBar(message, icon: icon, backgroundColor: Colors.red);

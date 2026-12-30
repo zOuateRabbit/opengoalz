@@ -11,7 +11,8 @@ class GamePlayerStatsDialog extends StatelessWidget {
   final Game game;
   final int idPlayer;
 
-  GamePlayerStatsDialog({required this.game, required this.idPlayer});
+  const GamePlayerStatsDialog(
+      {super.key, required this.game, required this.idPlayer});
 
   @override
   Widget build(BuildContext context) {

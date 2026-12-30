@@ -13,7 +13,8 @@ class PoachingDialog extends StatefulWidget {
   final String title;
   final String operation;
 
-  PoachingDialog({
+  const PoachingDialog({
+    super.key,
     required this.playerPoached,
     required this.player,
     required this.user,
@@ -43,8 +44,7 @@ class _PoachingDialogState extends State<PoachingDialog> {
     _investmentTarget = widget.playerPoached == null
         ? 50
         : widget.playerPoached!.investmentTarget;
-    _maxPrice =
-        widget.playerPoached == null ? null : widget.playerPoached!.maxPrice;
+    _maxPrice = widget.playerPoached?.maxPrice;
 
     _investmentTargetController =
         TextEditingController(text: _investmentTarget.toString());
@@ -189,16 +189,6 @@ class _PoachingDialogState extends State<PoachingDialog> {
                 },
               ),
             TextButton(
-              child: Row(
-                children: [
-                  Icon(
-                    iconSuccessfulOperation,
-                    color: Colors.green,
-                  ),
-                  formSpacer3,
-                  Text('Confirm'),
-                ],
-              ),
               onPressed: (_investmentTargetError != null ||
                       _maxPriceError != null)
                   ? null
@@ -241,6 +231,16 @@ class _PoachingDialogState extends State<PoachingDialog> {
                       }
                       Navigator.of(context).pop();
                     },
+              child: Row(
+                children: [
+                  Icon(
+                    iconSuccessfulOperation,
+                    color: Colors.green,
+                  ),
+                  formSpacer3,
+                  Text('Confirm'),
+                ],
+              ),
             ),
           ],
         ),

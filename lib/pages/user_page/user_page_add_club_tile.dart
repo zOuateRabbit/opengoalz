@@ -8,9 +8,9 @@ class UserPageAddClubTile extends StatelessWidget {
   final Profile user;
 
   const UserPageAddClubTile({
-    Key? key,
+    super.key,
     required this.user,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +40,7 @@ class UserPageAddClubTile extends StatelessWidget {
           clubCount == 0
               ? 'First club is free, click the button to select one !'
               : canCreateClub
-                  ? 'You can manage another club for ${creditsRequiredForClub} credits !'
+                  ? 'You can manage another club for $creditsRequiredForClub credits !'
                   : 'Missing ${creditsRequiredForClub - user.creditsAvailable} credits to manage another club',
           style: styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall)),
       trailing: IconButton(

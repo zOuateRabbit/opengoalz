@@ -10,7 +10,7 @@ import 'package:opengoalz/postgresql_requests.dart';
 class EditCoordinatesPage extends StatefulWidget {
   final Club club;
 
-  const EditCoordinatesPage({Key? key, required this.club}) : super(key: key);
+  const EditCoordinatesPage({super.key, required this.club});
 
   @override
   State<EditCoordinatesPage> createState() => _EditCoordinatesPageState();

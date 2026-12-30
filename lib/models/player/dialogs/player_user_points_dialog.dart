@@ -7,8 +7,7 @@ import 'package:opengoalz/widgets/perso_alert_dialog_box.dart';
 class PlayerUserPointsDialog extends StatefulWidget {
   final Player player;
 
-  const PlayerUserPointsDialog({Key? key, required this.player})
-      : super(key: key);
+  const PlayerUserPointsDialog({super.key, required this.player});
 
   @override
   State<PlayerUserPointsDialog> createState() => _PlayerUserPointsDialogState();
@@ -199,7 +198,7 @@ class _PlayerUserPointsDialogState extends State<PlayerUserPointsDialog> {
               ),
               shape: shapePersoRoundedBorder(),
             );
-          }).toList(),
+          }),
         ],
       ),
       actions: [
@@ -217,11 +216,6 @@ class _PlayerUserPointsDialogState extends State<PlayerUserPointsDialog> {
             /// Reset button
             if (userPointsUsed > 0)
               TextButton(
-                child: persoRowWithIcon(
-                  Icons.refresh,
-                  'Reset',
-                  color: Colors.orange,
-                ),
                 onPressed: userPointsUsed > 0
                     ? () {
                         setState(() {
@@ -229,12 +223,16 @@ class _PlayerUserPointsDialogState extends State<PlayerUserPointsDialog> {
                         });
                       }
                     : null,
+                child: persoRowWithIcon(
+                  Icons.refresh,
+                  'Reset',
+                  color: Colors.orange,
+                ),
               ),
 
             /// Confirm button
             if (userPointsUsed > 0)
               TextButton(
-                child: persoValidRow('Confirm using $userPointsUsed points'),
                 onPressed: userPointsUsed > 0
                     ? () async {
                         // Prepare the array of increases in the correct order
@@ -263,6 +261,7 @@ class _PlayerUserPointsDialogState extends State<PlayerUserPointsDialog> {
                         if (isOk) Navigator.of(context).pop();
                       }
                     : null,
+                child: persoValidRow('Confirm using $userPointsUsed points'),
               )
           ],
         ),

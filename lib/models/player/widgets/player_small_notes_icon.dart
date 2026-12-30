@@ -23,12 +23,12 @@ class PlayerSmallNotesIcon extends StatelessWidget {
   final TextStyle? countTextStyle;
 
   const PlayerSmallNotesIcon({
-    Key? key,
+    super.key,
     required this.player,
     this.customIcon,
     this.iconColor,
     this.countTextStyle,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
