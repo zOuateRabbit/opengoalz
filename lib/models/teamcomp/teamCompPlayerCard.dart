@@ -8,7 +8,6 @@ import 'package:opengoalz/models/player/widgets/cards/player_card.dart';
 import 'package:opengoalz/models/player/widgets/player_icon.dart';
 import 'package:opengoalz/models/player/widgets/player_shirt_number_icon.dart';
 import 'package:opengoalz/models/player/widgets/player_small_notes_icon.dart';
-import 'package:opengoalz/models/player/widgets/player_widgets.dart';
 import 'package:opengoalz/models/player/widgets/player_name_tooltip.dart';
 import 'package:opengoalz/models/playerPosition.dart';
 import 'package:opengoalz/models/playerSearchCriterias.dart';

@@ -332,24 +332,6 @@ class PlayerExpensesTile extends StatelessWidget {
         player.idClub;
   }
 
-  /// Builds the expenses display with icon and amount
-  Widget _buildExpensesDisplay() {
-    return Row(
-      children: [
-        Icon(
-          iconMoney,
-          size: iconSizeMedium,
-          color: Colors.green,
-        ),
-        formSpacer3,
-        Text(
-          player.expensesExpected.toString(),
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-      ],
-    );
-  }
-
   /// Add a helper method to build OutlineInputBorder
   OutlineInputBorder buildBorder(Color color) {
     return OutlineInputBorder(

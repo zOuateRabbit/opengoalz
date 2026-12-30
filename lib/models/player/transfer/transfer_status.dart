@@ -32,5 +32,3 @@ String transferStatusToString(TransferStatus status) {
       return 'Free Player';
   }
 }
-
-

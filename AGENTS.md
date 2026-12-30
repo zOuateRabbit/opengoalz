@@ -35,6 +35,18 @@ apps.
   before applying it.
 - A record is `IS NOT NULL` only if *all* its columns are: test its `id`.
 
+## Dart checks
+
+`.github/workflows/checks.yml` runs them on every push. `flutter pub get`
+comes first: without it, `dart format` uses another style.
+
+```bash
+flutter pub get
+dart format lib test
+flutter analyze --no-fatal-infos
+flutter test
+```
+
 ## SQL tests
 
 Each file in `tests/security/`, and the ones of `tests/` below, makes its
@@ -60,7 +72,8 @@ In `tests/`: `test_transfer_winner.sql`, `test_first_club_free.sql` and
       (5b, removing the emails from `profiles`, waits for the next version of the app)
 2. Other bugs: ✅ transfer winner and bid refunds, ✅ chat names,
    ✅ login with a hyphen in the email's domain, forgotten password
-3. Dart tests (2 fail) and lint rules, run on every push
+3. ✅ Dart format, lint and tests, run on every push. Later: the minor lint
+   remarks (370), mostly pages used after waiting for the server
 4. Live subscriptions: too many, and some are never closed
 5. Substitutions: the app saves the orders, the match engine ignores them
 6. ✅ Two notes on an embodied player: one for the club, one for its user

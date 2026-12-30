@@ -246,7 +246,7 @@ class _HomePageState extends State<GamesPage> {
                   children: [
                     Row(
                       children: [
-                        getClubNameClickable(context,club),
+                        getClubNameClickable(context, club),
                         Text(' Games for season $_seasonNumberDisplayed',
                             style: TextStyle(fontSize: fontSizeLarge)),
                       ],

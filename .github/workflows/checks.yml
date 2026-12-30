@@ -1,0 +1,43 @@
+# Checks workflow
+#
+# Triggered on every push, on every branch.
+# Fails on badly formatted code, a lint error or warning, or a failing test.
+# Minor lint remarks (info) are listed but don't make it fail.
+
+name: Checks
+
+on:
+  push:
+    branches:
+      - "**"
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: flutter-actions/setup-flutter@v3
+        with:
+          channel: "stable"
+          version: "3.38.6"
+
+      # Needed before the format check: the style depends on the resolved packages
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Check format
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: flutter analyze --no-pub --no-fatal-infos
+
+      - name: Test
+        if: ${{ !cancelled() }}
+        run: flutter test --no-pub

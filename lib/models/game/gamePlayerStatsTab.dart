@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/models/game/class/game.dart';
 import 'package:opengoalz/models/gameWeights.dart';
-import 'package:opengoalz/widgets/graph_widget.dart';
 import 'package:opengoalz/widgets/game_player_stats_dialog.dart';
 
 Widget gamePlayerStatsWidget(BuildContext context, Game game, int idPlayer) {
@@ -16,64 +15,6 @@ Widget gamePlayerStatsWidget(BuildContext context, Game game, int idPlayer) {
       );
     },
     child: Text('Show Player Stats'),
-  );
-}
-
-DataRow _buildDataRow(BuildContext context, String title,
-    List<GamePlayerStat> gameStats, double Function(GamePlayerStat) value) {
-  return DataRow(cells: [
-    DataCell(
-      InkWell(
-        onTap: () {
-          _showChartDialog(
-            context,
-            title,
-            [
-              gameStats.map(value).toList(),
-            ],
-          );
-        },
-        child:
-            Text(title, style: TextStyle(decoration: TextDecoration.underline)),
-      ),
-    ),
-    DataCell(_getDataCellRow(
-        context, title, gameStats.map(value).toList(), Colors.blue)),
-  ]);
-}
-
-Widget _getDataCellRow(
-    BuildContext context, String title, List<double> data, Color color) {
-  double value = data.reduce((a, b) => a + b) / data.length;
-  return ListTile(
-    contentPadding: EdgeInsets.zero,
-    title: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          value.toStringAsFixed(1),
-          style: TextStyle(fontWeight: FontWeight.bold, color: color),
-        ),
-      ],
-    ),
-    onTap: () {
-      _showChartDialog(context, title, [data]);
-    },
-  );
-}
-
-void _showChartDialog(
-    BuildContext context, String title, List<List<num>> data) {
-  showDialog(
-    context: context,
-    builder: (BuildContext context) {
-      final chartData = ChartData(
-        title: title,
-        yValues: data,
-      );
-
-      return ChartDialogBox(chartData: chartData);
-    },
   );
 }
 

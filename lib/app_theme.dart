@@ -1,15 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:opengoalz/constants.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-ThemeData getTheme(BuildContext context, bool isDark) {
-  // Get the screen width
-  double screenWidth = MediaQuery.of(context).size.width;
-
-  // Use ScreenUtil for responsive scaling
-  double screenMultiplier = 1.0; // Not needed anymore, kept for compatibility
-
-  // Determine which text theme to use based on screen width
+ThemeData getTheme(bool isDark) {
+  // Text sizes follow the screen (ScreenUtil)
   TextTheme textTheme = getTextTheme(isDark);
 
   // Base theme, light or dark

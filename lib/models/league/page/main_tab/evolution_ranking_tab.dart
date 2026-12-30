@@ -270,7 +270,7 @@ class _EvolutionRankingTabState extends State<EvolutionRankingTab> {
                     style: TextStyle(color: Colors.black),
                   ),
                 ),
-                title: getClubNameClickable(context,league.clubsLeague[index]),
+                title: getClubNameClickable(context, league.clubsLeague[index]),
                 dense: true,
                 visualDensity: VisualDensity.compact,
                 shape: shapePersoRoundedBorder(),

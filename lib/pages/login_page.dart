@@ -97,6 +97,8 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  // Kept for the forgotten password page, not built yet
+  // ignore: unused_element
   Future<void> _resetPassword() async {
     final email = _inputController.text.trim();
     if (!isValidEmail(email)) {

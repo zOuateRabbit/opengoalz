@@ -100,7 +100,7 @@ class _StaffPageState extends State<StaffPage> {
               title: Row(
                 children: [
                   Text('Staff of ', style: TextStyle(fontSize: fontSizeLarge)),
-                  getClubNameClickable(context,club),
+                  getClubNameClickable(context, club),
                 ],
               ),
               actions: [

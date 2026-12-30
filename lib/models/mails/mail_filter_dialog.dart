@@ -28,7 +28,9 @@ Future<void> showMailFilterDialog(
       return StatefulBuilder(
         builder: (context, setState) {
           return AlertDialog(
-            title: Text('Filter Mails', style: TextStyle(fontSize: fontSizeLarge, fontWeight: FontWeight.bold)),
+            title: Text('Filter Mails',
+                style: TextStyle(
+                    fontSize: fontSizeLarge, fontWeight: FontWeight.bold)),
             content: Container(
               width: maxWidth * 0.8, // Set the desired width here
               child: Column(
@@ -54,7 +56,8 @@ Future<void> showMailFilterDialog(
                               ),
                             ),
                             formSpacer6,
-                            Text('Game Result', style: TextStyle(fontSize: fontSizeMedium)),
+                            Text('Game Result',
+                                style: TextStyle(fontSize: fontSizeMedium)),
                           ],
                         ),
                         Checkbox(
@@ -144,7 +147,8 @@ Future<void> showMailFilterDialog(
                               ),
                             ),
                             formSpacer6,
-                            Text('Transfer Info', style: TextStyle(fontSize: fontSizeMedium)),
+                            Text('Transfer Info',
+                                style: TextStyle(fontSize: fontSizeMedium)),
                           ],
                         ),
                         Checkbox(
@@ -234,7 +238,8 @@ Future<void> showMailFilterDialog(
                               ),
                             ),
                             formSpacer6,
-                            Text('Season Info', style: TextStyle(fontSize: fontSizeMedium)),
+                            Text('Season Info',
+                                style: TextStyle(fontSize: fontSizeMedium)),
                           ],
                         ),
                         Checkbox(
@@ -323,7 +328,8 @@ Future<void> showMailFilterDialog(
                               ),
                             ),
                             formSpacer6,
-                            Text('Club Info', style: TextStyle(fontSize: fontSizeMedium)),
+                            Text('Club Info',
+                                style: TextStyle(fontSize: fontSizeMedium)),
                           ],
                         ),
                         Checkbox(
@@ -413,7 +419,8 @@ Future<void> showMailFilterDialog(
                       children: [
                         Icon(Icons.done_all, color: Colors.green),
                         formSpacer3,
-                        Text('Set all filters', style: TextStyle(fontSize: fontSizeMedium)),
+                        Text('Set all filters',
+                            style: TextStyle(fontSize: fontSizeMedium)),
                       ],
                     ),
                   ),
@@ -425,7 +432,8 @@ Future<void> showMailFilterDialog(
                       children: [
                         Icon(iconSuccessfulOperation, color: Colors.green),
                         formSpacer3,
-                        Text('Apply', style: TextStyle(fontSize: fontSizeMedium)),
+                        Text('Apply',
+                            style: TextStyle(fontSize: fontSizeMedium)),
                       ],
                     ),
                   ),

@@ -33,8 +33,9 @@ Widget gameStatsWidget(Game game) {
                             fontWeight: FontWeight.bold,
                             fontSize: fontSizeLarge,
                             decoration: TextDecoration.underline))),
-                DataColumn(label: getClubNameClickable(context,game.leftClub)),
-                DataColumn(label: getClubNameClickable(context,game.rightClub)),
+                DataColumn(label: getClubNameClickable(context, game.leftClub)),
+                DataColumn(
+                    label: getClubNameClickable(context, game.rightClub)),
               ],
               rows: [
                 _buildDataRow(

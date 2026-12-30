@@ -95,7 +95,7 @@ void main() {
     });
 
     test(
-        'should return "Level 2 league of Asia [1st/2]" for level 2 and continent Asia',
+        'should return "Division 2 league of Asia [1st/2]" for level 2 and continent Asia',
         () {
       final league = League(
         id: 6,
@@ -110,11 +110,12 @@ void main() {
         name: 'Second Level League of Asia',
       );
 
-      expect(league.getLeagueDescription(), 'Level 2 league of Asia [1st/2]');
+      expect(
+          league.getLeagueDescription(), 'Division 2 league of Asia [1st/2]');
     });
 
     test(
-        'should return "Level 3 league of Africa [2nd/4]" for level 3 and continent Africa',
+        'should return "Division 3 league of Africa [2nd/4]" for level 3 and continent Africa',
         () {
       final league = League(
         id: 7,
@@ -129,7 +130,8 @@ void main() {
         name: 'Third Level League of Africa',
       );
 
-      expect(league.getLeagueDescription(), 'Level 3 league of Africa [2nd/4]');
+      expect(
+          league.getLeagueDescription(), 'Division 3 league of Africa [2nd/4]');
     });
   });
 }

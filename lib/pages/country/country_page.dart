@@ -286,8 +286,8 @@ class _CountryPageState extends State<CountryPage>
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                getClubNameClickable(context,club),
-                getLastResultsWidget(context,club),
+                getClubNameClickable(context, club),
+                getLastResultsWidget(context, club),
               ],
             ),
           ),
@@ -300,7 +300,7 @@ class _CountryPageState extends State<CountryPage>
                 _selectedMultiverse == null
                     ? getMultiverseIconFromId_Clickable(
                         context, club.idMultiverse)
-                    : getClubRankingRow(context,club),
+                    : getClubRankingRow(context, club),
               ],
             ),
           ),
