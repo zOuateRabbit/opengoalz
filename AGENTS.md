@@ -66,10 +66,10 @@ In `tests/`: `test_transfer_winner.sql`, `test_first_club_free.sql` and
    1. ✅ Visitors without an account: no writes, no functions
    2. ✅ Functions: only those of the app, for the user's own clubs and players
    3. ✅ `clubs` and `players`: only the user's own, and only some columns
-   4. ✅ Line-ups, orders, favorites, poaching, offers, bids
-      (4b, hiding the line-ups until the game, waits for the next version of the app)
-   5. ✅ Mails, chat, profiles; login by email only; free credits with a limit
-      (5b, removing the emails from `profiles`, waits for the next version of the app)
+   4. ✅ Line-ups, orders, favorites, poaching, offers, bids;
+      line-ups hidden until the game
+   5. ✅ Mails, chat, profiles; login by email only; free credits with a limit;
+      emails only in `auth.users`
 2. Other bugs: ✅ transfer winner and bid refunds, ✅ chat names,
    ✅ login with a hyphen in the email's domain, forgotten password
 3. ✅ Dart format, lint and tests, run on every push. Later: the minor lint
