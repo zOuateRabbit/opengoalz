@@ -109,6 +109,11 @@ INSERT INTO attempts (who, target, changes) VALUES
     ('a', 'player_a3', 'date_end_contract = NOW()'),
     ('b', 'player_a3', 'date_bid_end = NOW() + INTERVAL ''1 day'', transfer_price = 100, transfer_status = ''Transfered'''),
     ('b', 'player_a3', 'shirt_number = 7'),
+    ('b', 'player_a3', 'notes = ''Note of the club'''),
+    ('b', 'player_a3', 'notes_small = ''X'''),
+    ('b', 'player_a3', 'user_notes = repeat(''x'', 10001)'),
+    ('a', 'player_a3', 'user_notes = ''Note of B'''),
+    ('a', 'player_a1', 'user_notes = ''Not embodied'''),
     ('b', 'player_a3', 'training_coef = ''{0,0,0,0,0,0,1}'''),
     ('b', 'player_a3', 'expenses_missed_to_pay_in_priority = 100');
 
@@ -193,8 +198,15 @@ BEGIN
 
     ---- B embodies a player of A; A still trains him
     PERFORM pg_temp.must_update('a', 'player_a3', 'training_coef = ''{0,0,0,0,0,0,1}''', 'training_coef[7] = 1');
-    PERFORM pg_temp.must_update('b', 'player_a3', 'notes = ''Me''', 'notes = ''Me''');
+    PERFORM pg_temp.must_update('a', 'player_a3', 'notes = ''Club''', 'notes = ''Club''');
+    PERFORM pg_temp.must_update('b', 'player_a3', 'user_notes = ''Me''', 'user_notes = ''Me'' AND notes = ''Club''');
     PERFORM pg_temp.must_update('b', 'player_a3', 'date_end_contract = NOW() + INTERVAL ''10 years''', 'date_end_contract = NOW()'); -- The server sets the date
+
+    ---- B stops embodying: the note is cleared, not the one of the club
+    PERFORM players_handle_embodied_player((SELECT id FROM t WHERE key = 'player_a3'), 'security_test_b', FALSE, TRUE);
+    IF (SELECT (username, user_notes, notes) FROM players WHERE id = (SELECT id FROM t WHERE key = 'player_a3')) IS DISTINCT FROM (NULL::text, ''::text, 'Club'::text) THEN
+        RAISE EXCEPTION 'FAIL: the note was not cleared';
+    END IF;
 
     ---- B takes the free club, as the app does
     PERFORM pg_temp.must_update('b', 'club_c', 'username = ''security_test_b'', id_country = id_country', 'username = ''security_test_b'' AND number_players >= 11');

@@ -229,8 +229,9 @@ class _PlayerCardState extends State<PlayerCard> with TickerProviderStateMixin {
                             /// Player's shirt number icon
                             PlayerShirtNumberIcon(player: widget.player),
 
-                            /// If the user is the owner of the club
-                            if (user.selectedClub!.id == widget.player.idClub)
+                            /// If the user manages the club or embodies the player
+                            if (widget.player.isPartOfClubOfCurrentUser ||
+                                widget.player.isEmbodiedByCurrentUser)
                               PlayerSmallNotesIcon(player: widget.player),
                           ],
                         ),

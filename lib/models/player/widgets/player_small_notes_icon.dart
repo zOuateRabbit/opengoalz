@@ -60,13 +60,20 @@ class PlayerSmallNotesIcon extends StatelessWidget {
 
   /// Returns tooltip message showing the player's notes
   String _getTooltipMessage() {
-    return 'Notes: ${player.notes}';
+    return [
+      if (_showClubNotes) 'Notes: ${player.notes}',
+      if (player.isEmbodiedByCurrentUser) 'My note: ${player.userNotes}',
+    ].join('\n');
   }
+
+  /// The user who only embodies the player has their own note instead
+  bool get _showClubNotes =>
+      player.isPartOfClubOfCurrentUser || !player.isEmbodiedByCurrentUser;
 
   /// Builds the notes count text widget
   Widget _buildNotesCountText() {
     return Text(
-      player.notesSmall.toString(),
+      _showClubNotes ? player.notesSmall : '',
       style: countTextStyle ??
           TextStyle(
             fontSize: fontSizeSmall,

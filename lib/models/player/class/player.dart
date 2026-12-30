@@ -69,6 +69,7 @@ class Player {
   final double experience;
   final String notes;
   final String notesSmall;
+  final String userNotes; // Note of the user who embodies the player
   final double performanceScoreReal;
   final double performanceScoreTheoretical;
   final List<int> idGamesPlayed;
@@ -135,6 +136,7 @@ class Player {
         dateArrival = DateTime.parse(map['date_arrival']).toLocal(),
         notes = map['notes'],
         notesSmall = map['notes_small'],
+        userNotes = map['user_notes'] ?? '',
         performanceScoreReal =
             (map['performance_score_real'] as num).toDouble(),
         performanceScoreTheoretical =
@@ -164,7 +166,8 @@ class Player {
         isStaff = map['is_staff'],
         userPointsAvailable = (map['user_points_available'] as num).toDouble(),
         userPointsUsed = (map['user_points_used'] as num).toDouble(),
-        isPartOfClubOfCurrentUser = user.selectedClub?.id == map['id_club'],
+        isPartOfClubOfCurrentUser =
+            map['id_club'] != null && user.selectedClub?.id == map['id_club'],
         isEmbodiedByCurrentUser = user.username == map['username'];
 
   double get age {
@@ -245,6 +248,8 @@ class Player {
         return notes;
       case 'notes_small':
         return notesSmall;
+      case 'user_notes':
+        return userNotes;
       case 'idGameCurrentlyPlaying':
         return idGameCurrentlyPlaying;
       case 'loyalty':
@@ -319,6 +324,7 @@ class Player {
       'experience': experience,
       'notes': notes,
       'notesSmall': notesSmall,
+      'userNotes': userNotes,
       'performanceScoreReal': performanceScoreReal,
       'performanceScoreTheoretical': performanceScoreTheoretical,
       'idGamesPlayed': idGamesPlayed,

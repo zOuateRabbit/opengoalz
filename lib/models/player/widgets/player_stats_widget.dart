@@ -156,6 +156,7 @@ class _PlayerCardStatsWidgetState extends State<PlayerCardStatsWidget> {
               'Progression is based on the training coef and the staff',
               style: styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall),
             ),
+
             /// Only the manager of the club can change the training
             onTap: !widget.player.isPartOfClubOfCurrentUser
                 ? null

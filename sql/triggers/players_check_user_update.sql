@@ -1,7 +1,7 @@
 -- Checks the values when a user updates a player directly from the app.
 --
 -- Manager of the club: sale, shirt number, missed expenses, training, notes.
--- User who embodies the player: end of the contract, notes.
+-- User who embodies the player: end of the contract, their own note (user_notes).
 --
 -- Which players and which columns: see the policies and the grants
 -- (sql/migrations/20261230_security_3_clubs_players.sql).
@@ -19,11 +19,18 @@ BEGIN
 
     ------ Only for the manager of the club
     IF NOT is_manager AND (
-        (NEW.date_bid_end, NEW.transfer_price, NEW.transfer_status, NEW.shirt_number, NEW.expenses_missed_to_pay_in_priority, NEW.training_coef)
+        (NEW.date_bid_end, NEW.transfer_price, NEW.transfer_status, NEW.shirt_number, NEW.expenses_missed_to_pay_in_priority,
+            NEW.training_coef, NEW.notes, NEW.notes_small)
         IS DISTINCT FROM
-        (OLD.date_bid_end, OLD.transfer_price, OLD.transfer_status, OLD.shirt_number, OLD.expenses_missed_to_pay_in_priority, OLD.training_coef)
+        (OLD.date_bid_end, OLD.transfer_price, OLD.transfer_status, OLD.shirt_number, OLD.expenses_missed_to_pay_in_priority,
+            OLD.training_coef, OLD.notes, OLD.notes_small)
     ) THEN
         RAISE EXCEPTION 'Only the manager of the club can do this' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+
+    ------ Note of the user who embodies the player
+    IF NEW.user_notes IS DISTINCT FROM OLD.user_notes AND NOT is_embodying THEN
+        RAISE EXCEPTION 'Only the user who embodies the player can change this note' USING ERRCODE = 'insufficient_privilege';
     END IF;
 
     ------ End of the contract: only for the user who embodies the player, and only now
@@ -81,7 +88,7 @@ BEGIN
         RAISE EXCEPTION 'The training must be 7 numbers between 0 and 1000';
     END IF;
 
-    ------ Notes (the length of the small ones is checked by the table)
+    ------ Notes of the club (the length of the other ones is checked by the table)
     IF NEW.notes IS DISTINCT FROM OLD.notes AND LENGTH(NEW.notes) > 10000 THEN
         RAISE EXCEPTION 'The notes cannot be longer than 10 000 characters';
     END IF;

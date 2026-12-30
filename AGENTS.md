@@ -59,4 +59,4 @@ psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f tests/security/test_1_v
 3. Dart tests (2 fail) and lint rules, run on every push
 4. Live subscriptions: too many, and some are never closed
 5. Substitutions: the app saves the orders, the match engine ignores them
-6. Two notes on an embodied player: one for the club, one for its user
+6. ✅ Two notes on an embodied player: one for the club, one for its user
