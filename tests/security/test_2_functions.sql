@@ -14,7 +14,7 @@ BEGIN
     FROM pg_proc
     WHERE pronamespace = 'public'::regnamespace
     AND has_function_privilege('authenticated', oid, 'EXECUTE');
-    IF found_items IS DISTINCT FROM 'player_change_shirt_number, players_create_player, players_handle_embodied_player, players_increase_stats_from_training_points, teamcomp_copy_previous, transfers_handle_new_bid, transfers_handle_new_embodied_player_offer' THEN
+    IF found_items IS DISTINCT FROM 'my_username, player_change_shirt_number, players_create_player, players_handle_embodied_player, players_increase_stats_from_training_points, teamcomp_copy_previous, transfers_handle_new_bid, transfers_handle_new_embodied_player_offer' THEN
         RAISE EXCEPTION 'FAIL: users can call: %', found_items;
     END IF;
 
@@ -44,6 +44,7 @@ SELECT 'club_' || chr(96 + rn::int), id FROM (
 SET LOCAL session_replication_role = replica;
 UPDATE clubs SET username = 'security_test_a', cash = 10000, scouts_weight = 7500 WHERE id = (SELECT id FROM t WHERE key = 'club_a');
 UPDATE clubs SET username = 'security_test_b', cash = 10000, scouts_weight = 7500 WHERE id = (SELECT id FROM t WHERE key = 'club_b');
+UPDATE players SET date_retire = NOW() WHERE id = (SELECT MIN(id) FROM players WHERE id_club = (SELECT id FROM t WHERE key = 'club_b')); -- Future coach
 SET LOCAL session_replication_role = origin;
 
 INSERT INTO t SELECT 'player_a', MIN(id) FROM players WHERE id_club = (SELECT id FROM t WHERE key = 'club_a') AND username IS NULL;

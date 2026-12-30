@@ -51,7 +51,7 @@ psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f tests/security/test_1_v
 1. Database security:
    1. ✅ Visitors without an account: no writes, no functions
    2. ✅ Functions: only those of the app, for the user's own clubs and players
-   3. `clubs` and `players`: only the user's own, and only some columns
+   3. ✅ `clubs` and `players`: only the user's own, and only some columns
    4. Line-ups, orders, favorites, poaching, offers, bids
    5. Mails, chat, profiles; login by email only; free credits with a limit
 2. Other bugs: ✅ transfer winner and bid refunds, chat names, forgotten
