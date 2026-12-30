@@ -32,13 +32,19 @@ if (-not (Test-Path $envFile)) {
     exit 1
 }
 
-# Read .env file, skip blank lines and comments, extract key=value pairs
+# Pass only the two values the app needs: .env can also hold database passwords
+$appVariables = "SUPABASE_URL", "SUPABASE_KEY"
 $dartDefineArgs = Get-Content $envFile |
     Where-Object { $_ -match '^\s*[^#\s].*=' } |
     ForEach-Object {
-        $parts = $_ -split '=', 2
-        "--dart-define=$($parts[0].Trim())=$($parts[1].Trim())"
+        $name, $value = ($_ -split '=', 2).Trim()
+        if ($name -in $appVariables) { "--dart-define=$name=$value" }
     }
+
+if (@($dartDefineArgs).Count -ne $appVariables.Count) {
+    Write-Error "SUPABASE_URL and SUPABASE_KEY must each be in .env, once."
+    exit 1
+}
 
 # Run flutter using argument array (safe, no injection risk)
 Write-Host "Running: flutter run -d $Device with --dart-define arguments from .env (values hidden)"
