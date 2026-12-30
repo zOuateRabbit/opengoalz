@@ -7,6 +7,7 @@ import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:provider/provider.dart';
 import 'user_page/user_page.dart';
 import 'register_page.dart';
+import 'reset_password_page.dart';
 import '../constants.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -94,33 +95,6 @@ class _LoginPageState extends State<LoginPage> {
       setState(() {
         _isLoading = false;
       });
-    }
-  }
-
-  // Kept for the forgotten password page, not built yet
-  // ignore: unused_element
-  Future<void> _resetPassword() async {
-    final email = _inputController.text.trim();
-    if (!isValidEmail(email)) {
-      context.showSnackBarError('Please enter a valid email address');
-      return;
-    }
-
-    try {
-// Prompt user are you sure you want to reset the password?
-      final confirmReset = await context.showConfirmationDialog(
-          'Are you sure you want to reset the password for $email ?');
-      if (!confirmReset) {
-        return;
-      }
-      // Send password reset email
-      await supabase.auth.resetPasswordForEmail(email);
-      context.showSnackBarSuccess('Password reset email sent');
-    } on AuthException catch (error) {
-      print('Error resetting password: ${error.message}');
-      context.showSnackBarError(error.message);
-    } catch (error) {
-      context.showSnackBarError('UNKNOWN ERROR: $error');
     }
   }
 
@@ -213,10 +187,9 @@ class _LoginPageState extends State<LoginPage> {
             ),
             formSpacer6,
             TextButton(
-              // onPressed: _resetPassword,
               onPressed: () {
-                context.showSnackBarError(
-                    'This feature is not implemented yet.'); // TODO: Implement reset password
+                Navigator.of(context).push(ResetPasswordPage.route(
+                    email: _inputController.text.trim()));
               },
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,

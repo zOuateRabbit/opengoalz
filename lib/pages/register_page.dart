@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:opengoalz/extensionBuildContext.dart';
 import 'package:opengoalz/functions/isValidEmail.dart';
+import 'package:opengoalz/functions/password_errors.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -124,23 +125,9 @@ class _RegisterPageState extends State<RegisterPage> {
   void _validatePasswords() {
     setState(() {
       final password = _passwordController.text;
-      final confirmPassword = _confirmPasswordController.text;
-
-      if (password.isEmpty) {
-        _passwordError = 'Password is required';
-      } else if (password.length < 6) {
-        _passwordError = 'Password must be at least 6 characters';
-      } else {
-        _passwordError = null;
-      }
-
-      if (confirmPassword.isEmpty) {
-        _confirmPasswordError = 'Confirm Password is required';
-      } else if (confirmPassword != password) {
-        _confirmPasswordError = 'Passwords do not match';
-      } else {
-        _confirmPasswordError = null;
-      }
+      _passwordError = newPasswordError(password);
+      _confirmPasswordError =
+          confirmPasswordError(password, _confirmPasswordController.text);
     });
   }
 
