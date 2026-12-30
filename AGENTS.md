@@ -71,7 +71,7 @@ In `tests/`: `test_transfer_winner.sql`, `test_first_club_free.sql` and
    5. ✅ Mails, chat, profiles; login by email only; free credits with a limit;
       emails only in `auth.users`
 2. Other bugs: ✅ transfer winner and bid refunds, ✅ chat names,
-   ✅ login with a hyphen in the email's domain, forgotten password
+   ✅ login with a hyphen in the email's domain, ✅ forgotten password
 3. ✅ Dart format, lint and tests, run on every push. Later: the minor lint
    remarks (370), mostly pages used after waiting for the server
 4. Live subscriptions: too many, and some are never closed

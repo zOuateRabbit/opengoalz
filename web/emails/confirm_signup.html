@@ -1,0 +1,30 @@
+<!-- Email with the link to confirm a new account.
+     The login server of the VPS downloads this file from the website and
+     replaces the values in braces. Emails need tables and inline styles. -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #eef2ee;">
+  <tr>
+    <td align="center" style="padding: 24px 12px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 480px; background-color: #ffffff; border-radius: 12px; overflow: hidden; font-family: Arial, Helvetica, sans-serif; color: #1b1f1b;">
+        <tr>
+          <td align="center" style="background-color: #04140a; padding: 24px;">
+            <img src="https://opengoalz.vercel.app/icons/Icon-192.png" width="88" height="88" alt="" style="display: block; border-radius: 16px;">
+            <div style="padding-top: 12px; font-size: 22px; font-weight: bold; color: #5dff8f;">OpenGoalZ</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 28px 28px 8px; font-size: 16px; line-height: 24px;">
+            <h1 style="margin: 0 0 16px; font-size: 22px; line-height: 28px;">Welcome to the squad!</h1>
+            <p style="margin: 0 0 20px;">Your contract is ready, it only needs your signature. Confirm your email address to start playing:</p>
+            <div style="text-align: center;"><a href="{{ .ConfirmationURL }}" style="display: inline-block; background-color: #1f7a3f; border-radius: 8px; padding: 14px 28px; font-size: 18px; font-weight: bold; color: #ffffff; text-decoration: none;">Confirm my email</a></div>
+            <p style="margin: 20px 0;">The transfer window closes in one hour: after that, this link no longer works.</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding: 16px 28px 24px; border-top: 1px solid #e0e6e0; font-size: 13px; line-height: 20px; color: #5a645a;">
+            Sent to {{ .Email }}. Not you? Ignore this email: the account will not be activated.
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>

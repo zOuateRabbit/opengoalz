@@ -119,7 +119,19 @@ void main() {
     await open(tester);
     await tap(tester, 'Send the code');
     expect(find.text('refused'), findsNothing);
+    expect(
+        find.textContaining('if this address has an account'), findsOneWidget);
     expect(find.text('Change the password'), findsOneWidget);
+  });
+
+  testWidgets('without an email, another address can be tried', (tester) async {
+    await open(tester);
+    await tap(tester, 'Send the code');
+    expect(find.text('Create an account'), findsOneWidget);
+    await tap(tester, 'Try another address');
+    await tester.enterText(find.byType(TextFormField), 'other@example.com');
+    await tap(tester, 'Send the code');
+    expect(auth.calls, ['send user@example.com', 'send other@example.com']);
   });
 
   testWidgets('stays on the first step when the email is not sent',
@@ -128,6 +140,7 @@ void main() {
     await open(tester);
     await tap(tester, 'Send the code');
     expect(find.text('refused'), findsOneWidget);
+    expect(find.textContaining('Check your emails'), findsNothing);
     expect(find.text('Change the password'), findsNothing);
   });
 

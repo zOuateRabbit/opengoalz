@@ -3,6 +3,7 @@ import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/extensionBuildContext.dart';
 import 'package:opengoalz/functions/isValidEmail.dart';
 import 'package:opengoalz/functions/password_errors.dart';
+import 'package:opengoalz/pages/register_page.dart';
 import 'package:opengoalz/pages/splash_page.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -100,6 +101,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       }
       if (!mounted) return;
       setState(() => _sentTo = email);
+      context.showSnackBar(
+          'Check your emails: a code is on its way if this address has an account',
+          icon: const Icon(Icons.mark_email_unread, color: Colors.green));
     });
   }
 
@@ -176,8 +180,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 
   List<Widget> _codeStep(String email) {
     return [
-      Text(
-          'If $email has an account, a code is on its way. It can take a few minutes: check your spam folder too.',
+      Text('Enter the code received at $email.',
           style: TextStyle(fontSize: fontSizeMedium)),
       formSpacer6,
       _field(_codeController, 'Code', Icons.pin,
@@ -190,13 +193,33 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       formSpacer12,
       _button('Change the password', iconSuccessfulOperation, _changePassword),
       formSpacer6,
-      if (!_isCodeAccepted)
-        TextButton(
-          onPressed: _isLoading ? null : () => setState(() => _sentTo = null),
-          child: Text('I did not receive a code',
-              style: TextStyle(fontSize: fontSizeSmall)),
-        ),
+      if (!_isCodeAccepted) ..._noEmailHelp(),
     ];
+  }
+
+  /// The page never says that an email has no account, so it helps with it here
+  List<Widget> _noEmailHelp() {
+    return [
+      const Divider(),
+      Text(
+          'No email after a few minutes? Check your spam folder. This address may also not have an account.',
+          style: TextStyle(fontSize: fontSizeSmall)),
+      Wrap(
+        alignment: WrapAlignment.center,
+        children: [
+          _link('Try another address', () => setState(() => _sentTo = null)),
+          _link('Create an account',
+              () => Navigator.of(context).push(RegisterPage.route())),
+        ],
+      ),
+    ];
+  }
+
+  Widget _link(String text, VoidCallback onPressed) {
+    return TextButton(
+      onPressed: _isLoading ? null : onPressed,
+      child: Text(text, style: TextStyle(fontSize: fontSizeSmall)),
+    );
   }
 
   Widget _field(TextEditingController controller, String label, IconData icon,
