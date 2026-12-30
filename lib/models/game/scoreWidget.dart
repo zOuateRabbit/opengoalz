@@ -14,13 +14,13 @@ Widget getScoreRowFromGame(Game game) {
       ],
     );
   } else if (game.scoreLeft == null && game.scoreRight == null) {
-    return Text('ERROR: Unknown left and right score of the game $game.id',
+    return Text('ERROR: Unknown left and right score of the game ${game.id}',
+        style: TextStyle(fontSize: fontSizeSmall));
+  } else if (game.scoreLeft == null) {
+    return Text('ERROR: Unknown left score of the game ${game.id}',
         style: TextStyle(fontSize: fontSizeSmall));
   } else if (game.scoreRight == null) {
-    return Text('ERROR: Unknown left score of the game $game.id',
-        style: TextStyle(fontSize: fontSizeSmall));
-  } else if (game.scoreRight == null) {
-    return Text('ERROR: Unknown right score of the game $game.id',
+    return Text('ERROR: Unknown right score of the game ${game.id}',
         style: TextStyle(fontSize: fontSizeSmall));
   }
 
