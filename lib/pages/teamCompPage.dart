@@ -98,7 +98,13 @@ class _TeamCompPageState extends State<TeamCompPage> {
         .from('games_teamcomp')
         .stream(primaryKey: ['id'])
         .eq('id', idTeamcomp)
-        .map((maps) => maps.map((map) => TeamComp.fromMap(map)).first)
+        .map((maps) {
+          // The server hides the line-up of the others until the game starts
+          if (maps.isEmpty) {
+            throw 'Only the team manager can see the teamcomp before the game is played';
+          }
+          return TeamComp.fromMap(maps.first);
+        })
         .switchMap((TeamComp teamcomp) {
           return _getClubStream(teamcomp.idClub).map((club) {
             club.selectedTeamComp = teamcomp;
@@ -143,14 +149,14 @@ class _TeamCompPageState extends State<TeamCompPage> {
         .from('players')
         .stream(primaryKey: ['id'])
         .inFilter('id', [
-          ...club.selectedTeamComp!
-              .playersIdToListOfInt()
+          ...?club.selectedTeamComp
+              ?.playersIdToListOfInt()
               .where((id) => id != null)
               .cast<int>()
         ])
         .map((maps) => maps.map((map) => Player.fromMap(map, _user)).toList())
         .map((players) {
-          club.selectedTeamComp!.initPlayers(
+          club.selectedTeamComp?.initPlayers(
               players.where((player) => player.idClub == club.id).toList());
           return club;
         });
@@ -187,7 +193,7 @@ class _TeamCompPageState extends State<TeamCompPage> {
               appBar: AppBar(
                 title: Row(
                   children: [
-                    getClubNameClickable(context,club),
+                    getClubNameClickable(context, club),
                     Text(
                         ' TeamComp (Week ${club.selectedTeamComp!.weekNumber} of Season ${club.selectedTeamComp!.seasonNumber})',
                         style: TextStyle(fontSize: fontSizeLarge)),

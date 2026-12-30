@@ -139,12 +139,12 @@ class _HomePageState extends State<GamePage> {
         .switchMap((game) {
           print('GameId52: ${game.id}');
           print([
-            ...game.leftClub.selectedTeamComp!
-                .playersIdToListOfInt()
+            ...?game.leftClub.selectedTeamComp
+                ?.playersIdToListOfInt()
                 .where((id) => id != null)
                 .cast<int>(),
-            ...game.rightClub.selectedTeamComp!
-                .playersIdToListOfInt()
+            ...?game.rightClub.selectedTeamComp
+                ?.playersIdToListOfInt()
                 .where((id) => id != null)
                 .cast<int>()
           ]);
@@ -152,22 +152,22 @@ class _HomePageState extends State<GamePage> {
               .from('players')
               .stream(primaryKey: ['id'])
               .inFilter('id', [
-                ...game.leftClub.selectedTeamComp!
-                    .playersIdToListOfInt()
+                ...?game.leftClub.selectedTeamComp
+                    ?.playersIdToListOfInt()
                     .where((id) => id != null)
                     .cast<int>(),
-                ...game.rightClub.selectedTeamComp!
-                    .playersIdToListOfInt()
+                ...?game.rightClub.selectedTeamComp
+                    ?.playersIdToListOfInt()
                     .where((id) => id != null)
                     .cast<int>()
               ])
               .map((maps) =>
                   maps.map((map) => Player.fromMap(map, currentUser)).toList())
               .map((players) {
-                game.leftClub.selectedTeamComp!.initPlayers(players
+                game.leftClub.selectedTeamComp?.initPlayers(players
                     .where((player) => player.idClub == game.idClubLeft)
                     .toList());
-                game.rightClub.selectedTeamComp!.initPlayers(players
+                game.rightClub.selectedTeamComp?.initPlayers(players
                     .where((player) => player.idClub == game.idClubRight)
                     .toList());
 
@@ -234,8 +234,8 @@ class _HomePageState extends State<GamePage> {
                   // Create a map of player IDs to PlayerWithPosition objects for faster lookup
                   final playerMap = {
                     for (var playerWithPosition in [
-                      ...game.leftClub.selectedTeamComp!.playersWithPosition,
-                      ...game.rightClub.selectedTeamComp!.playersWithPosition
+                      ...?game.leftClub.selectedTeamComp?.playersWithPosition,
+                      ...?game.rightClub.selectedTeamComp?.playersWithPosition
                     ])
                       playerWithPosition.id: playerWithPosition
                   };
@@ -384,8 +384,10 @@ class _HomePageState extends State<GamePage> {
               children: [
                 /// Teamcomps tab
                 for (Club club in [game.leftClub, game.rightClub])
-                  if (game.dateEnd == null &&
-                      club.id != currentUser.selectedClub!.id)
+                  // The server hides the line-up of the others until the game starts
+                  if (club.selectedTeamComp == null ||
+                      (game.dateEnd == null &&
+                          club.id != currentUser.selectedClub!.id))
                     Center(
                       child: Column(
                         children: [
