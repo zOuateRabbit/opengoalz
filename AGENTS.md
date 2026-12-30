@@ -1,0 +1,62 @@
+# AGENTS.md
+
+OpenGoalz: an open-source online football management game. Flutter client,
+and a game engine written in PL/pgSQL inside a self-hosted Supabase. See
+[README.md](README.md) and [docs/SETUP.md](docs/SETUP.md).
+
+## Layout
+
+| Folder | What |
+|---|---|
+| `lib/` | The Flutter app. It reads and writes the database directly, through `operationInDB` (`lib/postgresql_requests.dart`) |
+| `sql/functions/`, `sql/triggers/`, `sql/users/` | The game engine: the source of each function, one per file |
+| `sql/migrations/` | What was applied to the database, in order. Applied by hand |
+| `sql/dump/` | Schema dump of January 2026: out of date, the live database is right |
+| `tests/` | SQL tests. `test/` has the Dart ones |
+
+The website is on Vercel, deployed at each push to `main`. A new version in
+`pubspec.yaml` pushed to `main` also releases the Windows, Linux and Android
+apps.
+
+## Database rules
+
+- `main_cron()` runs every minute as `postgres`, the owner of the tables: row
+  level security doesn't apply to it. An error in it stops the multiverse
+  until `multiverses.error` is cleared.
+- **Everything is closed by default.** A function that the app calls needs a
+  `GRANT ... TO authenticated`, `SECURITY DEFINER`, a fixed `search_path`, and
+  a check of who is calling (`sql/functions/security/security_checks.sql`).
+- Never trust an id or username sent by the app: use `auth.uid()`.
+- Released apps keep calling the database: changing a function's name or
+  parameters breaks them until players update.
+- Edit the function's file, then write a migration that includes it with
+  `\ir`. Try it in a transaction that is rolled back, together with its test,
+  before applying it.
+- A record is `IS NOT NULL` only if *all* its columns are: test its `id`.
+
+## SQL tests
+
+Each file in `tests/security/`, and `tests/test_transfer_winner.sql`, makes its
+own data, rolls everything back and ends with `PASS`. Run them as
+`supabase_admin` after each change to the database:
+
+```bash
+psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f tests/security/test_1_visitors.sql
+```
+
+`tests/test_main_handle_clubs.sql` is older and depends on a given club.
+
+## Status
+
+1. Database security:
+   1. ✅ Visitors without an account: no writes, no functions
+   2. ✅ Functions: only those of the app, for the user's own clubs and players
+   3. `clubs` and `players`: only the user's own, and only some columns
+   4. Line-ups, orders, favorites, poaching, offers, bids
+   5. Mails, chat, profiles; login by email only; free credits with a limit
+2. Other bugs: ✅ transfer winner and bid refunds, chat names, forgotten
+   password, login with a hyphen in the email's domain
+3. Dart tests (2 fail) and lint rules, run on every push
+4. Live subscriptions: too many, and some are never closed
+5. Substitutions: the app saves the orders, the match engine ignores them
+6. Two notes on an embodied player: one for the club, one for its user
