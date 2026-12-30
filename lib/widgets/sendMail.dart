@@ -5,6 +5,7 @@ import 'package:opengoalz/postgresql_requests.dart';
 import 'package:opengoalz/provider_user.dart';
 import 'package:provider/provider.dart';
 
+/// Write a mail to a user if there is one, otherwise to a club
 void sendMailDialog(BuildContext context, {int? idClub, String? username}) {
   showDialog(
     context: context,
@@ -48,15 +49,15 @@ void sendMailDialog(BuildContext context, {int? idClub, String? username}) {
                 }
               }
 
-              await operationInDB(
+              final bool isOK = await operationInDB(
                 context,
                 'INSERT',
                 'mails',
                 data: {
-                  'id_club': idClub,
+                  if (username == null) 'id_club_to': idClub,
                   'title': titleController.text,
                   'message': messageController.text,
-                  'username_to': username,
+                  if (username != null) 'username_to': username,
                   'username_from':
                       Provider.of<UserSessionProvider>(context, listen: false)
                           .user
@@ -65,7 +66,7 @@ void sendMailDialog(BuildContext context, {int? idClub, String? username}) {
                 messageSuccess: 'Mail sent',
               );
 
-              Navigator.of(context).pop();
+              if (isOK) Navigator.of(context).pop();
             },
             child: persoRowWithIcon(
               Icons.send,

@@ -49,24 +49,28 @@ class _MailsPageState extends State<MailsPage> {
       builder: (context, UserSessionProvider, child) {
         Club club = UserSessionProvider.user.selectedClub!;
 
+        /// Mails sent to the club, and to the user
+        final List<Mail> mails = [
+          ...club.mails,
+          ...UserSessionProvider.user.mails,
+        ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
         /// Get all mails that are not deleted
         final List<Mail> mailsAll =
-            club.mails.where((mail) => mail.dateDelete == null).toList();
+            mails.where((mail) => mail.dateDelete == null).toList();
 
         /// Get all mails that are not deleted and filtered
         final mailsFiltered = _applyFilters(mailsAll);
 
         /// Get all mails that are deleted and filtered
-        final mailsThrashFiltered = _applyFilters(UserSessionProvider
-            .user.selectedClub!.mails
-            .where((mail) => mail.dateDelete != null)
-            .toList());
+        final mailsThrashFiltered = _applyFilters(
+            mails.where((mail) => mail.dateDelete != null).toList());
 
         return Scaffold(
           appBar: AppBar(
             title: Row(
               children: [
-                getClubNameClickable(context,club),
+                getClubNameClickable(context, club),
                 Text(' Mails (${mailsAll.length})',
                     style: TextStyle(fontSize: fontSizeLarge)),
               ],
@@ -76,7 +80,8 @@ class _MailsPageState extends State<MailsPage> {
               IconButton(
                 tooltip: 'Filter mails',
                 icon: Icon(
-                  Icons.filter_list, size: iconSizeLarge,
+                  Icons.filter_list,
+                  size: iconSizeLarge,
                   color: _areAllFiltersTrue() ? Colors.green : Colors.orange,
                 ),
                 onPressed: () async {

@@ -49,7 +49,16 @@ class MailWidget extends StatelessWidget {
                     children: [
                       Icon(iconStaff, color: Colors.green),
                       formSpacer3,
-                      Text(mail.senderRole!,
+                      Text(mail.senderRole ?? 'Deleted user',
+                          style: TextStyle(fontSize: fontSizeMedium)),
+                    ],
+                  )
+                else
+                  Row(
+                    children: [
+                      Icon(iconUser, color: Colors.blue),
+                      formSpacer3,
+                      Text(mail.userNameFrom!,
                           style: TextStyle(fontSize: fontSizeMedium)),
                     ],
                   ),

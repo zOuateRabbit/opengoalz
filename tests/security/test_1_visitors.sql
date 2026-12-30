@@ -86,7 +86,7 @@ BEGIN
     END LOOP;
 
     ---- The login and register pages must still work
-    PERFORM username, email FROM public.profiles LIMIT 1;
+    PERFORM username FROM public.profiles LIMIT 1;
 END $$;
 RESET ROLE;
 

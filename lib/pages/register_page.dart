@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:opengoalz/extensionBuildContext.dart';
+import 'package:opengoalz/functions/isValidEmail.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -43,31 +44,12 @@ class _RegisterPageState extends State<RegisterPage> {
     _usernameController.addListener(_validateUsername);
   }
 
-  void _validateEmail() async {
-    final emailRegex = RegExp(
-        r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+");
-    print('Email validation triggered: [${_emailController.text}]');
-
-    if (!emailRegex.hasMatch(_emailController.text)) {
-      setState(() {
-        _emailError = 'Please enter a valid email address';
-      });
-    } else {
-      // Check if email exists in the database
-      final response = await supabase
-          .from('profiles')
-          .select('email')
-          .ilike('email', _emailController.text)
-          .maybeSingle();
-
-      setState(() {
-        if (response != null) {
-          _emailError = 'Email already exists';
-        } else {
-          _emailError = null;
-        }
-      });
-    }
+  void _validateEmail() {
+    setState(() {
+      _emailError = isValidEmail(_emailController.text.trim())
+          ? null
+          : 'Please enter a valid email address';
+    });
   }
 
   void _validateUsername() async {
@@ -123,7 +105,7 @@ class _RegisterPageState extends State<RegisterPage> {
         final response = await supabase
             .from('profiles')
             .select('username')
-            .ilike('username', username)
+            .ilike('username', username.replaceAll('_', r'\_'))
             .maybeSingle();
 
         if (response != null) {
@@ -181,17 +163,26 @@ class _RegisterPageState extends State<RegisterPage> {
       });
       return;
     }
-    final email = _emailController.text;
+    final email = _emailController.text.trim();
     final password = _passwordController.text;
     final username = _usernameController.text;
     try {
-      await supabase.auth.signUp(
+      final response = await supabase.auth.signUp(
           email: email, password: password, data: {'username': username});
+
+      // No identity: the server does not create a second account for an email
+      if (response.user?.identities?.isEmpty ?? false) {
+        context.showSnackBarError('This email already has an account');
+        setState(() {
+          _isLoading = false;
+        });
+        return;
+      }
       context.showConfirmationDialog(
           'Please check your email to verify your account and start playing !');
       // Navigate back to the login page
-      Navigator.of(context).pushAndRemoveUntil(
-          LoginPage.route(username: username), (route) => false);
+      Navigator.of(context)
+          .pushAndRemoveUntil(LoginPage.route(email: email), (route) => false);
     } on AuthException catch (error) {
       print('AuthException: ${error.message}');
       if (error.message.contains('Error sending confirmation email')) {
@@ -238,7 +229,8 @@ class _RegisterPageState extends State<RegisterPage> {
       appBar: AppBar(
         title: Text(
           'Please register to get your team !',
-          style: TextStyle(fontSize: fontSizeLarge, fontWeight: FontWeight.bold),
+          style:
+              TextStyle(fontSize: fontSizeLarge, fontWeight: FontWeight.bold),
         ),
       ),
       body: MaxWidthContainer(
@@ -255,11 +247,14 @@ class _RegisterPageState extends State<RegisterPage> {
                   labelStyle: TextStyle(fontSize: fontSizeMedium),
                   hintText: 'Enter your email address',
                   hintStyle: TextStyle(fontSize: fontSizeSmall),
-                  prefixIcon: Icon(Icons.email, size: iconSizeMedium,
+                  prefixIcon: Icon(Icons.email,
+                      size: iconSizeMedium,
                       color: _emailError == null ? Colors.green : Colors.red),
                   errorText: _emailController.text.isEmpty ? null : _emailError,
-                  errorStyle: TextStyle(color: Colors.red, fontSize: fontSizeSmall),
-                  contentPadding: EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+                  errorStyle:
+                      TextStyle(color: Colors.red, fontSize: fontSizeSmall),
+                  contentPadding:
+                      EdgeInsets.symmetric(vertical: 6, horizontal: 12),
                 ),
                 style: TextStyle(fontSize: fontSizeMedium),
                 keyboardType: TextInputType.emailAddress,
@@ -272,15 +267,18 @@ class _RegisterPageState extends State<RegisterPage> {
                 decoration: InputDecoration(
                   labelText: 'Username',
                   labelStyle: TextStyle(fontSize: fontSizeMedium),
-                  prefixIcon: Icon(iconUser, size: iconSizeMedium,
+                  prefixIcon: Icon(iconUser,
+                      size: iconSizeMedium,
                       color:
                           _usernameError == null ? Colors.green : Colors.red),
                   hintText: 'Enter your username',
                   hintStyle: TextStyle(fontSize: fontSizeSmall),
                   errorText:
                       _usernameController.text.isEmpty ? null : _usernameError,
-                  errorStyle: TextStyle(color: Colors.red, fontSize: fontSizeSmall),
-                  contentPadding: EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+                  errorStyle:
+                      TextStyle(color: Colors.red, fontSize: fontSizeSmall),
+                  contentPadding:
+                      EdgeInsets.symmetric(vertical: 6, horizontal: 12),
                 ),
                 style: TextStyle(fontSize: fontSizeMedium),
               ),
@@ -295,13 +293,16 @@ class _RegisterPageState extends State<RegisterPage> {
                   labelStyle: TextStyle(fontSize: fontSizeMedium),
                   hintText: 'Enter your password',
                   hintStyle: TextStyle(fontSize: fontSizeSmall),
-                  prefixIcon: Icon(Icons.lock, size: iconSizeMedium,
+                  prefixIcon: Icon(Icons.lock,
+                      size: iconSizeMedium,
                       color:
                           _passwordError == null ? Colors.green : Colors.red),
                   errorText:
                       _passwordController.text.isEmpty ? null : _passwordError,
-                  errorStyle: TextStyle(color: Colors.red, fontSize: fontSizeSmall),
-                  contentPadding: EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+                  errorStyle:
+                      TextStyle(color: Colors.red, fontSize: fontSizeSmall),
+                  contentPadding:
+                      EdgeInsets.symmetric(vertical: 6, horizontal: 12),
                 ),
                 style: TextStyle(fontSize: fontSizeMedium),
                 validator: (val) {
@@ -319,15 +320,18 @@ class _RegisterPageState extends State<RegisterPage> {
                   labelStyle: TextStyle(fontSize: fontSizeMedium),
                   hintText: 'Re-enter your password',
                   hintStyle: TextStyle(fontSize: fontSizeSmall),
-                  prefixIcon: Icon(Icons.lock, size: iconSizeMedium,
+                  prefixIcon: Icon(Icons.lock,
+                      size: iconSizeMedium,
                       color: _confirmPasswordError == null
                           ? Colors.green
                           : Colors.red),
                   errorText: _confirmPasswordController.text.isEmpty
                       ? null
                       : _confirmPasswordError,
-                  errorStyle: TextStyle(color: Colors.red, fontSize: fontSizeSmall),
-                  contentPadding: EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+                  errorStyle:
+                      TextStyle(color: Colors.red, fontSize: fontSizeSmall),
+                  contentPadding:
+                      EdgeInsets.symmetric(vertical: 6, horizontal: 12),
                 ),
                 style: TextStyle(fontSize: fontSizeMedium),
                 validator: (val) {
@@ -370,11 +374,12 @@ class _RegisterPageState extends State<RegisterPage> {
                       Icon(Icons.login,
                           color: Colors.green, size: iconSizeSmall),
                       formSpacer3,
-                      Text('Register', style: TextStyle(fontSize: fontSizeMedium)),
+                      Text('Register',
+                          style: TextStyle(fontSize: fontSizeMedium)),
                     ],
                   ),
                 ),
-                formSpacer6,
+              formSpacer6,
               TextButton(
                 onPressed: () {
                   Navigator.of(context).push(LoginPage.route());
@@ -385,7 +390,8 @@ class _RegisterPageState extends State<RegisterPage> {
                     Icon(Icons.arrow_back_rounded,
                         size: iconSizeSmall, color: Colors.orange),
                     formSpacer3,
-                    Text('I already have an account', style: TextStyle(fontSize: fontSizeSmall)),
+                    Text('I already have an account',
+                        style: TextStyle(fontSize: fontSizeSmall)),
                   ],
                 ),
               )

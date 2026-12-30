@@ -4,6 +4,7 @@ CREATE OR REPLACE FUNCTION public.users_handle_user_created()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path = public, extensions, pg_temp
 AS $function$
 DECLARE
 BEGIN
@@ -27,8 +28,9 @@ BEGIN
     END IF;
 
     ------ Insert the user into the profiles table
-    INSERT INTO public.profiles(uuid_user, username, email)
-    VALUES (NEW.id, NEW.raw_user_meta_data->>'username', NEW.email);
+    -- (the email stays in auth.users: profiles can be read by everyone)
+    INSERT INTO public.profiles(uuid_user, username)
+    VALUES (NEW.id, NEW.raw_user_meta_data->>'username');
 
     ------ Log user history
     INSERT INTO public.profile_events (uuid_user, description)

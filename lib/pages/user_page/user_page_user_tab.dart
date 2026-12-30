@@ -180,22 +180,7 @@ class UserPageUserTab extends StatelessWidget {
                         style: TextStyle(fontSize: fontSizeLarge)),
                     content: Column(
                       children: [
-                        AddCreditsTile(
-                            user: user,
-                            creditsToAdd: 100,
-                            creditsGiftedPercentage: 0),
-                        AddCreditsTile(
-                            user: user,
-                            creditsToAdd: 500,
-                            creditsGiftedPercentage: 10),
-                        AddCreditsTile(
-                            user: user,
-                            creditsToAdd: 1000,
-                            creditsGiftedPercentage: 15),
-                        AddCreditsTile(
-                            user: user,
-                            creditsToAdd: 2000,
-                            creditsGiftedPercentage: 20),
+                        ClaimCreditsTile(user: user),
                       ],
                     ),
                     actions: [

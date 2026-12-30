@@ -25,6 +25,7 @@ class Profile {
     required this.lastUsernameUpdate,
     required this.creditsAvailable,
     this.dateDelete,
+    this.dateLastCreditsClaim,
   });
 
   final String id; // User ID of the profile stored in the auth.users table
@@ -34,6 +35,7 @@ class Profile {
   final int? idDefaultClub;
   final int creditsAvailable;
   final DateTime? dateDelete; // Date when the profile is marked for deletion
+  final DateTime? dateLastCreditsClaim; // Last time the user got free credits
 
   Profile.fromMap(Map<String, dynamic> map, {String? connectedUserId})
       : id = map['uuid_user'],
@@ -48,6 +50,9 @@ class Profile {
         creditsAvailable = map['credits_available'],
         dateDelete = map['date_delete'] != null
             ? DateTime.parse(map['date_delete']).toLocal()
+            : null,
+        dateLastCreditsClaim = map['date_last_credits_claim'] != null
+            ? DateTime.parse(map['date_last_credits_claim']).toLocal()
             : null;
 
   Map<String, dynamic> toMap() {
@@ -87,8 +92,7 @@ class Profile {
             message: 'Send Mail',
             child: IconButton(
               onPressed: () async {
-                sendMailDialog(context,
-                    username: username, idClub: selectedClub!.id);
+                sendMailDialog(context, username: username);
               },
               icon: Icon(Icons.quick_contacts_mail, size: iconSizeSmall),
             ),

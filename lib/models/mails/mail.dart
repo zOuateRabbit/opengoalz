@@ -1,7 +1,7 @@
 class Mail {
   final int id;
   final DateTime createdAt;
-  final int idClubTo;
+  final int? idClubTo; // Null when the mail is sent to a user
   final String? usernameTo;
   final String title;
   final String? message;
@@ -18,7 +18,7 @@ class Mail {
   Mail({
     required this.id,
     required this.createdAt,
-    required this.idClubTo,
+    this.idClubTo,
     required this.usernameTo,
     required this.title,
     required this.message,

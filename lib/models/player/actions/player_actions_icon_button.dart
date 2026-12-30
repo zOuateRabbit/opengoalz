@@ -3,6 +3,7 @@ import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/models/player/class/player.dart';
 import 'package:opengoalz/models/player/dialogs/playerSellFireDialogBox.dart';
 import 'package:opengoalz/models/player/pages/players_page.dart';
+import 'package:opengoalz/models/player/transfer/transfer_status.dart';
 import 'package:opengoalz/models/playerSearchCriterias.dart';
 import 'package:opengoalz/postgresql_requests.dart';
 import 'package:opengoalz/provider_user.dart';
@@ -115,8 +116,9 @@ class PlayerActionsIconButton extends StatelessWidget {
                                     fontSize: fontSizeSmall)),
                             shape: shapePersoRoundedBorder(),
                           ),
-                        ] else ...[
-                          /// Unfire the player
+                        ] else if (player.transferStatus !=
+                            TransferStatus.askedToLeave) ...[
+                          /// Unfire the player (not possible if he asked to leave)
                           ListTile(
                             leading: Icon(Icons.cancel,
                                 color: Colors.green, size: iconSizeMedium),

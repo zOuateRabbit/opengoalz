@@ -201,9 +201,7 @@ class _UserPageState extends State<UserPage> {
                     constraints: actionConstraints,
                     visualDensity: VisualDensity.compact,
                     onPressed: () async {
-                      sendMailDialog(context,
-                          idClub: user.selectedClub!.id,
-                          username: user.username);
+                      sendMailDialog(context, username: user.username);
                     },
                     icon: Icon(Icons.quick_contacts_mail, size: iconSizeLarge),
                   ),

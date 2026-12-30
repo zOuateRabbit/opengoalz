@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:opengoalz/extensionBuildContext.dart';
+import 'package:opengoalz/functions/isValidEmail.dart';
 import 'package:opengoalz/provider_user.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:provider/provider.dart';
@@ -11,14 +12,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({Key? key, this.username}) : super(key: key);
+  const LoginPage({Key? key, this.email}) : super(key: key);
 
-  static Route<void> route({String? username}) {
-    return MaterialPageRoute(
-        builder: (context) => LoginPage(username: username));
+  static Route<void> route({String? email}) {
+    return MaterialPageRoute(builder: (context) => LoginPage(email: email));
   }
 
-  final String? username;
+  final String? email;
 
   @override
   _LoginPageState createState() => _LoginPageState();
@@ -33,39 +33,44 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.username != null) {
-      // If username is passed as argument, prewrite it
-      _inputController.text = widget.username!;
+    if (widget.email != null) {
+      // If email is passed as argument, prewrite it
+      _inputController.text = widget.email!;
     } else {
-      // Otherwise we check if there is a saved email or username in the shared preferences
-      _loadSavedEmailOrUsername();
+      // Otherwise we check if there is a saved email in the shared preferences
+      _loadSavedEmail();
     }
   }
 
-  Future<void> _loadSavedEmailOrUsername() async {
+  Future<void> _loadSavedEmail() async {
     final prefs = await SharedPreferences.getInstance();
-    final savedEmailOrUsername = prefs.getString('emailOrUsername');
-    if (savedEmailOrUsername != null) {
-      _inputController.text = savedEmailOrUsername;
+    final savedEmail = prefs.getString('emailOrUsername');
+    // Older versions also saved usernames
+    if (savedEmail != null && isValidEmail(savedEmail)) {
+      _inputController.text = savedEmail;
     }
   }
 
   Future<void> _signIn() async {
+    final email = _inputController.text.trim();
+    if (!isValidEmail(email)) {
+      context.showSnackBarError('Please enter a valid email address');
+      return;
+    }
+
     setState(() {
       _isLoading = true;
     });
 
-    // Fetch email if the input is not an email, otherwise use the input directly
     try {
-      final email = await _getEmailFromIdentifier(_inputController.text);
       await supabase.auth.signInWithPassword(
         email: email,
         password: _passwordController.text,
       );
 
-      // Save the email or username to SharedPreferences
+      // Save the email to SharedPreferences
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('emailOrUsername', _inputController.text);
+      await prefs.setString('emailOrUsername', email);
 
       // Fetch user data and initialize UserSessionProvider
       final userSessionProvider =
@@ -93,13 +98,13 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _resetPassword() async {
-    if (_inputController.text.isEmpty) {
-      context.showSnackBarError('Please enter your email or username');
+    final email = _inputController.text.trim();
+    if (!isValidEmail(email)) {
+      context.showSnackBarError('Please enter a valid email address');
       return;
     }
 
     try {
-      final email = await _getEmailFromIdentifier(_inputController.text);
 // Prompt user are you sure you want to reset the password?
       final confirmReset = await context.showConfirmationDialog(
           'Are you sure you want to reset the password for $email ?');
@@ -114,29 +119,6 @@ class _LoginPageState extends State<LoginPage> {
       context.showSnackBarError(error.message);
     } catch (error) {
       context.showSnackBarError('UNKNOWN ERROR: ${error}');
-    }
-  }
-
-  Future<String> _getEmailFromIdentifier(String input) async {
-    final emailRegex = RegExp(
-        r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+");
-
-    // Check if the input is a valid email
-    if (emailRegex.hasMatch(input)) {
-      return input;
-      // If it's not an email, we assume it's a username and fetch the email from the database
-    } else {
-      final response = await supabase
-          .from('profiles')
-          .select('email')
-          .eq('username', input)
-          .maybeSingle();
-
-      final email = response?['email'];
-      if (email == null) {
-        throw 'Invalid username or email not found';
-      }
-      return email;
     }
   }
 
@@ -175,7 +157,7 @@ class _LoginPageState extends State<LoginPage> {
                     child: TextFormField(
                   controller: _inputController,
                   decoration: InputDecoration(
-                    labelText: 'Email or Username',
+                    labelText: 'Email',
                     labelStyle: TextStyle(fontSize: fontSizeMedium),
                   ),
                   style: TextStyle(fontSize: fontSizeMedium),
