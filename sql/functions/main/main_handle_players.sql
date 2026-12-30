@@ -55,7 +55,7 @@ BEGIN
         GROUP BY players.id, multiverses.speed, players.id_club, clubs.username
     )
     UPDATE players SET
-        motivation = clamp(0, 100, motivation
+        motivation = clamp(motivation
             + (random() * 20 - 8) -- Random [-8, +12]
             + ((70 - motivation) / 10) -- +7; -3 based on value
             - ((expenses_missed / expenses_expected) ^ 0.5) * 10 -- Reduce motivation based on expenses_missed
@@ -67,13 +67,13 @@ BEGIN
                 WHEN players1.date_retire IS NULL THEN
                     GREATEST(0, players1.age - 30) * RANDOM() -- Reduce motivation based on age for unretired bot players from 35 years old
                 ELSE 0
-            END
+            END, 0, 100
             ),
-        form = clamp(0, 100,
-            form + (random() * 20 - 10) + ((70 - form) / 10)
+        form = clamp(
+            form + (random() * 20 - 10) + ((70 - form) / 10), 0, 100
             ), -- Random [-10, +10] AND [+7; -3] based on value AND clamped between 0 and 100
-        stamina = clamp(0, 100,
-            stamina + (random() * 20 - 10) + ((70 - stamina) / 10)
+        stamina = clamp(
+            stamina + (random() * 20 - 10) + ((70 - stamina) / 10), 0, 100
             ), -- Random [-10, +10] AND [+7; -3] based on value AND clamped between 0 and 100
         experience = experience + 0.05,
         loyalty = clamp(loyalty + random() - 0.5, 0, 100),
@@ -203,22 +203,23 @@ BEGIN
 
             -- Loop through the list of clubs poaching this player
             FOR rec_poaching IN (
-                SELECT *, ROW_NUMBER() OVER (ORDER BY max_price DESC, created_at ASC) AS row_num
-                FROM players_poaching 
-                WHERE id_player = rec_player.id
-                ORDER BY max_price DESC, created_at ASC
+                SELECT poaching.*,
+                    -- Only the first club that is able to bid makes a bid
+                    can_bid AND ROW_NUMBER() OVER (ORDER BY can_bid DESC, max_price DESC, created_at ASC) = 1 AS is_bidding
+                FROM (
+                    SELECT players_poaching.*,
+                        COALESCE(players_poaching.max_price >= 100
+                            AND NOT players_poaching.to_delete
+                            AND clubs.cash >= 100
+                            AND clubs.id_multiverse = inp_multiverse.id, FALSE) AS can_bid
+                    FROM players_poaching
+                    JOIN clubs ON clubs.id = players_poaching.id_club
+                    WHERE players_poaching.id_player = rec_player.id
+                ) AS poaching
             ) LOOP
 
-                -- Handle the first row
-                IF rec_poaching.row_num = 1 AND rec_poaching.max_price >= 100 THEN
-
-                    -- Return the cash to the bidding club
-                    UPDATE clubs SET
-                        cash = cash + rec_poaching.max_price,
-                        expenses_transfers_expected = expenses_transfers_expected - 100
-                    WHERE id = rec_poaching.id_club;
-
-                    -- Call the transfers_handle_new_bid function to insert the first bid
+                IF rec_poaching.is_bidding THEN
+                    -- Insert the first bid (it takes the cash of the club)
                     PERFORM transfers_handle_new_bid(
                         rec_player.id,
                         rec_poaching.id_club,

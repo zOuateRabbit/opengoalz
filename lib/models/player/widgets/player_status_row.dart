@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:opengoalz/constants.dart';
+import 'package:opengoalz/models/player/transfer/transfer_status.dart';
 import 'package:opengoalz/models/player/class/player.dart';
 import 'package:opengoalz/pages/game_page.dart';
 
@@ -177,7 +178,8 @@ class PlayerStatusRow extends StatelessWidget {
   IconData _getTransferIcon() {
     if (player.idClub == null) {
       return iconFreePlayer;
-    } else if (player.transferPrice != null && player.transferPrice! < 0) {
+    } else if (player.transferStatus == TransferStatus.askedToLeave ||
+        player.transferStatus == TransferStatus.fired) {
       return iconLeaveClub;
     } else {
       return iconTransfers;

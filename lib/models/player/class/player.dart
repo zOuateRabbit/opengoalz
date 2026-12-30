@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:opengoalz/functions/AgeAndBirth.dart';
+import 'package:opengoalz/models/player/transfer/transfer_status.dart';
 import 'package:opengoalz/models/club/class/club.dart';
 import 'package:opengoalz/models/game/gamePlayerStatsAll.dart';
 import 'package:opengoalz/models/multiverse/multiverse.dart';
@@ -61,6 +62,7 @@ class Player {
   final DateTime? dateBidEnd;
   final DateTime? dateEndContract;
   final int? transferPrice;
+  final TransferStatus? transferStatus;
   final DateTime dateArrival;
   final double motivation;
   final double form;
@@ -133,6 +135,9 @@ class Player {
             ? DateTime.parse(map['date_end_contract']).toLocal()
             : null,
         transferPrice = map['transfer_price'],
+        transferStatus = map['transfer_status'] == null
+            ? null
+            : transferStatusFromString(map['transfer_status']),
         dateArrival = DateTime.parse(map['date_arrival']).toLocal(),
         notes = map['notes'],
         notesSmall = map['notes_small'],
