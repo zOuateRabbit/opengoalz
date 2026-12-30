@@ -29,6 +29,7 @@ DECLARE
     loc_id_club_winner bigint; -- Club that has the best bid at the end
     loc_amount bigint; -- Amount of the best bid at the end
     loc_max_price bigint; -- Max price of the best bid at the end
+    loc_id_bid bigint; -- Id of the new bid
     loc_string_player text; -- Name of the player for the mails
 BEGIN
 
@@ -82,10 +83,11 @@ BEGIN
     END IF;
 
     ------ Get the latest bid made on the player
-    SELECT * INTO latest_bid
+    SELECT transfers_bids.*, transfers_bids_max_prices.max_price INTO latest_bid
     FROM transfers_bids
-    WHERE id_player = inp_id_player
-    ORDER BY amount DESC, id DESC
+    LEFT JOIN transfers_bids_max_prices ON transfers_bids_max_prices.id_bid = transfers_bids.id
+    WHERE transfers_bids.id_player = inp_id_player
+    ORDER BY transfers_bids.amount DESC, transfers_bids.id DESC
     LIMIT 1;
 
     ------ Lock the clubs, always in the same order
@@ -171,9 +173,15 @@ BEGIN
     END IF;
 
     ------ Insert the new bid
-    INSERT INTO transfers_bids (id_player, id_club, amount, name_club, max_price)
+    INSERT INTO transfers_bids (id_player, id_club, amount, name_club)
     VALUES (rec_player.id, loc_id_club_winner, loc_amount,
-        (SELECT name FROM clubs WHERE id = loc_id_club_winner), loc_max_price);
+        (SELECT name FROM clubs WHERE id = loc_id_club_winner))
+    RETURNING id INTO loc_id_bid;
+
+    ------ The max price is kept apart: only the manager of the club can read it
+    IF loc_max_price IS NOT NULL THEN
+        INSERT INTO transfers_bids_max_prices (id_bid, max_price) VALUES (loc_id_bid, loc_max_price);
+    END IF;
 
     ------ Take the cash of the club that has the best bid
     UPDATE clubs SET

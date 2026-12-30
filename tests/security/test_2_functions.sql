@@ -236,6 +236,16 @@ BEGIN
             RAISE EXCEPTION 'FAIL: bid %, expected leader % at %, got %', step.n, step.leader, step.price, got;
         END IF;
     END LOOP;
+
+    ---- Each one only sees their own max prices
+    FOR step IN SELECT * FROM (VALUES ('a', '{2000,4000}'::bigint[]), ('b', '{1990,3000}'::bigint[])) AS s(who, prices) LOOP
+        PERFORM set_config('request.jwt.claims', format('{"role": "authenticated", "sub": "00000000-0000-4000-8000-00000000000%s"}', step.who), TRUE);
+        IF EXISTS (SELECT 1 FROM transfers_bids_max_prices JOIN transfers_bids ON transfers_bids.id = id_bid
+            WHERE id_player = player_c AND max_price <> ALL(step.prices))
+        OR NOT EXISTS (SELECT 1 FROM transfers_bids_max_prices WHERE max_price = step.prices[2]) THEN
+            RAISE EXCEPTION 'FAIL: % sees the wrong max prices', step.who;
+        END IF;
+    END LOOP;
 END $$;
 RESET ROLE;
 
