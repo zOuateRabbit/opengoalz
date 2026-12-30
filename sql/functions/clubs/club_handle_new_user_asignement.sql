@@ -4,6 +4,7 @@ CREATE OR REPLACE FUNCTION public.club_handle_new_user_asignement()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path = public, extensions, pg_temp
 AS $function$
 DECLARE
     rec_profile RECORD;
@@ -26,7 +27,10 @@ BEGIN
     ------ If the user is assigned to the club
     ELSE
     
-        ------ Select the user record
+        ------ Lock the user: two clubs taken at the same time are handled one by one
+        PERFORM 1 FROM profiles WHERE username = NEW.username FOR UPDATE;
+
+        ------ Select the user record (number_of_clubs already includes the new club)
         SELECT
             profiles.*,
             string_parser(inp_entity_type := 'uuidUser', inp_uuid_user := profiles.uuid_user) AS uuid_user_special_string,
@@ -58,11 +62,11 @@ BEGIN
         UPDATE profiles SET
             id_default_club = COALESCE(id_default_club, NEW.id),
             credits_available = credits_available - CASE 
-                WHEN rec_profile.number_of_clubs = 0 THEN 0
+                WHEN rec_profile.number_of_clubs <= 1 THEN 0
                 ELSE credits_for_club
             END,
             credits_used = credits_used + CASE 
-                WHEN rec_profile.number_of_clubs = 0 THEN 0 
+                WHEN rec_profile.number_of_clubs <= 1 THEN 0 
                 ELSE credits_for_club
             END
         WHERE username = NEW.username;
