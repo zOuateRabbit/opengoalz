@@ -6,6 +6,8 @@ CREATE OR REPLACE FUNCTION public.player_change_shirt_number(
     inp_shirt_number int)
  RETURNS void
  LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path = public, extensions, pg_temp
 AS $function$
 BEGIN
 
@@ -17,7 +19,10 @@ BEGIN
     END IF;
 
 
-    IF (SELECT id_club FROM players WHERE id = inp_id_player) != inp_id_club THEN
+    ------ Check that the club belongs to the user
+    PERFORM check_user_owns_club(inp_id_club);
+
+    IF (SELECT id_club FROM players WHERE id = inp_id_player) IS DISTINCT FROM inp_id_club THEN
         RAISE EXCEPTION 'The player does not belong to the club';
     END IF;
 

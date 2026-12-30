@@ -6,10 +6,15 @@ CREATE OR REPLACE FUNCTION public.teamcomp_copy_previous(
     inp_week_number bigint DEFAULT 1)
  RETURNS void
  LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path = public, extensions, pg_temp
 AS $function$
 DECLARE
     loc_id_teamcomp_ref bigint;
 BEGIN
+
+    ------ Check that the teamcomp belongs to the user
+    PERFORM check_user_owns_club((SELECT id_club FROM games_teamcomp WHERE id = inp_id_teamcomp));
 
     -- Set all to NULL
     IF inp_season_number = -999 THEN

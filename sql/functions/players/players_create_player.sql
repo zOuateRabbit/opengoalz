@@ -15,6 +15,7 @@ CREATE OR REPLACE FUNCTION public.players_create_player(
  RETURNS bigint
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path = public, extensions, pg_temp
 AS $function$
 DECLARE
     loc_new_player_id bigint; -- Variable to store the inserted player's ID
@@ -23,12 +24,49 @@ DECLARE
     loc_tmp double precision; -- Temporary variable for calculations
 BEGIN
 
+    ------ A user can only create two kinds of players: the server decides
+    ------ everything that the user should not choose
+    IF is_user_call() THEN
+
+        ---- A young player found by the scouts of his club
+        IF inp_id_club IS NOT NULL THEN
+            PERFORM check_user_owns_club(inp_id_club);
+
+            -- 25 points to distribute between the 7 stats (see scoutsDialogBox.dart)
+            IF array_length(inp_stats, 1) IS DISTINCT FROM 7
+            OR EXISTS (SELECT 1 FROM unnest(inp_stats) AS val WHERE val IS NULL OR val < 0 OR val > 25)
+            OR (SELECT SUM(val) FROM unnest(inp_stats) AS val) <> 25 THEN
+                RAISE EXCEPTION 'The 25 points must be distributed between the 7 stats of the player';
+            END IF;
+
+            SELECT id_multiverse, id_country INTO inp_id_multiverse, inp_id_country
+            FROM clubs WHERE id = inp_id_club;
+            inp_username := NULL;
+            inp_first_name := NULL;
+            inp_last_name := NULL;
+            inp_notes := 'Young Scouted'; -- Costs 7000 of scouts network, below
+
+        ---- A new player embodied by the user (costs credits, see players_handle_new_player_created)
+        ELSE
+            IF inp_username IS NULL THEN
+                RAISE EXCEPTION 'A new player must belong to a club or to a user';
+            END IF;
+            PERFORM check_user_is(inp_username);
+            inp_stats := ARRAY[0, 0, 0, 0, 0, 0, 0];
+            inp_notes := 'New embodied player';
+        END IF;
+
+        inp_age := 15;
+        inp_shirt_number := NULL;
+    END IF;
+
     ------ Check if the player creation is from scouts
     IF inp_notes = 'Young Scouted' THEN
-        IF (SELECT scouts_weight FROM clubs WHERE id = inp_id_club) < 7000 THEN
+        -- In one step, so that two calls at the same time cannot both pass
+        UPDATE clubs SET scouts_weight = scouts_weight - 7000
+        WHERE id = inp_id_club AND scouts_weight >= 7000;
+        IF NOT FOUND THEN
             RAISE EXCEPTION 'The club does not have enough scout network strength to scout a new player';
-        ELSE
-            UPDATE clubs SET scouts_weight = scouts_weight - 7000 WHERE id = inp_id_club;
         END IF;
     END IF;
 

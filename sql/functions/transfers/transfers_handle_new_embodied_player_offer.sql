@@ -31,6 +31,9 @@ BEGIN
         RAISE EXCEPTION 'Number of seasons cannot be higher than 5 !';
     END IF;
 
+    ------ Check that the club belongs to the user
+    PERFORM check_user_owns_club(inp_id_club);
+
     ------ Get the club record
     SELECT * INTO rec_club FROM clubs WHERE id = inp_id_club;
     IF NOT FOUND THEN
@@ -82,4 +85,5 @@ BEGIN
 
     RETURN;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, extensions, pg_temp;

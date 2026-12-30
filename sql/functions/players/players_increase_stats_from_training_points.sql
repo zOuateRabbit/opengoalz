@@ -7,11 +7,18 @@ CREATE OR REPLACE FUNCTION public.players_increase_stats_from_training_points(
     )
  RETURNS void
  LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path = public, extensions, pg_temp
 AS $function$
 DECLARE
     rec_player RECORD;
     loc_training_points_used INTEGER := 0; -- Local variable to hold the total number of points
 BEGIN
+
+    ------ The user is the one who is logged in, whatever the app sends
+    IF is_user_call() THEN
+        inp_user_uuid := auth.uid();
+    END IF;
 
     ------ Fetch the player record
     SELECT
@@ -27,13 +34,17 @@ BEGIN
     END IF;
 
     ------ Check to ensure that the user calling the function is the owner of the player
-    IF inp_user_uuid != rec_player.uuid_user THEN
+    IF inp_user_uuid IS DISTINCT FROM rec_player.uuid_user THEN
         RAISE EXCEPTION 'User calling the function (%) does not match the user embodying the player (%)', inp_user_uuid, rec_player.uuid_user;
     END IF;
 
     ------ Check that inp_increase_points is an array of 7 integers
     IF array_length(inp_increase_points, 1) IS DISTINCT FROM 7 THEN
         RAISE EXCEPTION 'inp_increase_points must be an array of 7 integers. Got array of length %', array_length(inp_increase_points, 1);
+    END IF;
+    ------ Check that no value is missing or negative (it would give points back)
+    IF EXISTS (SELECT 1 FROM unnest(inp_increase_points) AS inp_value WHERE inp_value IS NULL OR inp_value < 0) THEN
+        RAISE EXCEPTION 'inp_increase_points cannot contain missing or negative values';
     END IF;
     ------ Calculate the total number of points used for training
     SELECT SUM(inp_value) INTO loc_training_points_used FROM unnest(inp_increase_points) AS inp_value;

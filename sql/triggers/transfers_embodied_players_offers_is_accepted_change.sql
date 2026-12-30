@@ -31,6 +31,7 @@ BEGIN
             date_arrival = NOW(),
             motivation = 70 + random() * 30,
             expenses_expected = NEW.expenses_offered,
+            expenses_missed = 0,
             transfer_price = NULL,
             date_end_contract = NOW() +
                 (INTERVAL '14 weeks' * NEW.number_season / (
@@ -63,7 +64,8 @@ BEGIN
 
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, extensions, pg_temp;
 
 -- Create the trigger
 DROP TRIGGER IF EXISTS trg_is_accepted_changed ON public.transfers_embodied_players_offers;

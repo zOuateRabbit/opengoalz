@@ -10,11 +10,15 @@ CREATE OR REPLACE FUNCTION public.players_handle_embodied_player(
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER -- Execute with the rights of the function owner
+ SET search_path = public, extensions, pg_temp
 AS $function$
 DECLARE
     rec_player RECORD;
     credits_for_player INTEGER := 500; -- Credits required to embody a player
 BEGIN
+
+    ------ Check that the username is the one of the user
+    PERFORM check_user_is(inp_username);
 
     ------ Fetch the player record
     SELECT
@@ -36,7 +40,8 @@ BEGIN
     INTO rec_player
     FROM players
     JOIN profiles ON profiles.username = inp_username
-    WHERE players.id = inp_id_player;
+    WHERE players.id = inp_id_player
+    FOR UPDATE OF players, profiles; -- Two users cannot embody the same player at the same time
     
     ------ Check if the player exists
     IF NOT FOUND THEN
@@ -88,8 +93,8 @@ BEGIN
     IF inp_retire_embodied IS TRUE THEN
 
         ---- Check to ensure that the user calling the function is embodying the player
-        IF inp_username != rec_player.username THEN
-            RAISE EXCEPTION 'User calling the function (%) does not match the user embodying the player (%)', inp_user_uuid, rec_player.username;
+        IF inp_username IS DISTINCT FROM rec_player.username THEN
+            RAISE EXCEPTION 'User calling the function (%) does not match the user embodying the player (%)', inp_username, rec_player.username;
         END IF;
 
         ---- Retire the player from embodying
@@ -103,8 +108,8 @@ BEGIN
     IF inp_stop_embody IS TRUE THEN
 
         ---- Check to ensure that the user calling the function is embodying the player
-        IF inp_username != rec_player.username THEN
-            RAISE EXCEPTION 'User calling the function (%) does not match the user embodying the player (%)', inp_user_uuid, rec_player.uuid_user;
+        IF inp_username IS DISTINCT FROM rec_player.username THEN
+            RAISE EXCEPTION 'User calling the function (%) does not match the user embodying the player (%)', inp_username, rec_player.username;
         END IF;
 
         ---- Stop embodying the player
