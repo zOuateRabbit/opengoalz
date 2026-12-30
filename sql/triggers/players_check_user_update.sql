@@ -52,6 +52,11 @@ BEGIN
             RAISE EXCEPTION 'A club has already placed a bid: the sale cannot be changed any more';
         END IF;
 
+        ---- The player wants to leave: the manager cannot keep him
+        IF OLD.transfer_status = 'Asked to leave' AND OLD.date_bid_end IS NOT NULL THEN
+            RAISE EXCEPTION 'This player asked to leave: his departure cannot be cancelled or changed';
+        END IF;
+
         ---- Sale cancelled
         IF NEW.date_bid_end IS NULL THEN
             NEW.transfer_price := OLD.transfer_price;

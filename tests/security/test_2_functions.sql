@@ -14,7 +14,7 @@ BEGIN
     FROM pg_proc
     WHERE pronamespace = 'public'::regnamespace
     AND has_function_privilege('authenticated', oid, 'EXECUTE');
-    IF found_items IS DISTINCT FROM 'my_username, player_change_shirt_number, players_create_player, players_handle_embodied_player, players_increase_stats_from_training_points, teamcomp_copy_previous, transfers_handle_new_bid, transfers_handle_new_embodied_player_offer' THEN
+    IF found_items IS DISTINCT FROM 'my_username, player_change_shirt_number, players_create_player, players_handle_embodied_player, players_increase_stats_from_training_points, teamcomp_copy_previous, transfers_handle_new_bid, transfers_handle_new_embodied_player_offer, users_claim_free_credits' THEN
         RAISE EXCEPTION 'FAIL: users can call: %', found_items;
     END IF;
 

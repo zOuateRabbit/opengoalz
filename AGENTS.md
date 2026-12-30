@@ -23,7 +23,8 @@ apps.
 - `main_cron()` runs every minute as `postgres`, the owner of the tables: row
   level security doesn't apply to it. An error in it stops the multiverse
   until `multiverses.error` is cleared.
-- **Everything is closed by default.** A function that the app calls needs a
+- **Everything is closed by default.** A new table needs row level security,
+  policies and a `GRANT` of the exact columns the app changes. A function that the app calls needs a
   `GRANT ... TO authenticated`, `SECURITY DEFINER`, a fixed `search_path`, and
   a check of who is calling (`sql/functions/security/security_checks.sql`).
 - Never trust an id or username sent by the app: use `auth.uid()`.
@@ -36,7 +37,7 @@ apps.
 
 ## SQL tests
 
-Each file in `tests/security/`, and `tests/test_transfer_winner.sql`, makes its
+Each file in `tests/security/`, and the ones of `tests/` below, makes its
 own data, rolls everything back and ends with `PASS`. Run them as
 `supabase_admin` after each change to the database:
 
@@ -44,7 +45,8 @@ own data, rolls everything back and ends with `PASS`. Run them as
 psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f tests/security/test_1_visitors.sql
 ```
 
-`tests/test_main_handle_clubs.sql` is older and depends on a given club.
+In `tests/`: `test_transfer_winner.sql`, `test_first_club_free.sql` and
+`test_players_leaving.sql`. `tests/test_main_handle_clubs.sql` is older and depends on a given club.
 
 ## Status
 
@@ -54,9 +56,10 @@ psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f tests/security/test_1_v
    3. ✅ `clubs` and `players`: only the user's own, and only some columns
    4. ✅ Line-ups, orders, favorites, poaching, offers, bids
       (4b, hiding the line-ups until the game, waits for the next version of the app)
-   5. Mails, chat, profiles; login by email only; free credits with a limit
-2. Other bugs: ✅ transfer winner and bid refunds, chat names, forgotten
-   password, login with a hyphen in the email's domain
+   5. ✅ Mails, chat, profiles; login by email only; free credits with a limit
+      (5b, removing the emails from `profiles`, waits for the next version of the app)
+2. Other bugs: ✅ transfer winner and bid refunds, ✅ chat names,
+   ✅ login with a hyphen in the email's domain, forgotten password
 3. Dart tests (2 fail) and lint rules, run on every push
 4. Live subscriptions: too many, and some are never closed
 5. Substitutions: the app saves the orders, the match engine ignores them
