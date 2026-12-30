@@ -156,14 +156,17 @@ class _PlayerCardStatsWidgetState extends State<PlayerCardStatsWidget> {
               'Progression is based on the training coef and the staff',
               style: styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall),
             ),
-            onTap: () {
-              showDialog(
-                context: context,
-                builder: (BuildContext context) {
-                  return PlayerTrainingDialog(player: widget.player);
-                },
-              );
-            },
+            /// Only the manager of the club can change the training
+            onTap: !widget.player.isPartOfClubOfCurrentUser
+                ? null
+                : () {
+                    showDialog(
+                      context: context,
+                      builder: (BuildContext context) {
+                        return PlayerTrainingDialog(player: widget.player);
+                      },
+                    );
+                  },
             shape: shapePersoRoundedBorder(
               Colors.green,
               2,

@@ -109,6 +109,7 @@ INSERT INTO attempts (who, target, changes) VALUES
     ('a', 'player_a3', 'date_end_contract = NOW()'),
     ('b', 'player_a3', 'date_bid_end = NOW() + INTERVAL ''1 day'', transfer_price = 100, transfer_status = ''Transfered'''),
     ('b', 'player_a3', 'shirt_number = 7'),
+    ('b', 'player_a3', 'training_coef = ''{0,0,0,0,0,0,1}'''),
     ('b', 'player_a3', 'expenses_missed_to_pay_in_priority = 100');
 
 SET LOCAL ROLE authenticated;
@@ -190,8 +191,8 @@ BEGIN
     -- Still possible on a player who has a bid
     PERFORM pg_temp.must_update('a', 'player_a4', 'notes = ''Leaving soon''', 'notes = ''Leaving soon''');
 
-    ---- B embodies a player of A
-    PERFORM pg_temp.must_update('b', 'player_a3', 'training_coef = ''{0,0,0,0,0,0,1}''', 'training_coef[7] = 1');
+    ---- B embodies a player of A; A still trains him
+    PERFORM pg_temp.must_update('a', 'player_a3', 'training_coef = ''{0,0,0,0,0,0,1}''', 'training_coef[7] = 1');
     PERFORM pg_temp.must_update('b', 'player_a3', 'notes = ''Me''', 'notes = ''Me''');
     PERFORM pg_temp.must_update('b', 'player_a3', 'date_end_contract = NOW() + INTERVAL ''10 years''', 'date_end_contract = NOW()'); -- The server sets the date
 

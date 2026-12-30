@@ -1,7 +1,7 @@
 -- Checks the values when a user updates a player directly from the app.
 --
--- Manager of the club: sale, shirt number, missed expenses, notes, training.
--- User who embodies the player: end of the contract, notes, training.
+-- Manager of the club: sale, shirt number, missed expenses, training, notes.
+-- User who embodies the player: end of the contract, notes.
 --
 -- Which players and which columns: see the policies and the grants
 -- (sql/migrations/20261230_security_3_clubs_players.sql).
@@ -19,9 +19,9 @@ BEGIN
 
     ------ Only for the manager of the club
     IF NOT is_manager AND (
-        (NEW.date_bid_end, NEW.transfer_price, NEW.transfer_status, NEW.shirt_number, NEW.expenses_missed_to_pay_in_priority)
+        (NEW.date_bid_end, NEW.transfer_price, NEW.transfer_status, NEW.shirt_number, NEW.expenses_missed_to_pay_in_priority, NEW.training_coef)
         IS DISTINCT FROM
-        (OLD.date_bid_end, OLD.transfer_price, OLD.transfer_status, OLD.shirt_number, OLD.expenses_missed_to_pay_in_priority)
+        (OLD.date_bid_end, OLD.transfer_price, OLD.transfer_status, OLD.shirt_number, OLD.expenses_missed_to_pay_in_priority, OLD.training_coef)
     ) THEN
         RAISE EXCEPTION 'Only the manager of the club can do this' USING ERRCODE = 'insufficient_privilege';
     END IF;
