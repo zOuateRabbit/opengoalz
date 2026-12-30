@@ -28,8 +28,8 @@ BEGIN
         multiverses.speed AS multiverse_speed,
         multiverses.date_handling,
         COUNT(transfers_bids.id) AS bid_count, -- Number of bids for the player
-        MAX(transfers_bids.id_club) AS highest_bid_id_club, -- Highest club bidder
-        string_parser(inp_entity_type := 'idClub', inp_id := MAX(transfers_bids.id_club)) AS magic_string_highest_bid_club, -- Club with the highest bid
+        (ARRAY_AGG(transfers_bids.id_club ORDER BY transfers_bids.amount DESC, transfers_bids.id DESC))[1] AS highest_bid_id_club, -- Club with the highest bid
+        string_parser(inp_entity_type := 'idClub', inp_id := (ARRAY_AGG(transfers_bids.id_club ORDER BY transfers_bids.amount DESC, transfers_bids.id DESC))[1]) AS magic_string_highest_bid_club, -- Club with the highest bid
         MAX(transfers_bids.amount) AS highest_bid_amount -- Highest bid amount
     FROM players
     LEFT JOIN transfers_bids ON players.id = transfers_bids.id_player
@@ -243,6 +243,7 @@ RAISE NOTICE '### Player is clubless and has no bids, already handled in bulk up
                         rec_player.magic_string_player || ' sold for ' || rec_player.highest_bid_amount,
                         rec_player.magic_string_player || ' has been sold for ' || rec_player.highest_bid_amount || ' to ' || rec_player.magic_string_highest_bid_club || '. He is now not part of the club anymore and has been removed from the club''s teamcomps'),
                     (rec_player.highest_bid_id_club, 'Treasurer', TRUE,
+                        rec_player.magic_string_player || ' bought for ' || rec_player.highest_bid_amount,
                         rec_player.magic_string_player || ' has been bought for ' || rec_player.highest_bid_amount || '. I hope he will be a good addition to our team !');
 
                 -- Send mail to the clubs following the player
