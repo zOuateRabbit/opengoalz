@@ -16,6 +16,11 @@ BEGIN
     ------ Check that the teamcomp belongs to the user
     PERFORM check_user_owns_club((SELECT id_club FROM games_teamcomp WHERE id = inp_id_teamcomp));
 
+    ------ A line-up cannot change any more once its game has started
+    IF is_user_call() AND (SELECT is_played FROM games_teamcomp WHERE id = inp_id_teamcomp) THEN
+        RAISE EXCEPTION 'The game has already started: the line-up cannot be changed any more';
+    END IF;
+
     -- Set all to NULL
     IF inp_season_number = -999 THEN
         UPDATE games_teamcomp SET
