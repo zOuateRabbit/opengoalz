@@ -186,6 +186,7 @@ class _TeamCompTabState extends State<TeamCompTab> {
                                                   'Are you sure you want to remove all players from the teamcomp?');
 
                                           if (!confirm) return;
+                                          if (!context.mounted) return;
                                           await operationInDB(
                                             context,
                                             'FUNCTION',
@@ -196,9 +197,10 @@ class _TeamCompTabState extends State<TeamCompTab> {
                                               'inp_season_number': -999
                                             },
                                             messageSuccess:
-                                                'The teamcomp has successfully being cleaned',
+                                                'The teamcomp has successfully been cleaned',
                                           ); // Use index to modify id
 
+                                          if (!context.mounted) return;
                                           Navigator.pop(context);
                                         },
                                       ),
@@ -218,6 +220,7 @@ class _TeamCompTabState extends State<TeamCompTab> {
                                                     'Are you sure you want to apply the default ${index + 1} teamcomp to this teamcomp ?');
 
                                             if (!confirm) return;
+                                            if (!context.mounted) return;
                                             await operationInDB(
                                               context,
                                               'FUNCTION',
@@ -228,8 +231,9 @@ class _TeamCompTabState extends State<TeamCompTab> {
                                                 'inp_week_number': index + 1
                                               },
                                               messageSuccess:
-                                                  'The teamcomp has successfully being applied',
+                                                  'The teamcomp has successfully been applied',
                                             ); // Use index to modify id
+                                            if (!context.mounted) return;
                                             Navigator.pop(context);
                                           },
                                         );
@@ -299,6 +303,7 @@ class _TeamCompTabState extends State<TeamCompTab> {
                                     messageSuccess:
                                         'Successfully updated the teamcomp');
 
+                                if (!context.mounted) return;
                                 Navigator.of(context).pop();
                               },
                             ),

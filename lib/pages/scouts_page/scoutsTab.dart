@@ -95,6 +95,7 @@ class ScoutsMainTab extends StatelessWidget {
                                       'Successfully updated the scouting network expenses target to $newExpenses per week');
 
                               if (isOK) {
+                                if (!context.mounted) return;
                                 Navigator.of(context).pop(); // Close the dialog
                               }
                             }
@@ -142,9 +143,7 @@ class ScoutsMainTab extends StatelessWidget {
             style: styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall),
           ),
           shape: shapePersoRoundedBorder(),
-          onTap: () {
-            print('Poaching expenses');
-          },
+          onTap: () {},
         ),
 
         /// Scouting Network weight

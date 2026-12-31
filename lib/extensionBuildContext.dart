@@ -1,30 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:opengoalz/constants.dart';
 
-/// Set of extension methods to easily display a snackbar
-extension ShowSnackBar on BuildContext {
-  void showSnackBar(String message, {Icon? icon, Color? backgroundColor}) {
-    print('showSnackBar called with message: $message');
-    ScaffoldMessenger.of(this).showSnackBar(
-      // ScaffoldMessenger.of(this, rootNavigator: true).showSnackBar(
+/// Shows a message at the bottom of the screen. The messenger outlives the
+/// pages and dialogs: take it before waiting for the server
+/// (`ScaffoldMessenger.of(context)`) to show the result even if they are closed
+extension MessengerSnackBar on ScaffoldMessengerState {
+  void show(String message, {Icon? icon, Color? backgroundColor}) {
+    showSnackBar(
       SnackBar(
         content: Row(
           children: [
-            if (icon != null)
-              Row(
-                children: [
-                  icon,
-                  formSpacer3,
-                ],
-              ),
+            if (icon != null) ...[icon, formSpacer3],
             Expanded(
-              child: Text(
-                message,
-                // style: TextStyle(fontSize: fontSizeMedium),
-                style: TextStyle(fontSize: fontSizeSmall),
-                softWrap: true,
-                maxLines: null,
-              ),
+              child: Text(message, style: TextStyle(fontSize: fontSizeSmall)),
             ),
           ],
         ),
@@ -34,7 +22,20 @@ extension ShowSnackBar on BuildContext {
     );
   }
 
-  /// Displays a red snackbar indicating error
+  void showSuccess(String message) =>
+      show(message, icon: Icon(iconSuccessfulOperation, color: Colors.green));
+
+  void showError(String message, {Icon? icon}) =>
+      show(message, icon: icon ?? Icon(iconError), backgroundColor: Colors.red);
+}
+
+/// Set of extension methods to easily display a snackbar
+extension ShowSnackBar on BuildContext {
+  void showSnackBar(String message, {Icon? icon, Color? backgroundColor}) =>
+      ScaffoldMessenger.of(this)
+          .show(message, icon: icon, backgroundColor: backgroundColor);
+
+  /// Displays a snackbar indicating success
   void showSnackBarSuccess(String message, {Icon? icon}) {
     icon ??= Icon(iconSuccessfulOperation, color: Colors.green);
     showSnackBar(message, icon: icon);
@@ -56,6 +57,22 @@ extension ShowSnackBar on BuildContext {
 }
 
 extension ConfirmationDialog on BuildContext {
+  /// A message to close with OK
+  Future<void> showInfoDialog(String text) {
+    return showDialog<void>(
+      context: this,
+      builder: (context) => AlertDialog(
+        content: Text(text, style: TextStyle(fontSize: fontSizeMedium)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text('OK', style: TextStyle(fontSize: fontSizeMedium)),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<bool> showConfirmationDialog(String text) async {
     return await showDialog(
           context: this,

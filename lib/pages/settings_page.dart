@@ -17,7 +17,9 @@ class SettingsPage extends StatelessWidget {
     return MaterialPageRoute<void>(builder: (_) => SettingsPage());
   }
 
-  Future<String> _readVersion() async {
+  static final Future<String> _version = _readVersion();
+
+  static Future<String> _readVersion() async {
     try {
       final PackageInfo packageInfo = await PackageInfo.fromPlatform();
       return packageInfo.version;
@@ -110,7 +112,7 @@ class SettingsPage extends StatelessWidget {
 
             /// ListTile for version information
             FutureBuilder<String>(
-              future: _readVersion(),
+              future: _version,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return ListTile(
@@ -149,7 +151,7 @@ class SettingsPage extends StatelessWidget {
 
             /// ListTile for displaying app information
             FutureBuilder<String>(
-              future: _readVersion(),
+              future: _version,
               builder: (context, snapshot) {
                 return ListTile(
                   leading: Icon(Icons.info,
@@ -222,13 +224,13 @@ class SettingsPage extends StatelessWidget {
                 if (isConfirmed) {
                   try {
                     /// Delete the user account
-                    await operationInDB(context, 'UPDATE', 'profiles',
+                    if (!context.mounted) return;
+                    final bool isOK = await operationInDB(
+                        context, 'UPDATE', 'profiles',
                         data: {
                           'date_delete': DateTime.now()
-                              // .add(Duration(days: 30))
-                              .add(Duration(
-                                  days:
-                                      30)) // Set to yesterday to delete immediately
+                              .add(Duration(days: 30))
+                              .toUtc()
                               .toIso8601String(),
                         },
                         matchCriteria: {
@@ -237,12 +239,15 @@ class SettingsPage extends StatelessWidget {
                         messageSuccess:
                             'Your account will be deleted in 30 days. You can still log in to cancel the deletion.');
 
+                    if (!isOK) return;
                     await supabase.auth.signOut(); // Sign out the user
+                    if (!context.mounted) return;
                     Navigator.of(context).pushAndRemoveUntil(
                       LoginPage.route(),
                       (route) => false,
                     );
                   } catch (error) {
+                    if (!context.mounted) return;
                     context.showSnackBarError(
                         'Error deleting the account: ${error.toString()}');
                   }

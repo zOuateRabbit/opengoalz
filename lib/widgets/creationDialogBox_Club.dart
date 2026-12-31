@@ -169,12 +169,15 @@ class _CreationDialogBox_Club extends State<CreationDialogBox_Club> {
                         // Fetch the id of the league
                         idRandomLeague = data[0]['id'] as int;
                       } on PostgrestException catch (error) {
+                        if (!context.mounted) return;
                         context.showSnackBarPostgreSQLError(error.message);
                         return;
                       } catch (error) {
+                        if (!context.mounted) return;
                         context.showSnackBarError('ERROR: $error');
                         return;
                       }
+                      if (!context.mounted) return;
                       _selectedClub = await Navigator.push<Club?>(
                         context,
                         LeaguePage.route(idRandomLeague,
@@ -256,6 +259,7 @@ class _CreationDialogBox_Club extends State<CreationDialogBox_Club> {
                                   'Successfully assigned the club ${_selectedClub!.name} to the country ${_selectedCountry!.name}');
 
                           if (isOK) {
+                            if (!context.mounted) return;
                             Navigator.of(context).pop();
                           }
 

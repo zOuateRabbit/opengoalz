@@ -8,6 +8,7 @@ import 'package:opengoalz/models/profile.dart';
 import 'package:opengoalz/provider_user.dart';
 import 'package:opengoalz/widgets/error_with_back_button.dart';
 import 'package:opengoalz/widgets/goBack_tool_tip.dart';
+import 'package:opengoalz/widgets/live_builder.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
 import 'package:opengoalz/pages/scouts_page/scoutsTab.dart';
@@ -40,11 +41,6 @@ class _ScoutsPageState extends State<ScoutsPage> {
   final int _costForNewPlayer = 7000;
 
   @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Consumer<UserSessionProvider>(
       builder: (context, userSessionProvider, child) {
@@ -54,14 +50,13 @@ class _ScoutsPageState extends State<ScoutsPage> {
           ...user.selectedClub!.playersPoached.map((pp) => pp.idPlayer)
         ];
 
-        return StreamBuilder<List<Player>>(
-          stream: supabase
+        return LiveBuilder<List<Map<String, dynamic>>>(
+          id: followedPlayerIds.join(','),
+          open: () => supabase
               .from('players')
               .stream(primaryKey: ['id'])
               .inFilter('id', followedPlayerIds)
-              .order('date_birth', ascending: true)
-              .map((maps) =>
-                  maps.map((map) => Player.fromMap(map, user)).toList()),
+              .order('date_birth', ascending: true),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return loadingCircularAndText('Loading...');
@@ -69,7 +64,9 @@ class _ScoutsPageState extends State<ScoutsPage> {
               return ErrorWithBackButton(
                   errorMessage: snapshot.error.toString());
             } else {
-              final players = snapshot.data ?? [];
+              final players = (snapshot.data ?? [])
+                  .map((map) => Player.fromMap(map, user))
+                  .toList();
               // for (Player player in players) {
               //   print('ScoutsPage: player: ${player.id}');
               //   player.favorite = _user.selectedClub!.playersFavorite

@@ -149,6 +149,7 @@ class _SellFirePlayerDialogBoxState extends State<SellFirePlayerDialogBox> {
       lastDate: DateTime.now().add(Duration(days: 14)),
     );
     if (pickedDate != null) {
+      if (!context.mounted) return;
       final TimeOfDay? pickedTime = await showTimePicker(
         context: context,
         initialTime: TimeOfDay.fromDateTime(_selectedDateTime),
@@ -406,6 +407,7 @@ class _SellFirePlayerDialogBoxState extends State<SellFirePlayerDialogBox> {
                                 : '${player.getPlayerNameString()} has been put to transfer list');
 
                         if (isOk) {
+                          if (!context.mounted) return;
                           Navigator.of(context).pop(); // Close the dialog
                         }
                       }

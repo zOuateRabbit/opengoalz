@@ -92,7 +92,6 @@ class _AppDrawerState extends State<AppDrawer> {
             onExpansionChanged: (bool expanded) {
               setState(() {
                 _expandedTile = expanded ? 'Desktop' : null;
-                print('expanded: $expanded ($_expandedTile)');
               });
             },
             children: [
@@ -232,8 +231,7 @@ class _AppDrawerState extends State<AppDrawer> {
                 // shape: shapePersoRoundedBorder(),
                 page: TeamCompsPage(
                     idClub: selectedClub.id,
-                    // seasonNumber: selectedClub.seasonNumber),
-                    seasonNumber: 1),
+                    seasonNumber: selectedClub.seasonNumber ?? 1),
               ),
 
               /// League Tile

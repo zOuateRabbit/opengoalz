@@ -93,22 +93,19 @@ class MailWidget extends StatelessWidget {
                       color: Colors.red,
                     ),
                     onPressed: () async {
-                      print('1: Delete mail ${mail.id}');
                       Map<String, dynamic> data = {
                         'date_delete': DateTime.now()
                             .add(Duration(days: 7))
+                            .toUtc()
                             .toIso8601String()
                       };
-                      print('2: Delete mail ${mail.id}');
                       bool isOk =
                           await updateMails(context, [mail], data: data);
-                      print('3: Delete mail ${mail.id}');
                       if (isOk) {
                         onStateChange(() {
                           mail.dateDelete =
                               DateTime.now().add(Duration(days: 7));
                         });
-                        print('4: Delete mail ${mail.id}');
                       }
                     },
                   ),
@@ -124,6 +121,7 @@ class MailWidget extends StatelessWidget {
                         onStateChange(() {
                           mail.dateDelete = null;
                         });
+                        if (!context.mounted) return;
                         context.showSnackBar(
                             'The mail has been moved back to your inbox',
                             icon: Icon(Icons.mark_email_read,

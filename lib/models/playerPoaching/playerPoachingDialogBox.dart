@@ -185,6 +185,7 @@ class _PoachingDialogState extends State<PoachingDialog> {
                       },
                       messageSuccess:
                           'The scouting network will stop working on ${widget.player.getFullName()}, no more investment will be made and will be deleted soon');
+                  if (!context.mounted) return;
                   Navigator.of(context).pop();
                 },
               ),
@@ -229,6 +230,7 @@ class _PoachingDialogState extends State<PoachingDialog> {
                               if (_maxPrice != null) 'max_price': _maxPrice,
                             });
                       }
+                      if (!context.mounted) return;
                       Navigator.of(context).pop();
                     },
               child: Row(

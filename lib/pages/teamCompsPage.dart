@@ -44,7 +44,6 @@ class _TeamCompsPageState extends State<TeamCompsPage> {
     super.initState();
 
     _seasonNumber = widget.seasonNumber; // Initialize _seasonNumber here
-    print('widget.seasonNumber: ${widget.seasonNumber}');
     _loadClubStream();
   }
 
@@ -58,7 +57,6 @@ class _TeamCompsPageState extends State<TeamCompsPage> {
                 Provider.of<UserSessionProvider>(context, listen: false).user))
             .first)
         .switchMap((Club club) {
-          print('Club: ${club.name}');
           return supabase
               .from('games_teamcomp')
               .stream(primaryKey: ['id'])
@@ -114,7 +112,6 @@ class _TeamCompsPageState extends State<TeamCompsPage> {
                           .user))
                   .toList())
               .map((players) {
-                print('Number players: ${players.length}');
                 for (TeamComp teamComp
                     in club.teamComps + club.defaultTeamComps) {
                   teamComp.initPlayers(players);
@@ -135,7 +132,6 @@ class _TeamCompsPageState extends State<TeamCompsPage> {
               .order('minute', ascending: true)
               .map((maps) => maps.map((map) => GameSub.fromMap(map)).toList())
               .map((subs) {
-                print('Number subs: ${subs.length}');
                 // for (TeamComp teamComp
                 //     in club.teamComps + club.defaultTeamComps) {
                 //   teamComp.subs = subs

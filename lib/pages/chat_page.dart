@@ -28,7 +28,10 @@ class ChatPage extends StatefulWidget {
 
 class _ChatPageState extends State<ChatPage> {
   late final Stream<List<Message>> _messagesStream;
-  final Map<String, Profile> _profileCache = {};
+  static const _maxMessages = 200;
+
+  final Map<String, Profile> _profiles = {};
+  final Set<String> _requestedProfiles = {};
 
   @override
   void initState() {
@@ -37,25 +40,40 @@ class _ChatPageState extends State<ChatPage> {
         .from('messages')
         .stream(primaryKey: ['id'])
         .order('created_at')
-        .map((maps) => maps
-            .map((map) => Message.fromMap(map: map, myUserId: myUserId))
-            .toList());
+        .limit(_maxMessages)
+        .map((maps) {
+          final messages = maps
+              .map((map) => Message.fromMap(map: map, myUserId: myUserId))
+              .toList();
+          _loadProfiles(messages);
+          return messages;
+        });
     super.initState();
   }
 
-  Future<void> _loadProfileCache(String profileId) async {
-    if (_profileCache[profileId] != null) {
-      return;
+  /// Loads the authors that are not known yet, in one request
+  Future<void> _loadProfiles(List<Message> messages) async {
+    final missing = messages
+        .map((message) => message.profileId)
+        .where((id) => !_requestedProfiles.contains(id))
+        .toSet();
+    if (missing.isEmpty) return;
+    _requestedProfiles.addAll(missing);
+    try {
+      final data = await supabase
+          .from('profiles')
+          .select()
+          .inFilter('uuid_user', missing.toList());
+      if (!mounted) return;
+      setState(() {
+        for (final map in data) {
+          _profiles[map['uuid_user']] = Profile.fromMap(map);
+        }
+      });
+    } catch (error) {
+      _requestedProfiles.removeAll(missing); // Tried again at the next message
+      debugPrint('Chat, authors not loaded: $error');
     }
-    final data = await supabase
-        .from('profiles')
-        .select()
-        .eq('uuid_user', profileId)
-        .single();
-    final profile = Profile.fromMap(data);
-    setState(() {
-      _profileCache[profileId] = profile;
-    });
   }
 
   @override
@@ -85,15 +103,9 @@ class _ChatPageState extends State<ChatPage> {
                           itemCount: messages.length,
                           itemBuilder: (context, index) {
                             final message = messages[index];
-
-                            /// I know it's not good to include code that is not related
-                            /// to rendering the widget inside build method, but for
-                            /// creating an app quick and dirty, it's fine 😂
-                            _loadProfileCache(message.profileId);
-
                             return _ChatBubble(
                               message: message,
-                              profile: _profileCache[message.profileId],
+                              profile: _profiles[message.profileId],
                             );
                           },
                         ),
@@ -101,6 +113,8 @@ class _ChatPageState extends State<ChatPage> {
                 const _MessageBar(),
               ],
             );
+          } else if (snapshot.hasError) {
+            return Center(child: Text('ERROR: ${snapshot.error}'));
           } else {
             return preloader;
           }
@@ -169,7 +183,7 @@ class _MessageBarState extends State<_MessageBar> {
   }
 
   void _submitMessage() async {
-    final text = _textController.text;
+    final text = _textController.text.trim();
     final myUserId = supabase.auth.currentUser!.id;
     if (text.isEmpty) {
       return;
@@ -181,10 +195,19 @@ class _MessageBarState extends State<_MessageBar> {
         'content': text,
       });
     } on PostgrestException catch (error) {
+      if (!mounted) return;
+      _giveBack(text);
       context.showSnackBarError(error.message);
     } catch (error) {
+      if (!mounted) return;
+      _giveBack(text);
       context.showSnackBarError(error.toString());
     }
+  }
+
+  /// The message was not sent: keeps it, unless another one is being written
+  void _giveBack(String text) {
+    if (_textController.text.isEmpty) _textController.text = text;
   }
 }
 
@@ -205,7 +228,7 @@ class _ChatBubble extends StatelessWidget {
           child: profile == null
               ? preloader
               : Text(
-                  profile!.username.substring(0, 2),
+                  profile!.username.characters.take(2).toString(),
                   style: TextStyle(fontSize: fontSizeSmall),
                 ),
         ),

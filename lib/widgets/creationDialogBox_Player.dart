@@ -266,6 +266,7 @@ class _CreationDialogBox_Player extends State<CreationDialogBox_Player> {
                           if (await context.showConfirmationDialog(
                                   'Are you sure you want to create a new player (${firstNameController.text} ${lastNameController.text}) from ${_selectedCountry!.name} ?') !=
                               true) {
+                            if (!context.mounted) return;
                             context
                                 .showSnackBarError('Player creation aborted');
                             setState(() {
@@ -274,6 +275,7 @@ class _CreationDialogBox_Player extends State<CreationDialogBox_Player> {
                             return;
                           }
 
+                          if (!context.mounted) return;
                           bool isOK = await operationInDB(
                             context,
                             'FUNCTION',
@@ -298,6 +300,7 @@ class _CreationDialogBox_Player extends State<CreationDialogBox_Player> {
                           );
 
                           if (isOK) {
+                            if (!context.mounted) return;
                             Navigator.of(context).pop();
                           }
 

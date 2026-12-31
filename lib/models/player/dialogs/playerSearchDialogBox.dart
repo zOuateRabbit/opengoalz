@@ -492,7 +492,6 @@ class _playerSearchDialogBoxState extends State<playerSearchDialogBox> {
                               RangeValues(0, 100);
                         });
                       }
-                      print(playerSearchCriterias.stats);
                     },
                     child: Row(
                       children: [
@@ -734,20 +733,21 @@ class _StatusSelectorState extends State<StatusSelector> {
             builder: (BuildContext context) {
               return AlertDialog(
                 title: Text('Select Player Status'),
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: PlayerStatus.values.map((PlayerStatus status) {
-                    return RadioListTile<PlayerStatus>(
-                      title: _statusRow(status),
-                      value: status,
-                      groupValue: widget.selectedStatus,
-                      onChanged: (PlayerStatus? value) {
-                        if (value != null) {
-                          Navigator.of(context).pop(value);
-                        }
-                      },
-                    );
-                  }).toList(),
+                content: RadioGroup<PlayerStatus>(
+                  groupValue: widget.selectedStatus,
+                  onChanged: (PlayerStatus? value) {
+                    if (value != null) {
+                      Navigator.of(context).pop(value);
+                    }
+                  },
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final status in PlayerStatus.values)
+                        RadioListTile<PlayerStatus>(
+                            title: _statusRow(status), value: status),
+                    ],
+                  ),
                 ),
               );
             },

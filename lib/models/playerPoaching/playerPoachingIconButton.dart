@@ -343,13 +343,14 @@ class _PlayerPoachingIconButtonState extends State<PlayerPoachingIconButton> {
               'id_player': widget.player.id,
               if (_notes != null) 'notes': _notes,
               if (_dateDelete != null)
-                'date_delete': _dateDelete!.toIso8601String(),
+                'date_delete': _dateDelete!.toUtc().toIso8601String(),
               'investment_target': _investmentTarget,
               'max_price': _maxPrice,
             },
             messageSuccess:
                 'Successfully set ${widget.player.getFullName()} in the list of poached players');
 
+        if (!mounted) return;
         Navigator.of(context).pop();
       },
     );
@@ -371,6 +372,7 @@ class _PlayerPoachingIconButtonState extends State<PlayerPoachingIconButton> {
             messageSuccess:
                 'Successfully removed ${widget.player.getFullName()} from the list of poached players');
 
+        if (!mounted) return;
         Navigator.of(context).pop();
       },
     );
@@ -398,7 +400,7 @@ class _PlayerPoachingIconButtonState extends State<PlayerPoachingIconButton> {
               'id': widget.player.poaching!.id,
               if (_notes != widget.player.poaching?.notes) 'notes': _notes,
               if (_dateDelete != widget.player.poaching?.dateDelete)
-                'date_delete': _dateDelete?.toIso8601String(),
+                'date_delete': _dateDelete?.toUtc().toIso8601String(),
               if (_investmentTarget != widget.player.poaching?.investmentTarget)
                 'investment_target': _investmentTarget,
               if (_maxPrice != widget.player.poaching?.maxPrice)
@@ -408,6 +410,7 @@ class _PlayerPoachingIconButtonState extends State<PlayerPoachingIconButton> {
             messageSuccess:
                 'Successfully updated ${widget.player.getFullName()} in the list of poached players');
 
+        if (!mounted) return;
         Navigator.of(context).pop();
       },
     );

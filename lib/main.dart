@@ -23,7 +23,14 @@ Future<void> main() async {
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => UserSessionProvider()),
+        ChangeNotifierProvider(create: (_) {
+          final provider = UserSessionProvider();
+          // Live subscriptions would otherwise stay open after a logout
+          supabase.auth.onAuthStateChange.listen((state) {
+            if (state.event == AuthChangeEvent.signedOut) provider.stop();
+          }, onError: (Object error) => debugPrint('Session error: $error'));
+          return provider;
+        }),
         ChangeNotifierProvider(create: (_) => VersionProvider()),
       ],
       child: MyApp(),

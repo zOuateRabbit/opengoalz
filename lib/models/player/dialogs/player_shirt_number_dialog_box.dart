@@ -97,6 +97,7 @@ class _PlayerShirtNumberDialogBoxState
           messageSuccess:
               'Successfully changed the shirt number of ${widget.player.getPlayerNameString()}');
 
+      if (!mounted) return;
       Navigator.of(context).pop();
     }
   }

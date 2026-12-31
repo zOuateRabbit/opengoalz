@@ -41,6 +41,7 @@ class ClaimCreditsTile extends StatelessWidget {
           data: {},
           messageSuccess: '$freeCredits credits added to your account !',
         );
+        if (!context.mounted) return;
         if (isOK) Navigator.of(context).pop(); // Close the dialog
       },
     );

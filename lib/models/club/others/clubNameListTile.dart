@@ -5,6 +5,7 @@ import 'package:opengoalz/models/club/class/club_widgets.dart';
 import 'package:opengoalz/models/club/page/club_page.dart';
 import 'package:opengoalz/provider_user.dart';
 import 'package:opengoalz/widgets/error_with_back_button.dart';
+import 'package:opengoalz/widgets/live_builder.dart';
 import 'package:provider/provider.dart';
 
 Widget getClubNameListTile(BuildContext context, Club club) {
@@ -21,8 +22,9 @@ Widget getClubNameListTile(BuildContext context, Club club) {
 }
 
 Widget getClubNameFromId(BuildContext context, int idClub) {
-  return StreamBuilder<Club?>(
-    stream: Club.streamFromId(
+  return LiveBuilder<Club?>(
+    id: idClub,
+    open: () => Club.streamFromId(
         idClub, Provider.of<UserSessionProvider>(context, listen: false).user),
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) {

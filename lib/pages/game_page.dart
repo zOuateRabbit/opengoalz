@@ -56,7 +56,6 @@ class _HomePageState extends State<GamePage> {
 
         /// Fetch the description of the game
         .switchMap((Game game) {
-          print('GameId: ${game.id}');
           return supabase
               .from('games_description')
               .stream(primaryKey: ['id'])
@@ -70,7 +69,6 @@ class _HomePageState extends State<GamePage> {
 
         /// Fetch the left and right clubs
         .switchMap((Game game) {
-          print('GameId1: ${game.id}');
           List<int?> clubIds = [game.idClubLeft, game.idClubRight];
           clubIds.removeWhere((id) => id == null);
           if (clubIds.isEmpty) {
@@ -100,7 +98,6 @@ class _HomePageState extends State<GamePage> {
 
         /// Fetch the teamcomps of the clubs
         .switchMap((game) {
-          print('GameId3: ${game.id}');
           return supabase
               .from('games_teamcomp')
               .stream(primaryKey: ['id'])
@@ -122,7 +119,6 @@ class _HomePageState extends State<GamePage> {
 
         /// Fetch the events of the game
         .switchMap((game) {
-          print('GameId4: ${game.id}');
           return supabase
               .from('game_events')
               .stream(primaryKey: ['id'])
@@ -136,17 +132,6 @@ class _HomePageState extends State<GamePage> {
 
         /// Fetch the players of the teamcomps
         .switchMap((game) {
-          print('GameId52: ${game.id}');
-          print([
-            ...?game.leftClub.selectedTeamComp
-                ?.playersIdToListOfInt()
-                .where((id) => id != null)
-                .cast<int>(),
-            ...?game.rightClub.selectedTeamComp
-                ?.playersIdToListOfInt()
-                .where((id) => id != null)
-                .cast<int>()
-          ]);
           return supabase
               .from('players')
               .stream(primaryKey: ['id'])
@@ -163,27 +148,15 @@ class _HomePageState extends State<GamePage> {
               .map((maps) =>
                   maps.map((map) => Player.fromMap(map, currentUser)).toList())
               .map((players) {
-                game.leftClub.selectedTeamComp?.initPlayers(players
-                    .where((player) => player.idClub == game.idClubLeft)
-                    .toList());
-                game.rightClub.selectedTeamComp?.initPlayers(players
-                    .where((player) => player.idClub == game.idClubRight)
-                    .toList());
+                game.leftClub.selectedTeamComp?.initPlayers(players);
+                game.rightClub.selectedTeamComp?.initPlayers(players);
 
+                // Players can have changed club since the game
+                final playersById = {for (final p in players) p.id: p};
                 for (GameEvent event in game.events) {
-                  if (event.idPlayer != null) {
-                    event.player = players
-                        .firstWhere((player) => player.id == event.idPlayer);
-                  }
-                  if (event.idPlayer2 != null) {
-                    event.player2 = players
-                        .firstWhere((player) => player.id == event.idPlayer2);
-                  }
-                  if (event.idPlayer3 != null) {
-                    event.player3 = players
-                        .firstWhere((player) => player.id == event.idPlayer3);
-                  }
-                  print('GameId7: ${game.id}');
+                  event.player = playersById[event.idPlayer];
+                  event.player2 = playersById[event.idPlayer2];
+                  event.player3 = playersById[event.idPlayer3];
                 }
                 return game;
               });
@@ -191,7 +164,6 @@ class _HomePageState extends State<GamePage> {
 
         /// Fetch the type of events with the description
         .switchMap((Game game) {
-          print('GameId9: ${game.id}');
           return supabase
               .from('game_events_type')
               .stream(primaryKey: ['id'])
@@ -199,6 +171,7 @@ class _HomePageState extends State<GamePage> {
                   'id',
                   game.events
                       .map((GameEvent event) => event.idEventType)
+                      .toSet()
                       .toList())
               .map((maps) {
                 final eventTypeMap = {
@@ -217,7 +190,6 @@ class _HomePageState extends State<GamePage> {
 
         /// If the game is played, fetch the players stats
         .switchMap((Game game) {
-          print('GameId10: ${game.id}');
           if (game.isPlaying == false) {
             return supabase
                 .from('game_player_stats_best')
@@ -227,9 +199,6 @@ class _HomePageState extends State<GamePage> {
                     .map((map) => GamePlayerStatsBest.fromMap(map))
                     .toList())
                 .map((List<GamePlayerStatsBest> gamePlayerStatsBest) {
-                  print(
-                      "Number of players found for: gamePlayerStatsBest: ${gamePlayerStatsBest.length}");
-
                   // Create a map of player IDs to PlayerWithPosition objects for faster lookup
                   final playerMap = {
                     for (var playerWithPosition in [
@@ -246,7 +215,7 @@ class _HomePageState extends State<GamePage> {
                     final playerWithPosition =
                         playerMap[gamePlayerStat.idPlayer];
                     if (playerWithPosition != null) {
-                      playerWithPosition.player!.gamePlayerStatsBest =
+                      playerWithPosition.player?.gamePlayerStatsBest =
                           gamePlayerStat;
                     }
                   }
@@ -275,7 +244,6 @@ class _HomePageState extends State<GamePage> {
             );
           } else {
             final Game game = snapshot.data!;
-            print('test ici');
 
             return Scaffold(
               appBar: AppBar(

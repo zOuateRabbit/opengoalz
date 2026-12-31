@@ -153,9 +153,12 @@ class Profile {
 
           // If switch is confirmed, proceed with switching
           if (switchConfirmed == true) {
-            await Provider.of<UserSessionProvider>(context, listen: false)
-                .providerFetchUser(context,
-                    userId: supabase.auth.currentUser!.id);
+            if (!context.mounted) return;
+            final bool isLoaded =
+                await Provider.of<UserSessionProvider>(context, listen: false)
+                    .tryFetchUser(context,
+                        userId: supabase.auth.currentUser!.id);
+            if (!isLoaded || !context.mounted) return;
 
             /// Modify the app theme if the user is not the connected user
             Provider.of<ThemeProvider>(context, listen: false)

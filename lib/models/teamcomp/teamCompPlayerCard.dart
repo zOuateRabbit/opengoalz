@@ -56,6 +56,7 @@ class _PlayerTeamCompCardState extends State<TeamCompPlayerCard> {
             ),
           );
           if (player != null) {
+            if (!context.mounted) return;
             await operationInDB(
               context,
               'UPDATE',
@@ -220,16 +221,18 @@ class _PlayerTeamCompCardState extends State<TeamCompPlayerCard> {
                       );
                       if (minuteController.text.isNotEmpty &&
                           int.tryParse(minuteController.text) == null) {
-                        print(minuteController.text);
+                        if (!context.mounted) return;
                         context.showSnackBarError(
                           'The minute of substitution is not valid !',
                         );
                       } else if (conditionController.text.isNotEmpty &&
                           int.tryParse(conditionController.text) == null) {
+                        if (!context.mounted) return;
                         context.showSnackBarError(
                           'The condition of substitution is not valid !',
                         );
                       } else {
+                        if (!context.mounted) return;
                         await operationInDB(context, 'INSERT', 'game_orders',
                             data: {
                               'id_teamcomp': widget.teamComp.id,
@@ -249,6 +252,7 @@ class _PlayerTeamCompCardState extends State<TeamCompPlayerCard> {
                         widget.teamComp.selectedPlayerForSubstitution = null;
                       });
                     }
+                    if (!context.mounted) return;
                     Navigator.of(context).pop();
                   },
                 ),
@@ -260,6 +264,7 @@ class _PlayerTeamCompCardState extends State<TeamCompPlayerCard> {
                         matchCriteria: {'id': widget.teamComp.id},
                         messageSuccess:
                             'Successfully removed ${player.getFullName()} from the teamcomp');
+                    if (!context.mounted) return;
                     Navigator.of(context).pop();
                   },
                 ),

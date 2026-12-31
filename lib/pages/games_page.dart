@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:opengoalz/functions/loadingCircularAndText.dart';
 import 'package:opengoalz/models/club/class/club.dart';
@@ -34,7 +32,6 @@ class GamesPage extends StatefulWidget {
 }
 
 class _HomePageState extends State<GamesPage> {
-  late final StreamController<Club> _clubStreamController;
   late Stream<Club> _clubStream;
   int?
       _seasonNumberForStream; // Season number of the games of the club to display
@@ -46,14 +43,11 @@ class _HomePageState extends State<GamesPage> {
     super.initState();
 
     _seasonNumberForStream = widget.seasonNumber;
-    _clubStreamController = StreamController<Club>();
-    _clubStream = _clubStreamController.stream;
-
-    _loadClubGames();
+    _clubStream = _loadClubGames();
   }
 
-  void _loadClubGames() {
-    supabase
+  Stream<Club> _loadClubGames() {
+    return supabase
         .from('clubs')
         .stream(primaryKey: ['id'])
         .eq('id', widget.idClub)
@@ -91,16 +85,7 @@ class _HomePageState extends State<GamesPage> {
                 .map((maps) => maps
                     .map((map) => Game.fromMap(map, widget.idClub))
                     .toList())
-                .map((games) {
-                  games
-                      .where(
-                          (game) => game.seasonNumber == _seasonNumberForStream)
-                      .forEach((game) {
-                    club.games.add(game);
-                  });
-                  return club;
-                })
-                .switchMap((Club club) {
+                .switchMap((List<Game> gamesAway) {
                   return supabase
                       .from('games')
                       .stream(primaryKey: ['id'])
@@ -108,13 +93,11 @@ class _HomePageState extends State<GamesPage> {
                       .map((maps) => maps
                           .map((map) => Game.fromMap(map, widget.idClub))
                           .toList())
-                      .map((games) {
-                        games
+                      .map((gamesHome) {
+                        club.games = [...gamesAway, ...gamesHome]
                             .where((game) =>
                                 game.seasonNumber == _seasonNumberForStream)
-                            .forEach((game) {
-                          club.games.add(game);
-                        });
+                            .toList();
                         return club;
                       });
                 });
@@ -180,6 +163,7 @@ class _HomePageState extends State<GamesPage> {
               .eq('id_club', club.id)
               .map((maps) => maps.map((map) => TeamComp.fromMap(map)).toList())
               .map((List<TeamComp> teamComps) {
+                club.teamComps.clear();
                 for (TeamComp teamcomp in teamComps.where((teamcomp) =>
                     teamcomp.seasonNumber == _seasonNumberDisplayed)) {
                   // If no game exists for the week of the teamcomp
@@ -190,16 +174,7 @@ class _HomePageState extends State<GamesPage> {
                 }
                 return club;
               });
-        })
-        .listen((club) {
-          _clubStreamController.add(club);
         });
-  }
-
-  @override
-  void dispose() {
-    _clubStreamController.close();
-    super.dispose();
   }
 
   @override
@@ -234,11 +209,10 @@ class _HomePageState extends State<GamesPage> {
               } else {
                 throw Exception('Game ${game.id} has no isPlaying value');
               }
-
-              gamesIncoming.sort((a, b) => a.dateStart.compareTo(b.dateStart));
-              gamesCurrent.sort((a, b) => a.dateStart.compareTo(b.dateStart));
-              gamesPlayed.sort((a, b) => b.dateStart.compareTo(a.dateStart));
             }
+            gamesIncoming.sort((a, b) => a.dateStart.compareTo(b.dateStart));
+            gamesCurrent.sort((a, b) => a.dateStart.compareTo(b.dateStart));
+            gamesPlayed.sort((a, b) => b.dateStart.compareTo(a.dateStart));
             return Scaffold(
               appBar: AppBar(
                 title: Row(
@@ -262,7 +236,7 @@ class _HomePageState extends State<GamesPage> {
                       onPressed: () {
                         setState(() {
                           _seasonNumberForStream = _seasonNumberDisplayed - 1;
-                          _loadClubGames();
+                          _clubStream = _loadClubGames();
                         });
                       },
                     ),
@@ -273,7 +247,7 @@ class _HomePageState extends State<GamesPage> {
                     onPressed: () {
                       setState(() {
                         _seasonNumberForStream = null;
-                        _loadClubGames();
+                        _clubStream = _loadClubGames();
                       });
                     },
                   ),
@@ -284,7 +258,7 @@ class _HomePageState extends State<GamesPage> {
                     onPressed: () {
                       setState(() {
                         _seasonNumberForStream = _seasonNumberDisplayed + 1;
-                        _loadClubGames();
+                        _clubStream = _loadClubGames();
                       });
                     },
                   ),

@@ -105,8 +105,10 @@ Future<void> showMailFilterDialog(
                               Map<String, dynamic> data = {
                                 'date_delete': DateTime.now()
                                     .add(Duration(days: 7))
+                                    .toUtc()
                                     .toIso8601String()
                               };
+                              if (!context.mounted) return;
                               bool isOk = await updateMails(
                                   context, mailsGameResult,
                                   data: data);
@@ -118,6 +120,7 @@ Future<void> showMailFilterDialog(
                                   }
                                 });
                               }
+                              if (!context.mounted) return;
                               Navigator.of(context).pop();
                             },
                       icon: Icon(iconMailDelete,
@@ -196,8 +199,10 @@ Future<void> showMailFilterDialog(
                               Map<String, dynamic> data = {
                                 'date_delete': DateTime.now()
                                     .add(Duration(days: 7))
+                                    .toUtc()
                                     .toIso8601String()
                               };
+                              if (!context.mounted) return;
                               bool isOk = await updateMails(
                                   context, mailsTransferInfo,
                                   data: data);
@@ -209,6 +214,7 @@ Future<void> showMailFilterDialog(
                                   }
                                 });
                               }
+                              if (!context.mounted) return;
                               Navigator.of(context).pop();
                             },
                       icon: Icon(iconMailDelete,
@@ -287,8 +293,10 @@ Future<void> showMailFilterDialog(
                               Map<String, dynamic> data = {
                                 'date_delete': DateTime.now()
                                     .add(Duration(days: 7))
+                                    .toUtc()
                                     .toIso8601String()
                               };
+                              if (!context.mounted) return;
                               bool isOk = await updateMails(
                                   context, mailsSeasonInfo,
                                   data: data);
@@ -300,6 +308,7 @@ Future<void> showMailFilterDialog(
                                   }
                                 });
                               }
+                              if (!context.mounted) return;
                               Navigator.of(context).pop();
                             },
                       icon: Icon(iconMailDelete,
@@ -377,8 +386,10 @@ Future<void> showMailFilterDialog(
                               Map<String, dynamic> data = {
                                 'date_delete': DateTime.now()
                                     .add(Duration(days: 7))
+                                    .toUtc()
                                     .toIso8601String()
                               };
+                              if (!context.mounted) return;
                               bool isOk = await updateMails(
                                   context, mailsClubInfo,
                                   data: data);
@@ -390,6 +401,7 @@ Future<void> showMailFilterDialog(
                                   }
                                 });
                               }
+                              if (!context.mounted) return;
                               Navigator.of(context).pop();
                             },
                       icon: Icon(iconMailDelete,

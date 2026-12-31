@@ -11,6 +11,7 @@ Future<void> showHistoryChartDialog(
       await fetchDataHistory(context, idToFetch, columnName);
 
   if (dataHistory != null) {
+    if (!context.mounted) return;
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -42,14 +43,15 @@ Future<List<num>?> fetchDataHistory(
         // .order('season_number', ascending: true)
         // .order('week_number', ascending: true);
         .order('created_at', ascending: true);
-    print('response: $response');
     final List<num> values = (response as List<dynamic>)
         .map((item) => (item[dataToFetch] as num))
         .toList();
     return values;
   } on PostgrestException catch (error) {
+    if (!context.mounted) return null;
     context.showSnackBarPostgreSQLError('PostgreSQL ERROR: ${error.message}');
   } catch (error) {
+    if (!context.mounted) return null;
     context.showSnackBarError('Unknown ERROR: $error');
   }
   return null;

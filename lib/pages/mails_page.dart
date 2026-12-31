@@ -46,13 +46,13 @@ class _MailsPageState extends State<MailsPage> {
   @override
   Widget build(BuildContext context) {
     return Consumer<UserSessionProvider>(
-      builder: (context, UserSessionProvider, child) {
-        Club club = UserSessionProvider.user.selectedClub!;
+      builder: (context, session, child) {
+        Club club = session.user.selectedClub!;
 
         /// Mails sent to the club, and to the user
         final List<Mail> mails = [
           ...club.mails,
-          ...UserSessionProvider.user.mails,
+          ...session.user.mails,
         ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
         /// Get all mails that are not deleted

@@ -92,7 +92,7 @@ class _EvolutionRankingTabState extends State<EvolutionRankingTab> {
       setState(() {
         _isLoading = false;
         _errorMessage = 'Error loading ranking data: $error';
-        print(_errorMessage);
+        debugPrint(_errorMessage);
       });
     });
   }

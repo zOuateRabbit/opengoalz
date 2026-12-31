@@ -319,6 +319,7 @@ class PlayerExpensesTile extends StatelessWidget {
       messageSuccess:
           '${player.expensesMissedToPayInPriority} will be payed next week in priority if the club has enough cash',
     );
+    if (!context.mounted) return;
     Navigator.of(context).pop();
   }
 

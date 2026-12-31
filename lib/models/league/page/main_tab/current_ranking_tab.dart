@@ -174,6 +174,7 @@ class CurrentRankingTab extends StatelessWidget {
                     } else if (await context.showConfirmationDialog(
                             'Are you sure you want to select ${club.name} ?') ==
                         true) {
+                      if (!context.mounted) return;
                       Navigator.pop(context, club);
                       return;
                     }

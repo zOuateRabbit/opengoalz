@@ -4,6 +4,7 @@ import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/models/club/class/club_widgets.dart';
 import 'package:opengoalz/provider_user.dart';
 import 'package:opengoalz/widgets/error_text_widget.dart';
+import 'package:opengoalz/widgets/live_builder.dart';
 import 'package:provider/provider.dart';
 
 /// Widget that displays a clickable club name from its ID
@@ -41,17 +42,10 @@ class ClubNameClickable extends StatelessWidget {
 
   /// Builds the StreamBuilder widget for fetching club data
   Widget _buildStreamBuilderWidget(BuildContext context) {
-    return StreamBuilder<Club>(
-      stream: supabase
-          .from('clubs')
-          .stream(primaryKey: ['id'])
-          .eq('id', idClub)
-          .map((maps) => maps
-              .map((map) => Club.fromMap(
-                  map,
-                  Provider.of<UserSessionProvider>(context, listen: false)
-                      .user))
-              .first),
+    return LiveBuilder<List<Map<String, dynamic>>>(
+      id: idClub,
+      open: () =>
+          supabase.from('clubs').stream(primaryKey: ['id']).eq('id', idClub),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Expanded(
@@ -63,8 +57,13 @@ class ClubNameClickable extends StatelessWidget {
           return ErrorTextWidget(snapshot.error.toString());
         }
 
-        if (snapshot.hasData) {
-          return getClubNameClickable(context, snapshot.data!);
+        if (snapshot.data?.isNotEmpty ?? false) {
+          return getClubNameClickable(
+              context,
+              Club.fromMap(
+                  snapshot.data!.first,
+                  Provider.of<UserSessionProvider>(context, listen: false)
+                      .user));
         }
 
         // Fallback case

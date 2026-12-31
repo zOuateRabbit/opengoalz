@@ -4,6 +4,7 @@ import 'package:opengoalz/functions/loadingCircularAndText.dart';
 import 'package:opengoalz/models/multiverse/multiverse.dart';
 import 'package:opengoalz/pages/multiverse_page.dart';
 import 'package:opengoalz/widgets/error_with_back_button.dart';
+import 'package:opengoalz/widgets/live_builder.dart';
 import 'package:intl/intl.dart';
 
 Color getMultiverseSyncColor(Multiverse multiverse) {
@@ -61,8 +62,9 @@ Widget getMultiverseSpeedRow(Multiverse multiverse) {
 
 Widget getMultiverseIconFromId_Clickable(
     BuildContext context, int idMultiverse) {
-  return StreamBuilder<Multiverse?>(
-    stream: Multiverse.streamFromId(idMultiverse),
+  return LiveBuilder<Multiverse?>(
+    id: idMultiverse,
+    open: () => Multiverse.streamFromId(idMultiverse),
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) {
         return SizedBox(
@@ -141,8 +143,9 @@ Widget getMultiverseListTileFromMultiverse(
 }
 
 Widget getMultiverseListTileFromId(BuildContext context, int idMultiverse) {
-  return StreamBuilder<Multiverse?>(
-    stream: Multiverse.streamFromId(idMultiverse),
+  return LiveBuilder<Multiverse?>(
+    id: idMultiverse,
+    open: () => Multiverse.streamFromId(idMultiverse),
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) {
         return loadingCircularAndText('Loading Multiverse...');
@@ -158,13 +161,20 @@ Widget getMultiverseListTileFromId(BuildContext context, int idMultiverse) {
   );
 }
 
+/// 2 rather than 2.0
+String _formatRate(double rate) => rate == rate.roundToDouble()
+    ? rate.toStringAsFixed(0)
+    : rate.toStringAsFixed(1);
+
 String getMultiverseSpeedDescription(int speed) {
-  if (speed <= 7) {
+  if (speed == 1) return '1 game per week';
+  if (speed == 7) return '1 game per day';
+  if (speed < 7) {
     return '$speed games per week';
   } else if (speed < 7 * 24) {
-    return '${speed / 7} games per day';
+    return '${_formatRate(speed / 7)} games per day';
   } else {
-    return '${speed / (7 * 24)} games per hour';
+    return '${_formatRate(speed / (7 * 24))} games per hour';
   }
 }
 

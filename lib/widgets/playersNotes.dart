@@ -40,6 +40,7 @@ class _PostItNoteState extends State<PostItNote> {
     if (isOK) {
       _isModified.value = false; // Reset the modified state
     } else {
+      if (!mounted) return;
       context.showSnackBarError('Failed to update the player\'s notes');
     }
   }
@@ -52,6 +53,7 @@ class _PostItNoteState extends State<PostItNote> {
       return;
     }
 
+    if (!mounted) return;
     bool isOK = await operationInDB(
       context,
       'UPDATE',
@@ -61,6 +63,7 @@ class _PostItNoteState extends State<PostItNote> {
     );
 
     if (isOK) {
+      if (!mounted) return;
       _noteController.text = ''; // Clear the text in the TextField
       context.showSnackBarSuccess('Successfully removed the player\'s notes');
       _isModified.value = false; // Reset the modified state

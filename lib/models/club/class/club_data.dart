@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/extensionBuildContext.dart';
 import 'package:opengoalz/widgets/graph_widget.dart';
-import 'package:supabase/supabase.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ClubData {
   ClubData({
@@ -103,6 +103,7 @@ class ClubData {
         await fetchClubDataHistory(context, idClub, columnName);
 
     if (dataHistory != null) {
+      if (!context.mounted) return;
       showDialog(
         context: context,
         builder: (BuildContext context) {
@@ -139,8 +140,10 @@ class ClubData {
           .toList();
       return values;
     } on PostgrestException catch (error) {
+      if (!context.mounted) return null;
       context.showSnackBarPostgreSQLError('PostgreSQL ERROR: ${error.message}');
     } catch (error) {
+      if (!context.mounted) return null;
       context.showSnackBarError('Unknown ERROR: $error');
     }
     return null;

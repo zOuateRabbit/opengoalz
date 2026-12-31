@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opengoalz/widgets/live_builder.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/functions/loadingCircularAndText.dart';
 import 'package:opengoalz/models/game/class/game.dart';
@@ -9,8 +10,9 @@ import 'package:opengoalz/widgets/error_with_back_button.dart';
 import '../club/class/club_widgets.dart';
 
 Widget gameStatsWidget(Game game) {
-  return FutureBuilder(
-    future: fetchGameStats(game.id),
+  return LiveBuilder(
+    id: game.id,
+    open: () => fetchGameStats(game.id).asStream(),
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) {
         return loadingCircularAndText('Loading game stats');
@@ -20,9 +22,6 @@ Widget gameStatsWidget(Game game) {
         return ErrorWithBackButton(errorMessage: 'No game stats available');
       } else {
         final List<GameStat> gameStats = snapshot.data as List<GameStat>;
-        for (var gameStat in gameStats) {
-          print('${gameStat.period} ${gameStat.minute}');
-        }
         return Column(
           children: [
             DataTable(

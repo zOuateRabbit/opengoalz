@@ -3,7 +3,9 @@ import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/extensionBuildContext.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Function to insert a game sub into the database
+/// Changes the database: a table, or a server function with 'FUNCTION'.
+/// Shows the error or [messageSuccess], and returns whether it worked.
+/// [onResult] receives what the server function returns
 Future<bool> operationInDB(
   BuildContext context,
   String operationType,
@@ -12,7 +14,11 @@ Future<bool> operationInDB(
   Map<String, Object>? matchCriteria,
   Map<String, List<dynamic>>? inFilterMatchCriteria,
   String? messageSuccess,
+  void Function(dynamic result)? onResult,
 }) async {
+  // Taken now: the page or dialog can be closed before the answer
+  final messenger = ScaffoldMessenger.of(context);
+
   /// Check if data is present for the INSERT and UPDATE operation
   if (['INSERT', 'UPDATE', 'FUNCTION'].contains(operationType.toUpperCase())) {
     if (data == null) {
@@ -50,7 +56,8 @@ Future<bool> operationInDB(
         }
         break;
       case 'FUNCTION':
-        await supabase.rpc(tableName, params: data!);
+        final result = await supabase.rpc(tableName, params: data!);
+        onResult?.call(result);
         break;
       default:
         throw Exception(
@@ -58,17 +65,13 @@ Future<bool> operationInDB(
     }
 
     /// Show success message if provided
-    if (messageSuccess != null) {
-      context.showSnackBar(
-        messageSuccess,
-        icon: Icon(iconSuccessfulOperation, color: Colors.green),
-      );
-    }
+    if (messageSuccess != null) messenger.showSuccess(messageSuccess);
     return true;
   } on PostgrestException catch (error) {
-    context.showSnackBarPostgreSQLError('PostgreSQL ERROR: ${error.message}');
+    messenger.showError('PostgreSQL ERROR: ${error.message}',
+        icon: Icon(iconPostgreSQLError));
   } catch (error) {
-    context.showSnackBarError('Unknown ERROR: $error');
+    messenger.showError('Unknown ERROR: $error');
   }
   return false;
 }

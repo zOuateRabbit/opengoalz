@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:opengoalz/constants.dart';
+import 'package:opengoalz/widgets/live_builder.dart';
 
 Widget tickingTimeWidget(DateTime endDate) {
-  return StreamBuilder<int>(
-    stream: Stream.periodic(const Duration(seconds: 1), (i) => i),
+  return LiveBuilder<int>(
+    id: null,
+    open: () => Stream.periodic(const Duration(seconds: 1), (i) => i),
     builder: (context, snapshot) {
       final now = DateTime.now();
       Duration remainingTime = endDate.difference(now);

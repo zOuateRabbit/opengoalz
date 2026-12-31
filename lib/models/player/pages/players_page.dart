@@ -12,6 +12,7 @@ import 'package:opengoalz/models/playerSearchCriterias.dart';
 import 'package:opengoalz/models/profile.dart';
 import 'package:opengoalz/provider_user.dart';
 import 'package:opengoalz/widgets/goBack_tool_tip.dart';
+import 'package:opengoalz/widgets/live_builder.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:opengoalz/widgets/player_sort_button.dart';
 import 'package:provider/provider.dart';
@@ -45,7 +46,6 @@ class _PlayersPageState extends State<PlayersPage> {
   @override
   void initState() {
     super.initState();
-    print('PlayersPage: initState');
     _currentSearchCriterias = widget.playerSearchCriterias;
     _initializeFuture();
     _startRefreshTimer();
@@ -53,37 +53,22 @@ class _PlayersPageState extends State<PlayersPage> {
 
   void _initializeFuture() {
     if (!mounted) return;
-    print('PlayersPage: _initializeFuture called.');
     setState(() {
       _hasUpdates = false;
       _playerIdsFuture = _currentSearchCriterias.fetchPlayerIds();
-      _playerIdsFuture.then((ids) {
-        print('PlayersPage: Fetched initial player IDs: ${ids.length}');
-        if (mounted) {
-          setState(() {
-            _currentPlayerIds = ids;
-          });
-        }
-      });
+      _playerIdsFuture.then((ids) => _currentPlayerIds = ids,
+          onError: (_) {}); // Shown by the FutureBuilder
     });
   }
 
   void _startRefreshTimer() {
-    print('PlayersPage: Starting refresh timer.');
     _refreshTimer = Timer.periodic(const Duration(seconds: 30), (timer) async {
-      print('PlayersPage: Refresh timer fired.');
-
       try {
         final newPlayerIds = await _currentSearchCriterias.fetchPlayerIds();
         if (!mounted) return;
 
-        print(
-            'PlayersPage: Checked for updates. Current IDs: ${_currentPlayerIds.length}, Found IDs: ${newPlayerIds.length}');
-
         // Early return if lengths differ (most common case)
         if (_currentPlayerIds.length != newPlayerIds.length) {
-          print(
-              'PlayersPage: Player list size changed. Showing update indicator.');
           setState(() {
             _hasUpdates = true;
           });
@@ -92,14 +77,12 @@ class _PlayersPageState extends State<PlayersPage> {
 
         // Use ListEquality for more efficient comparison
         if (!const ListEquality().equals(_currentPlayerIds, newPlayerIds)) {
-          print(
-              'PlayersPage: Player list content changed. Showing update indicator.');
           setState(() {
             _hasUpdates = true;
           });
         }
       } catch (error) {
-        print('PlayersPage: Error checking for updates: $error');
+        debugPrint('PlayersPage: Error checking for updates: $error');
         // Optionally handle the error (e.g., show a message to the user)
       }
     });
@@ -115,25 +98,21 @@ class _PlayersPageState extends State<PlayersPage> {
   Widget build(BuildContext context) {
     final Profile user =
         Provider.of<UserSessionProvider>(context, listen: false).user;
-    print('PlayersPage: build');
     return FutureBuilder<List<int>>(
       future: _playerIdsFuture,
       builder: (context, futureSnapshot) {
-        print(
-            'PlayersPage: FutureBuilder state: ${futureSnapshot.connectionState}');
         if (futureSnapshot.connectionState == ConnectionState.waiting) {
           return loadingCircularAndText('Finding players...');
         }
 
         if (futureSnapshot.hasError) {
-          print('PlayersPage: FutureBuilder error: ${futureSnapshot.error}');
+          debugPrint(
+              'PlayersPage: FutureBuilder error: ${futureSnapshot.error}');
           return ErrorWithBackButton(
               errorMessage: futureSnapshot.error.toString());
         }
 
         final playerIds = futureSnapshot.data ?? [];
-        print(
-            'PlayersPage: FutureBuilder success. Player IDs count: ${playerIds.length}');
 
         if (playerIds.isEmpty) {
           return Scaffold(
@@ -179,31 +158,29 @@ class _PlayersPageState extends State<PlayersPage> {
           );
         }
 
-        return StreamBuilder<List<Player>>(
-          stream: _playerService.getPlayersStream(
+        return LiveBuilder<List<Player>>(
+          id: futureSnapshot.data,
+          open: () => _playerService.getPlayersStream(
               playerIds, _currentSearchCriterias, user),
           builder: (context, streamSnapshot) {
-            print(
-                'PlayersPage: StreamBuilder state: ${streamSnapshot.connectionState}');
             if (streamSnapshot.connectionState == ConnectionState.waiting &&
                 !streamSnapshot.hasData) {
               return loadingCircularAndText('Loading players...');
             }
 
             if (streamSnapshot.hasError) {
-              print(
-                  'PlayersPage: StreamBuilder error: ${streamSnapshot.error}');
+              return ErrorWithBackButton(
+                  errorMessage: streamSnapshot.error.toString());
             }
 
-            final players = streamSnapshot.data ?? [];
-            print(
-                'PlayersPage: StreamBuilder data. Players count: ${players.length}');
-            if (widget.playerSearchCriterias.idPlayerRemove.isNotEmpty &&
-                _hideRemovedPlayers) {
-              players.removeWhere((player) => widget
-                  .playerSearchCriterias.idPlayerRemove
-                  .contains(player.id));
-            }
+            final allPlayers = streamSnapshot.data ?? [];
+            final players = _hideRemovedPlayers
+                ? allPlayers
+                    .where((player) => !widget
+                        .playerSearchCriterias.idPlayerRemove
+                        .contains(player.id))
+                    .toList()
+                : allPlayers;
 
             return Scaffold(
               appBar: AppBar(
@@ -266,7 +243,7 @@ class _PlayersPageState extends State<PlayersPage> {
                         size: iconSizeLarge, color: Colors.green),
                   ),
                   PlayerSortButton(
-                    players: players,
+                    players: allPlayers,
                     onSort: () => setState(() {}),
                   ),
                 ],

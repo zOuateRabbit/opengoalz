@@ -221,6 +221,7 @@ class _PlayerTrainingDialogState extends State<PlayerTrainingDialog> {
                           messageSuccess:
                               'Successfully updated the training coefficients for ${widget.player.getFullName()}');
 
+                      if (!context.mounted) return;
                       Navigator.of(context).pop();
                     }
                   : null,

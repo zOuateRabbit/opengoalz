@@ -279,6 +279,7 @@ class StaffOverviewTab extends StatelessWidget {
                                           messageSuccess:
                                               'Successfully updated the training weekly expenses target to $newExpenses per week');
                                       if (isOK) {
+                                        if (!context.mounted) return;
                                         Navigator.of(context)
                                             .pop(); // Close the dialog
                                       }
@@ -388,6 +389,7 @@ class StaffOverviewTab extends StatelessWidget {
                                           messageSuccess:
                                               'Successfully updated the scouts weekly expenses target to $newExpenses per week');
                                       if (isOK) {
+                                        if (!context.mounted) return;
                                         Navigator.of(context)
                                             .pop(); // Close the dialog
                                       }

@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:opengoalz/functions/loadingCircularAndText.dart';
+import 'package:opengoalz/functions/season_calendar.dart';
 import 'package:opengoalz/models/club/class/club.dart';
 import 'package:opengoalz/models/multiverse/multiverse.dart';
 import 'package:opengoalz/models/multiverse/multiverseWidgets.dart';
@@ -55,39 +56,7 @@ class _CalendarPageState extends State<CalendarPage> {
               .map((Multiverse multiverse) {
                 club.multiverse = multiverse;
 
-                // Reset the event games
-                _eventGames = [];
-
-                // Try to calculate the hours between games depening on the speed of the multiverse
-                int hoursBetweenGames;
-                try {
-                  hoursBetweenGames = 24 * 7 ~/ multiverse.speed;
-                  print(hoursBetweenGames);
-                } catch (e) {
-                  throw Exception(
-                      'Error converting division result to int: $e');
-                }
-
-                /// Generate the events for the calendar
-                // Loop through the seasons
-                for (int i = multiverse.seasonNumber + 1; i >= 1; i--) {
-                  print('Season $i');
-                  _eventGames.add({
-                    multiverse.dateSeasonStart.add(Duration(
-                            hours: (hoursBetweenGames * 14) * (i - 1))):
-                        'Launch of the season $i'
-                  });
-                  // Loop through the games of the season
-                  for (int j = 0; j < 14; j++) {
-                    print('Season $i Game ${j + 1}');
-                    _eventGames.add({
-                      multiverse.dateSeasonStart.add(Duration(
-                              hours: hoursBetweenGames * (((i - 1) * 14) + j))):
-                          'Season $i Game ${j + 1}'
-                    });
-                  } // End loop through the games of the season
-                } // End loop through the seasons
-                print(_eventGames);
+                _eventGames = seasonCalendar(multiverse);
                 _selectedEvents = _getEventsOfSelectedDay(_selectedDay);
                 return club;
               });

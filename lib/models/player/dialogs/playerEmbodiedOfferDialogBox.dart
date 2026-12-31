@@ -532,6 +532,7 @@ class _PlayerEmbodiedOfferDialogBoxState
                               ? 'Successfully placed an offer on embodied ${player.getPlayerNameString()}'
                               : 'Successfully updated your offer on embodied ${player.getPlayerNameString()}');
 
+                      if (!context.mounted) return;
                       Navigator.of(context).pop();
                     },
                     child: Row(

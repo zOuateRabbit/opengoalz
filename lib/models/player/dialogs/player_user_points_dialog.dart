@@ -258,6 +258,7 @@ class _PlayerUserPointsDialogState extends State<PlayerUserPointsDialog> {
                           messageSuccess:
                               'Successfully used $userPointsUsed training points for ${widget.player.getFullName()}',
                         );
+                        if (!context.mounted) return;
                         if (isOk) Navigator.of(context).pop();
                       }
                     : null,

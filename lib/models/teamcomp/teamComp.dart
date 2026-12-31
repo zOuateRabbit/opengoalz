@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:opengoalz/models/player/class/player.dart';
 import 'package:opengoalz/models/player/widgets/player_name_tooltip.dart';
@@ -75,15 +76,12 @@ class TeamComp {
     return playersWithPosition.map((player) => player.id).toList();
   }
 
-  void initPlayers(List<Player?> listPlayers) {
-    for (PlayerWithPosition playerWithPosition
-        in playersWithPosition.where((player) => player.id != null).toList()) {
-      playerWithPosition.player =
-          listPlayers.firstWhere((lp) => lp!.id == playerWithPosition.id);
-      if (playerWithPosition.player == null) {
-        throw Exception(
-            'No player found with id {${playerWithPosition.id}} for the club with id {{$idClub}} for the game {{}}');
-      }
+  /// A player who is not in the list (they left the club) stays null
+  void initPlayers(List<Player> listPlayers) {
+    for (final playerWithPosition in playersWithPosition) {
+      if (playerWithPosition.id == null) continue;
+      playerWithPosition.player = listPlayers
+          .firstWhereOrNull((player) => player.id == playerWithPosition.id);
     }
   }
 
@@ -124,6 +122,7 @@ class TeamComp {
         if (updateShirtNumber) {
           data['shirt_number'] = playerWithPosition.shirtNumberDefault;
         }
+        if (!context.mounted) return;
         bool isOK = await operationInDB(
           context,
           'UPDATE',
@@ -132,6 +131,7 @@ class TeamComp {
           matchCriteria: {'id': playerWithPosition.id!},
         );
         if (!isOK) {
+          if (!context.mounted) return;
           context.showSnackBar(
             'Couldn\'t update the notes for ${playerWithPosition.name}',
             icon: Icon(iconSuccessfulOperation, color: Colors.green),
@@ -139,6 +139,7 @@ class TeamComp {
         }
       }
     }
+    if (!context.mounted) return;
     context.showSnackBar(
       'Successfully updated $details for all players based on their position',
       icon: Icon(iconSuccessfulOperation, color: Colors.green),

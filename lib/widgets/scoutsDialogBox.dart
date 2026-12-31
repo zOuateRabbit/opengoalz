@@ -35,7 +35,6 @@ class _ScoutsDialogState extends State<ScoutsDialog> {
         .fold(0, (sum, item) => sum + (item['value'] as int));
     _playerWeigths.forEach((key, value) {
       value['weight'] = totalValue == 0 ? 0.0 : (value['value'] / totalValue);
-      print('key: $key, value: ${value['value']}, weight: ${value['weight']}');
     });
   }
 
@@ -167,6 +166,7 @@ class _ScoutsDialogState extends State<ScoutsDialog> {
                             if (await context.showConfirmationDialog(
                                     'Are you sure you want to call the scouts for a young player ?') !=
                                 true) {
+                              if (!context.mounted) return;
                               context
                                   .showSnackBarError('Player creation aborted');
                               setState(() {
@@ -176,6 +176,7 @@ class _ScoutsDialogState extends State<ScoutsDialog> {
                             }
                             int? idNewPlayer;
                             try {
+                              if (!context.mounted) return;
                               bool isOK = await operationInDB(
                                 context,
                                 'FUNCTION',
@@ -196,12 +197,16 @@ class _ScoutsDialogState extends State<ScoutsDialog> {
                                   'inp_age': 15,
                                   'inp_notes': 'Young Scouted'
                                 },
+                                onResult: (result) =>
+                                    idNewPlayer = result as int?,
                               );
 
                               if (isOK) {
+                                if (!context.mounted) return;
                                 context.showSnackBarSuccess(
                                     'You now have a new player in the squad !');
                                 Navigator.of(context).pop();
+                                if (idNewPlayer == null) return;
                                 Navigator.push(
                                     context,
                                     MaterialPageRoute(
@@ -213,10 +218,12 @@ class _ScoutsDialogState extends State<ScoutsDialog> {
                                     ));
                               }
                             } catch (error) {
+                              if (!context.mounted) return;
                               context
                                   .showSnackBarError('Unknown ERROR: $error');
                             }
 
+                            if (!mounted) return;
                             setState(() {
                               _isLoading = false;
                             });

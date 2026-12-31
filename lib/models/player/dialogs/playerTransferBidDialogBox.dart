@@ -275,16 +275,6 @@ class _PlayerTransferBidDialogBoxState
                     if (_bidAmount != null)
                       TextButton(
                         onPressed: () async {
-                          print({
-                            'inp_id_player': player.id,
-                            'inp_id_club_bidder':
-                                Provider.of<UserSessionProvider>(context,
-                                        listen: false)
-                                    .user
-                                    .selectedClub!
-                                    .id,
-                            'inp_amount': int.parse(_bidController.text)
-                          });
                           await operationInDB(
                               context, 'FUNCTION', 'transfers_handle_new_bid',
                               data: {
@@ -300,6 +290,7 @@ class _PlayerTransferBidDialogBoxState
                               messageSuccess:
                                   'Successfully placed a bid of ${_bidController.text} on ${player.getPlayerNameString()}');
 
+                          if (!context.mounted) return;
                           Navigator.of(context).pop();
                         },
                         child: Row(

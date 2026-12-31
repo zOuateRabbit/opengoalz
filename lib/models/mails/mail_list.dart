@@ -94,7 +94,8 @@ class MailList extends StatelessWidget {
         successMessage = 'All ${mails.length} mails will be deleted in 7 days';
         icon = Icon(iconMailDelete, color: Colors.red);
         data = {
-          'date_delete': DateTime.now().add(Duration(days: 7)).toIso8601String()
+          'date_delete':
+              DateTime.now().add(Duration(days: 7)).toUtc().toIso8601String()
         };
         break;
       case 'restore':
@@ -116,9 +117,11 @@ class MailList extends StatelessWidget {
             await context.showConfirmationDialog(confirmationMessage);
 
         if (shouldUpdate == true) {
+          if (!context.mounted) return;
           bool isOk = await updateMails(context, mails, data: data!);
 
           if (isOk) {
+            if (!context.mounted) return;
             context.showSnackBar(successMessage,
                 icon: Icon(iconSuccessfulOperation, color: Colors.green));
           }

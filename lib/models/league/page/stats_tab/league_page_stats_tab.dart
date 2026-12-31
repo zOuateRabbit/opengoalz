@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/functions/loadingCircularAndText.dart';
-import 'package:opengoalz/models/club/class/club.dart';
 import 'package:opengoalz/models/club/others/getClubNameWidget.dart';
 import 'package:opengoalz/models/events/event.dart';
 import 'package:opengoalz/models/game/class/game.dart';
@@ -10,9 +9,9 @@ import 'package:opengoalz/models/player/class/player.dart';
 import 'package:opengoalz/models/profile.dart';
 import 'package:opengoalz/provider_user.dart';
 import 'package:opengoalz/widgets/error_with_back_button.dart';
+import 'package:opengoalz/widgets/live_builder.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
 import 'package:provider/provider.dart';
-import 'package:rxdart/rxdart.dart';
 
 class LeaguePageStatsTab extends StatelessWidget {
   final League league;
@@ -48,48 +47,18 @@ class LeaguePageStatsTab extends StatelessWidget {
       ..sort((a, b) => b.value.compareTo(a.value));
     sortedPlayerAssists = sortedPlayerAssists.toList();
 
-    Stream<List<Player>> playersStream = supabase
-        .from('players')
-        .stream(primaryKey: ['id'])
-        .inFilter(
-            'id',
-            [
-              sortedPlayerGoals.map((e) => e.key).toList(),
-              sortedPlayerAssists.map((e) => e.key).toList()
-            ].expand((x) => x).toSet().toList())
-        .map((maps) => maps
-            .map((map) => Player.fromMap(map,
-                Provider.of<UserSessionProvider>(context, listen: false).user))
-            .toList())
-        .switchMap((List<Player> players) {
-          return supabase
-              .from('clubs')
-              .stream(primaryKey: ['id'])
-              .inFilter(
-                  'id',
-                  players
-                      .where((player) => player.idClub != null)
-                      .map((player) => player.idClub)
-                      .toSet()
-                      .toList()
-                      .cast<Object>())
-              .map((maps) => maps
-                  .map((map) => Club.fromMap(
-                      map,
-                      Provider.of<UserSessionProvider>(context, listen: false)
-                          .user))
-                  .toList())
-              .map((List<Club> clubs) {
-                return players.map((player) {
-                  // player.club =
-                  //     clubs.firstWhere((club) => club.id == player.idClub);
-                  return player;
-                }).toList();
-              });
-        });
+    final playersIds = {...playerGoals.keys, ...playerAssists.keys}.toList()
+      ..sort();
+    final user = Provider.of<UserSessionProvider>(context, listen: false).user;
 
-    return StreamBuilder<List<Player>>(
-        stream: playersStream,
+    return LiveBuilder<List<Player>>(
+        id: playersIds.join(','),
+        open: () => supabase
+            .from('players')
+            .stream(primaryKey: ['id'])
+            .inFilter('id', playersIds)
+            .map((maps) =>
+                maps.map((map) => Player.fromMap(map, user)).toList()),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return loadingCircularAndText('Loading top scorers and assists');
@@ -140,6 +109,7 @@ class LeaguePageStatsTab extends StatelessWidget {
       itemCount: sortedPlayers.length,
       itemBuilder: (context, index) {
         MapEntry<int, int> entry = sortedPlayers[index];
+        final player = players[entry.key];
         int rank = index + 1;
         int j = index - 1;
         while (j >= 0 && entry.value == sortedPlayers[j].value) {
@@ -166,16 +136,18 @@ class LeaguePageStatsTab extends StatelessWidget {
           ),
 
           /// Display player name
-          title: players[entry.key]!.getPlayerNameClickable(context),
+          title: player?.getPlayerNameClickable(context) ??
+              const Text('Unknown player'),
 
           /// Display club name and username
           subtitle: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              ClubNameClickable(idClub: players[entry.key]!.idClub!),
-              if (players[entry.key]!.userName != null)
-                getUserNameClickable(context,
-                    userName: players[entry.key]!.userName!),
+              player?.idClub == null
+                  ? const Text('No club')
+                  : ClubNameClickable(idClub: player!.idClub!),
+              if (player?.userName != null)
+                getUserNameClickable(context, userName: player!.userName!),
             ],
           ),
 

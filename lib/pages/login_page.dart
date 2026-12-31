@@ -74,16 +74,20 @@ class _LoginPageState extends State<LoginPage> {
       await prefs.setString('emailOrUsername', email);
 
       // Fetch user data and initialize UserSessionProvider
+      if (!mounted) return;
       final userSessionProvider =
           Provider.of<UserSessionProvider>(context, listen: false);
       await userSessionProvider.providerFetchUser(context,
           userId: supabase.auth.currentUser!.id);
 
+      if (!mounted) return;
       Navigator.of(context)
           .pushAndRemoveUntil(UserPage.route(), (route) => false);
     } on AuthException catch (error) {
+      if (!mounted) return;
       context.showSnackBarError(error.message);
     } catch (error) {
+      if (!mounted) return;
       if (error is SocketException) {
         context.showSnackBarError(
             'Network error: Unable to connect to server. Check your internet connection.');

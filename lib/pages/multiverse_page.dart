@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'package:opengoalz/functions/season_calendar.dart';
 import 'package:opengoalz/functions/loadingCircularAndText.dart';
 import 'package:opengoalz/models/multiverse/multiverse.dart';
 import 'package:opengoalz/models/multiverse/multiverseWidgets.dart';
@@ -7,8 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
-import 'package:rxdart/rxdart.dart'; // Add this import
-import 'dart:async';
+import 'package:opengoalz/widgets/live_builder.dart';
 import 'package:opengoalz/widgets/error_with_back_button.dart';
 
 class MultiversePage extends StatefulWidget {
@@ -39,15 +39,12 @@ class _MultiversePageState extends State<MultiversePage>
   List<Map<DateTime, String>> _eventGames = [];
   List<Map<DateTime, String>> _selectedEvents = [];
   Multiverse? _selectedMultiverse;
-  late BehaviorSubject<int> _timerSubject;
   late Stream<List<Multiverse>> _multiverseStream;
   bool _isFirstLoad = true;
 
   @override
   void initState() {
     _tabController = TabController(length: 2, vsync: this);
-    _timerSubject = BehaviorSubject<int>();
-    _startTimer();
     _multiverseStream = supabase
         .from('multiverses')
         .stream(primaryKey: ['id'])
@@ -73,44 +70,14 @@ class _MultiversePageState extends State<MultiversePage>
     super.initState();
   }
 
-  void _startTimer() {
-    Stream.periodic(Duration(seconds: 1), (i) => i).listen((i) {
-      if (!_timerSubject.isClosed) {
-        _timerSubject.add(i);
-      }
-    });
-  }
-
   @override
   void dispose() {
     _tabController.dispose();
-    _timerSubject.close();
     super.dispose();
   }
 
   void _calculateEventGames(Multiverse multiverse) {
-    _eventGames = [];
-    int hoursBetweenGames;
-    try {
-      hoursBetweenGames = 24 * 7 ~/ multiverse.speed;
-    } catch (e) {
-      throw Exception('Error converting division result to int: $e');
-    }
-
-    for (int i = multiverse.seasonNumber + 1; i >= 1; i--) {
-      _eventGames.add({
-        multiverse.dateSeasonStart
-                .add(Duration(hours: (hoursBetweenGames * 14) * (i - 1))):
-            'Launch of the season $i'
-      });
-      for (int j = 0; j < 14; j++) {
-        _eventGames.add({
-          multiverse.dateSeasonStart.add(
-                  Duration(hours: hoursBetweenGames * (((i - 1) * 14) + j))):
-              'Season $i Game ${j + 1}'
-        });
-      }
-    }
+    _eventGames = seasonCalendar(multiverse);
   }
 
   List<Map<DateTime, String>> _getEventsOfSelectedDay(DateTime selectedDay) {
@@ -328,8 +295,9 @@ class _MultiversePageState extends State<MultiversePage>
         multiverseSeasonTile(multiverse),
         multiverseDateRangeTile(multiverse),
         multiverseCashTile(multiverse),
-        StreamBuilder<int>(
-          stream: _timerSubject.stream,
+        LiveBuilder<int>(
+          id: null,
+          open: () => Stream.periodic(const Duration(seconds: 1), (i) => i),
           builder: (context, snapshot) {
             Duration timeSinceLastRun =
                 DateTime.now().difference(multiverse.lastRun);

@@ -188,6 +188,7 @@ class PlayerActionsIconButton extends StatelessWidget {
                               return; // User canceled the action
                             }
 
+                            if (!context.mounted) return;
                             Navigator.pop(context); // Close dialog
                             /// Proceed to unembody the player
                             await operationInDB(context, 'FUNCTION',
@@ -256,6 +257,7 @@ class PlayerActionsIconButton extends StatelessWidget {
                             }
 
                             /// Proceed to unembody the player
+                            if (!context.mounted) return;
                             bool isOK = await operationInDB(context, 'FUNCTION',
                                 'players_handle_embodied_player',
                                 data: {
@@ -269,6 +271,7 @@ class PlayerActionsIconButton extends StatelessWidget {
                                 },
                                 messageSuccess:
                                     '${player.getFullName()} is now retired !');
+                            if (!context.mounted) return;
                             if (isOK) Navigator.pop(context);
                           },
                           subtitle: Text('Retire ${player.getFullName()}',
@@ -330,6 +333,7 @@ class PlayerActionsIconButton extends StatelessWidget {
                               return; // User canceled the action
                             }
 
+                            if (!context.mounted) return;
                             Navigator.pop(context); // Close dialog
                             /// Proceed to embody the player
                             await operationInDB(context, 'FUNCTION',

@@ -55,12 +55,14 @@ class StaffDetailTab extends StatelessWidget {
                     return;
                   }
 
+                  if (!context.mounted) return;
                   if (await context.showConfirmationDialog(
                           'Are you sure you want to recruit ${player.getFullName()} as your new $title ?\nThis will cost 1 000 !') ==
                       false) {
                     return;
                   }
 
+                  if (!context.mounted) return;
                   await operationInDB(context, 'UPDATE', 'clubs',
                       data: {'id_${title.toLowerCase()}': player.id},
                       matchCriteria: {'id': club.id},
@@ -129,6 +131,7 @@ class StaffDetailTab extends StatelessWidget {
                 onPressed: () async {
                   if (await context.showConfirmationDialog(
                       'Are you sure you want to fire ${player.getFullName()} as $title ?\nThis will cost 1 000 !')) {
+                    if (!context.mounted) return;
                     await operationInDB(context, 'UPDATE', 'clubs',
                         data: {'id_${title.toLowerCase()}': null},
                         matchCriteria: {'id': club.id},

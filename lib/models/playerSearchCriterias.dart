@@ -88,11 +88,13 @@ class PlayerSearchCriterias {
       final multiverse =
           await Multiverse.streamFromId(selectedClub.idMultiverse).first;
       if (multiverse == null) {
+        if (!context.mounted) return;
         context.showSnackBarError('Failed to fetch default multiverse');
         return;
       }
       this.multiverse = multiverse;
     } catch (e) {
+      if (!context.mounted) return;
       context.showSnackBarError('Failed to fetch default multiverse');
     }
   }
@@ -265,10 +267,10 @@ class PlayerSearchCriterias {
     }
 
     if (minDateBirth != null) {
-      query = query.lte('date_birth', minDateBirth!.toIso8601String());
+      query = query.lte('date_birth', minDateBirth!.toUtc().toIso8601String());
     }
     if (maxDateBirth != null) {
-      query = query.gte('date_birth', maxDateBirth!.toIso8601String());
+      query = query.gte('date_birth', maxDateBirth!.toUtc().toIso8601String());
     }
 
     if (firstName != null && firstName!.isNotEmpty) {

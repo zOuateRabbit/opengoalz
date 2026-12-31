@@ -34,8 +34,6 @@ class VersionProvider extends ChangeNotifier {
       _minSupportedVersion = RegExp(r'min_supported_version:\s*([^\s\n]+)')
           .firstMatch(content)
           ?.group(1);
-      print(
-          'Pubspec.yaml from Github: Latest Version= [$_latestVersion] Min Supported Version= [$_minSupportedVersion]');
       _updateUrl =
           RegExp(r'update_url:\s*([^\s\n]+)').firstMatch(content)?.group(1);
     }
@@ -61,7 +59,7 @@ class VersionProvider extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       // On error, allow app to continue
-      print('[VersionProvider] Error checking version: $e');
+      debugPrint('[VersionProvider] Error checking version: $e');
       _checked = true;
       notifyListeners();
     }

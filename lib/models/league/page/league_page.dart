@@ -50,38 +50,45 @@ class LeaguePage extends StatefulWidget {
 }
 
 class _RankingPageState extends State<LeaguePage> {
-  late Stream<League> _leagueStream;
+  late Future<Stream<League>> _leagueFuture;
   late int _selectedSeason;
-  List<int> _gamesId = [];
 
   @override
   void initState() {
     super.initState();
-    _fetchSeasonNumberAndGamesIds();
+    _leagueFuture = _fetchLeague(widget.seasonNumber);
   }
 
-  Future<void> _fetchSeasonNumberAndGamesIds() async {
-    if (widget.seasonNumber == null) {
-      _selectedSeason = await supabase
+  void _openSeason(int seasonNumber) {
+    setState(() {
+      _selectedSeason = seasonNumber;
+      _leagueFuture = _fetchLeague(seasonNumber);
+    });
+  }
+
+  /// [seasonNumber] null: the current season
+  Future<Stream<League>> _fetchLeague(int? seasonNumber) async {
+    if (seasonNumber == null) {
+      final league = await supabase
           .from('leagues')
           .select('season_number')
           .eq('id', widget.idLeague)
-          .then((value) => value.first['season_number'] as int);
-    } else {
-      _selectedSeason = widget.seasonNumber!;
+          .single();
+      seasonNumber = league['season_number'] as int;
     }
+    _selectedSeason = seasonNumber;
 
-    _gamesId = await supabase
+    final games = await supabase
         .from('games')
         .select('id')
         .eq('id_league', widget.idLeague)
-        .eq('season_number', _selectedSeason)
-        .then((value) => value.map((e) => e['id'] as int).toList());
-    _fetchLeagueData();
+        .eq('season_number', seasonNumber);
+    return _getLeagueStream(
+        seasonNumber, games.map((game) => game['id'] as int).toList());
   }
 
-  Future<void> _fetchLeagueData() async {
-    _leagueStream = supabase
+  Stream<League> _getLeagueStream(int seasonNumber, List<int> gamesIds) {
+    return supabase
             .from('leagues')
             .stream(primaryKey: ['id'])
             .eq('id', widget.idLeague)
@@ -92,14 +99,14 @@ class _RankingPageState extends State<LeaguePage> {
               return maps
                   .map((map) => League.fromMap(map,
                       idSelectedClub: widget.idSelectedClub,
-                      selectedSeasonNumber: _selectedSeason))
+                      selectedSeasonNumber: seasonNumber))
                   .first;
             })
             .switchMap((League league) {
               return supabase
                   .from('games')
                   .stream(primaryKey: ['id'])
-                  .inFilter('id', _gamesId)
+                  .inFilter('id', gamesIds)
                   .order('date_start', ascending: true)
                   .map((maps) => maps
                       .map((map) => Game.fromMap(map, widget.idSelectedClub))
@@ -268,11 +275,7 @@ class _RankingPageState extends State<LeaguePage> {
                       onPressed: isSeasonInputValid
                           ? () {
                               // parsedSeason is already calculated and validated
-                              setState(() {
-                                // This is the main page's setState
-                                _selectedSeason = parsedSeason;
-                                _fetchLeagueData();
-                              });
+                              _openSeason(parsedSeason);
                               Navigator.of(context).pop(); // Close the dialog
                             }
                           : null, // Button is disabled if input is not valid
@@ -296,8 +299,8 @@ class _RankingPageState extends State<LeaguePage> {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<void>(
-      future: _fetchSeasonNumberAndGamesIds(),
+    return FutureBuilder<Stream<League>>(
+      future: _leagueFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return loadingCircularAndText('Loading League...');
@@ -307,7 +310,7 @@ class _RankingPageState extends State<LeaguePage> {
           );
         } else {
           return StreamBuilder<League>(
-            stream: _leagueStream,
+            stream: snapshot.data,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return loadingCircularAndText('Loading League...');
@@ -343,9 +346,7 @@ class _RankingPageState extends State<LeaguePage> {
                           color: Colors.green,
                         ),
                         onPressed: () {
-                          setState(() {
-                            _fetchLeagueData();
-                          });
+                          _openSeason(_selectedSeason);
                         },
                       ),
 
@@ -358,11 +359,9 @@ class _RankingPageState extends State<LeaguePage> {
                           color: Colors.green,
                         ),
                         onPressed: () {
-                          setState(() {
-                            _selectedSeason =
-                                (_selectedSeason - 1).clamp(1, _selectedSeason);
-                            _fetchLeagueData();
-                          });
+                          if (_selectedSeason > 1) {
+                            _openSeason(_selectedSeason - 1);
+                          }
                         },
                       ),
                       TextButton(
@@ -388,10 +387,7 @@ class _RankingPageState extends State<LeaguePage> {
                           color: Colors.green,
                         ),
                         onPressed: () {
-                          setState(() {
-                            _selectedSeason = _selectedSeason + 1;
-                            _fetchLeagueData();
-                          });
+                          _openSeason(_selectedSeason + 1);
                         },
                       ),
 

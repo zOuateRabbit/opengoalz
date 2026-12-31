@@ -32,17 +32,18 @@ Future<void> handleFatalError(BuildContext context, String message) async {
     );
 
     // Display a snackbar with the error message
-    context.showSnackBarError(message);
+    if (context.mounted) context.showSnackBarError(message);
 
     // Sign out the user
     await supabase.auth.signOut();
 
     // Redirect to the login page
+    if (!context.mounted) return;
     Navigator.of(context)
         .pushAndRemoveUntil(LoginPage.route(), (route) => false);
   } catch (error) {
     // Handle any errors that occur during the error handling process
-    print('An error occurred while handling a fatal error: $error');
+    debugPrint('An error occurred while handling a fatal error: $error');
 
     // Close the app
     if (Platform.isAndroid || Platform.isIOS) {

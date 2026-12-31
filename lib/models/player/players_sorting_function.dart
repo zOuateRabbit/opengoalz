@@ -26,7 +26,7 @@ int comparePlayers(Player a, Player b, String variableName) {
       return aValue.compareTo(bValue);
     }
   } catch (error) {
-    print('Error accessing property: $error');
+    debugPrint('Error accessing property: $error');
   }
   return 0;
 }

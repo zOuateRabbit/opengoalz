@@ -43,7 +43,7 @@ class Club {
   final int idCountry;
   final List<int> lisLastResults;
   final List<int> idGames;
-  // final int seasonNumber;
+  final int? seasonNumber; // Current season of the club
   final int numberPlayers;
   final int? idLeagueNextSeason;
   final int? posLeagueNextSeason;
@@ -77,7 +77,7 @@ class Club {
         idCountry = map['id_country'],
         lisLastResults = List<int>.from(map['lis_last_results']),
         idGames = List<int>.from(map['id_games']),
-        // seasonNumber = map['season_number'],
+        seasonNumber = map['season_number'],
         numberPlayers = map['number_players'],
         idLeagueNextSeason = map['id_league_next_season'],
         posLeagueNextSeason = map['pos_league_next_season'],
@@ -150,14 +150,11 @@ class Club {
 
   /// Extract latitude from PostGIS point (returns null if no location)
   double? get latitude {
-    print('Extracting latitude from location: $postgisLocation');
     if (postgisLocation == null) return null;
     final coords = _parsePostgisGeographyPoint(postgisLocation!);
     if (coords != null) {
-      print('Parsed coordinates: lat=${coords.$1}, lng=${coords.$2}');
       return coords.$1;
     }
-    print('Failed to parse coordinates.');
     return null;
   }
 
@@ -175,7 +172,6 @@ class Club {
   String? get formattedCoordinates {
     final lat = latitude;
     final lng = longitude;
-    print('Formatting coordinates: lat=$lat, lng=$lng');
     if (lat != null && lng != null) {
       return '${lat.toStringAsFixed(6)}, ${lng.toStringAsFixed(6)}';
     }

@@ -39,7 +39,6 @@ TextSpan stringParser(BuildContext context, String description,
       ),
       recognizer: TapGestureRecognizer()
         ..onTap = () {
-          print('Tapped on $type with id $id and text "$text"');
           switch (type) {
             case 'idplayer':
               Navigator.push(

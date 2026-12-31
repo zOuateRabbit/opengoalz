@@ -201,7 +201,7 @@ class _CountriesSelectionPageState extends State<CountriesSelectionPage> {
                         final Country country =
                             countriesByContinent[_selectedContinent]![index];
                         return ListTile(
-                          leading: getCountryFlag(country.iso2),
+                          leading: CountryFlagWidget(countryCode: country.iso2),
                           title: Text(country.name,
                               style: TextStyle(
                                   fontSize: fontSizeMedium,

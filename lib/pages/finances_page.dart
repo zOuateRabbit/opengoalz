@@ -505,8 +505,8 @@ class _FinancesPageState extends State<FinancesPage> {
         color: Colors.blue,
         aboveBarData: BarAreaData(
           show: true,
-          color:
-              Colors.red.withOpacity(0.3), // Background color for positive cash
+          color: Colors.red
+              .withValues(alpha: 0.3), // Background color for positive cash
           cutOffY: 0,
           applyCutOffY: true,
         ),

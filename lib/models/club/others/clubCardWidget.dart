@@ -27,8 +27,7 @@ Widget getClubCard(BuildContext context, Profile user, Club club, int index) {
           minLeadingWidth: 0,
           onTap: () {
             Provider.of<UserSessionProvider>(context, listen: false)
-                // .providerSetSelectedClub(club.id);
-                .providerFetchUser(context,
+                .tryFetchUser(context,
                     userId: supabase.auth.currentUser!.id,
                     selectedIdClub: club.id);
           },
@@ -101,6 +100,7 @@ Widget getClubCard(BuildContext context, Profile user, Club club, int index) {
                                             messageSuccess:
                                                 'Successfully changed your default club to ${club.name}');
 
+                                        if (!context.mounted) return;
                                         Navigator.of(context).pop();
                                       },
                                     ),

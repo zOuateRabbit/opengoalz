@@ -38,7 +38,6 @@ class TransferPage extends StatefulWidget {
 class _TransferPageState extends State<TransferPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  late Stream<List<TransferBid>> _IdPlayersTransferStream;
   late Stream<List<Player>> _playersStream;
   late final Profile currentUser;
 
@@ -48,96 +47,105 @@ class _TransferPageState extends State<TransferPage>
     _tabController = TabController(length: 2, vsync: this);
     currentUser = Provider.of<UserSessionProvider>(context, listen: false).user;
 
-    // Stream to fetch the list of player IDs that the club has shown interest in
-    _IdPlayersTransferStream = supabase
+    // Bids of the club, then their players
+    _playersStream = supabase
         .from('transfers_bids')
         .stream(primaryKey: ['id'])
         .eq('id_club', widget.idClub)
-        .map((maps) => maps.map((map) => TransferBid.fromMap(map)).toList());
+        .map((maps) => maps.map((map) => TransferBid.fromMap(map)).toList())
+        .switchMap((List<TransferBid> transferBids) {
+          List<int> playerIdsList =
+              transferBids.map((bid) => bid.idPlayer).toSet().toList();
 
-    // Stream to fetch players based on the player IDs from the transfer bids
-    _playersStream = _IdPlayersTransferStream.asyncExpand<List<Player>>(
-        (List<TransferBid> transferBids) {
-      List<int> playerIdsList =
-          transferBids.map((bid) => bid.idPlayer).toList();
+          return supabase
+              .from('players')
+              .stream(primaryKey: ['id'])
+              .inFilter('id', playerIdsList)
+              .order('date_birth', ascending: true)
+              .map((maps) =>
+                  maps.map((map) => Player.fromMap(map, currentUser)).toList())
+              .switchMap((List<Player> players) {
+                // Fetch the club's players
+                return supabase
+                    .from('players')
+                    .stream(primaryKey: ['id'])
+                    .eq(
+                        'id_club',
+                        widget
+                            .idClub) // Fetch the club's players to get their clubs
+                    .map((maps) => maps
+                        .map((map) => Player.fromMap(map, currentUser))
+                        .toList())
+                    .map((List<Player> playersSell) {
+                      final idsBids =
+                          players.map((player) => player.id).toSet();
+                      return [
+                        ...players,
+                        ...playersSell.where((player) =>
+                            player.dateBidEnd != null &&
+                            !idsBids.contains(player.id))
+                      ];
+                    });
+              })
+              .switchMap((List<Player> players) {
+                // Fetch their clubs if there are any club IDs
+                final clubIds = players
+                    .map((player) => player.idClub)
+                    .where((idClub) => idClub != null)
+                    .toSet()
+                    .cast<Object>()
+                    .toList();
 
-      return supabase
-          .from('players')
-          .stream(primaryKey: ['id'])
-          .inFilter('id', playerIdsList)
-          .order('date_birth', ascending: true)
-          .map((maps) =>
-              maps.map((map) => Player.fromMap(map, currentUser)).toList())
-          .switchMap((List<Player> players) {
-            // Fetch the club's players
-            return supabase
-                .from('players')
-                .stream(primaryKey: ['id'])
-                .eq(
-                    'id_club',
-                    widget
-                        .idClub) // Fetch the club's players to get their clubs
-                .map((maps) => maps
-                    .map((map) => Player.fromMap(map, currentUser))
-                    .toList())
-                .map((List<Player> playersSell) {
-                  players.addAll(
-                      playersSell.where((player) => player.dateBidEnd != null));
-                  return players;
-                });
-          })
-          .switchMap((List<Player> players) {
-            // Fetch their clubs if there are any club IDs
-            final clubIds = players
-                .map((player) => player.idClub)
-                .where((idClub) => idClub != null)
-                .toSet()
-                .cast<Object>()
-                .toList();
+                if (clubIds.isEmpty) {
+                  return Stream.value(players);
+                }
 
-            if (clubIds.isEmpty) {
-              return Stream.value(players);
-            }
+                return supabase
+                    .from('clubs')
+                    .stream(primaryKey: ['id'])
+                    .inFilter('id', clubIds)
+                    .map((maps) => maps
+                        .map((map) => Club.fromMap(
+                            map,
+                            Provider.of<UserSessionProvider>(context,
+                                    listen: false)
+                                .user))
+                        .toList())
+                    .map((List<Club> clubs) {
+                      for (Player player
+                          in players.where((player) => player.idClub != null)) {
+                        player.club = clubs
+                            .firstWhere((club) => club.id == player.idClub);
+                      }
+                      return players;
+                    });
+              })
+              .switchMap((List<Player> players) {
+                // Fetch their transfer bids
+                return supabase
+                    .from('transfers_bids')
+                    .stream(primaryKey: ['id'])
+                    .inFilter('id_player',
+                        players.map((player) => player.id).toSet().toList())
+                    .order('created_at', ascending: true)
+                    .map((maps) =>
+                        maps.map((map) => TransferBid.fromMap(map)).toList())
+                    .map((List<TransferBid> transfersBids) {
+                      for (Player player in players) {
+                        player.transferBids.clear();
+                        player.transferBids.addAll(transfersBids
+                            .where((bid) => bid.idPlayer == player.id));
+                      }
+                      return players;
+                    });
+              });
+        });
+  }
 
-            return supabase
-                .from('clubs')
-                .stream(primaryKey: ['id'])
-                .inFilter('id', clubIds)
-                .map((maps) => maps
-                    .map((map) => Club.fromMap(
-                        map,
-                        Provider.of<UserSessionProvider>(context, listen: false)
-                            .user))
-                    .toList())
-                .map((List<Club> clubs) {
-                  for (Player player
-                      in players.where((player) => player.idClub != null)) {
-                    player.club =
-                        clubs.firstWhere((club) => club.id == player.idClub);
-                  }
-                  return players;
-                });
-          })
-          .switchMap((List<Player> players) {
-            // Fetch their transfer bids
-            return supabase
-                .from('transfers_bids')
-                .stream(primaryKey: ['id'])
-                .inFilter('id_player',
-                    players.map((player) => player.id).toSet().toList())
-                .order('created_at', ascending: true)
-                .map((maps) =>
-                    maps.map((map) => TransferBid.fromMap(map)).toList())
-                .map((List<TransferBid> transfersBids) {
-                  for (Player player in players) {
-                    player.transferBids.clear();
-                    player.transferBids.addAll(transfersBids
-                        .where((bid) => bid.idPlayer == player.id));
-                  }
-                  return players;
-                });
-          });
-    }).asBroadcastStream();
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
   }
 
   @override
@@ -183,6 +191,7 @@ class _TransferPageState extends State<TransferPage>
                           },
                         ).then((playerSearchCriterias) {
                           if (playerSearchCriterias != null) {
+                            if (!context.mounted) return;
                             Navigator.push(
                               context,
                               MaterialPageRoute(

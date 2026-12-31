@@ -186,7 +186,7 @@ class _ContinentPageState extends State<ContinentPage>
         //     context, country, _selectedMultiverse?.id,
         //     isClickable: false);
         return ListTile(
-          leading: getCountryFlag(country.iso2),
+          leading: CountryFlagWidget(countryCode: country.iso2),
           // title: country.getCountryNameClickable(context),
           title: InkWell(
               onTap: () {

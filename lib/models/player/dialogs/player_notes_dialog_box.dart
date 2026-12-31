@@ -110,6 +110,7 @@ class _PlayerNotesDialogBoxState extends State<PlayerNotesDialogBox> {
           messageSuccess:
               'Successfully changed the notes ${widget.player.getPlayerNameString()}');
 
+      if (!mounted) return;
       if (isOK) Navigator.of(context).pop();
     }
   }

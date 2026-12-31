@@ -173,6 +173,7 @@ class PlayerCardContractDurationTile extends StatelessWidget {
                                       'The paperwork is in progress, you\'ll soon be a free agent to pursue your career elsewhere !',
                                 );
 
+                                if (!context.mounted) return;
                                 Navigator.of(context).pop();
                               },
                               child: Row(

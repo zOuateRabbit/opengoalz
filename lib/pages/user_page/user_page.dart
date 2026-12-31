@@ -115,8 +115,8 @@ class _UserPageState extends State<UserPage> {
       );
     } else {
       return Consumer<UserSessionProvider>(
-        builder: (context, UserSessionProvider, child) {
-          Profile? user = UserSessionProvider.user;
+        builder: (context, session, child) {
+          Profile? user = session.user;
           return _buildUserWidget(user);
         },
       );
@@ -135,6 +135,7 @@ class _UserPageState extends State<UserPage> {
             ElevatedButton(
               onPressed: () async {
                 await supabase.auth.signOut();
+                if (!mounted) return;
                 Navigator.of(context).pushAndRemoveUntil(
                   LoginPage.route(),
                   (route) => false,
@@ -228,9 +229,11 @@ class _UserPageState extends State<UserPage> {
             tooltip: 'Reload User Page',
             onPressed: () async {
               // Refetch the user
-              await Provider.of<UserSessionProvider>(context, listen: false)
-                  .providerFetchUser(context,
-                      userId: supabase.auth.currentUser!.id);
+              final bool isLoaded =
+                  await Provider.of<UserSessionProvider>(context, listen: false)
+                      .tryFetchUser(context,
+                          userId: supabase.auth.currentUser!.id);
+              if (!isLoaded || !mounted) return;
 
               /// Reload the UserPage
               Navigator.of(context)
@@ -254,6 +257,7 @@ class _UserPageState extends State<UserPage> {
                               'Are you sure you want to log out?');
                       if (logoutConfirmed == true) {
                         await supabase.auth.signOut();
+                        if (!mounted) return;
                         Navigator.of(context).pushAndRemoveUntil(
                             LoginPage.route(), (route) => false);
                       }
@@ -346,7 +350,9 @@ class _UserPageState extends State<UserPage> {
                           'Are you sure you want to cancel the account deletion?');
                       if (cancelConfirmed == true) {
                         /// Cancel deletion by setting date_delete to null
-                        await operationInDB(context, 'UPDATE', 'profiles',
+                        if (!context.mounted) return;
+                        final bool isOK = await operationInDB(
+                            context, 'UPDATE', 'profiles',
                             data: {
                               'date_delete': null, // Cancel the deletion
                             },
@@ -356,7 +362,9 @@ class _UserPageState extends State<UserPage> {
                             messageSuccess:
                                 'Account deletion cancelled successfully. Glad to have you back!');
 
+                        if (!isOK) return;
                         await supabase.auth.signOut(); // Sign out the user
+                        if (!context.mounted) return;
                         Navigator.of(context).pushAndRemoveUntil(
                           LoginPage.route(),
                           (route) => false,

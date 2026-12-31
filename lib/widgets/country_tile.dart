@@ -4,6 +4,7 @@ import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/models/country.dart';
 import 'package:opengoalz/pages/country/country_page.dart';
 import 'package:opengoalz/widgets/continent_display_widget.dart';
+import 'package:opengoalz/widgets/live_builder.dart';
 
 /// Widget that displays a country ListTile by loading country data from ID
 class CountryTileFromId extends StatelessWidget {
@@ -25,8 +26,9 @@ class CountryTileFromId extends StatelessWidget {
       return const Text('ERROR: No country !');
     }
 
-    return StreamBuilder<Country>(
-      stream: supabase
+    return LiveBuilder<Country>(
+      id: idCountry,
+      open: () => supabase
           .from('countries')
           .stream(primaryKey: ['id'])
           .eq('id', idCountry!)
@@ -55,10 +57,14 @@ class CountryTile extends StatelessWidget {
   /// The multiverse ID for context
   final int? idMultiverse;
 
+  /// Whether a tap opens the page of the country
+  final bool isClickable;
+
   const CountryTile({
     super.key,
     required this.country,
     this.idMultiverse,
+    this.isClickable = true,
   });
 
   @override
@@ -73,7 +79,7 @@ class CountryTile extends StatelessWidget {
         continentName: country.continents.first,
         idMultiverse: idMultiverse,
       ),
-      onTap: () => _navigateToCountryPage(context),
+      onTap: isClickable ? () => _navigateToCountryPage(context) : null,
       shape: shapePersoRoundedBorder(),
       leading: CountryFlagWidget(countryCode: country.iso2),
     );
@@ -186,29 +192,4 @@ class _CountryLoadingWidget extends StatelessWidget {
       ],
     );
   }
-}
-
-// Legacy function wrappers for backward compatibility
-@Deprecated('Use CountryTileFromId widget instead')
-Widget getCountryTileFromIdCountry(
-    BuildContext context, int? idCountry, int? idMultiverse) {
-  return CountryTileFromId(
-    idCountry: idCountry,
-    idMultiverse: idMultiverse,
-  );
-}
-
-@Deprecated('Use CountryTile widget instead')
-Widget getCountryTileFromCountry(
-    BuildContext context, Country country, int? idMultiverse,
-    {bool isClickable = true}) {
-  return CountryTile(
-    country: country,
-    idMultiverse: idMultiverse,
-  );
-}
-
-@Deprecated('Use CountryFlagWidget widget instead')
-Widget getCountryFlag(String countryCode) {
-  return CountryFlagWidget(countryCode: countryCode);
 }

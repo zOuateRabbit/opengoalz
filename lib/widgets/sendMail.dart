@@ -49,6 +49,7 @@ void sendMailDialog(BuildContext context, {int? idClub, String? username}) {
                 }
               }
 
+              if (!context.mounted) return;
               final bool isOK = await operationInDB(
                 context,
                 'INSERT',
@@ -66,6 +67,7 @@ void sendMailDialog(BuildContext context, {int? idClub, String? username}) {
                 messageSuccess: 'Mail sent',
               );
 
+              if (!context.mounted) return;
               if (isOK) Navigator.of(context).pop();
             },
             child: persoRowWithIcon(

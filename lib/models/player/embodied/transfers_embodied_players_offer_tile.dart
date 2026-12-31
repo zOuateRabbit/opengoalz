@@ -131,11 +131,13 @@ Widget transfersEmbodiedPlayersOfferTile(BuildContext context, Player player,
                             });
 
                         if (isOK) {
+                          if (!context.mounted) return;
                           Navigator.of(context).pop();
                           context.showSnackBarSuccess(
                             'Offer successfully refused',
                           );
                         } else {
+                          if (!context.mounted) return;
                           context.showSnackBarError(
                             'Error refusing the offer, please contact the support',
                           );
@@ -169,11 +171,13 @@ Widget transfersEmbodiedPlayersOfferTile(BuildContext context, Player player,
                                     });
 
                                 if (isOK) {
+                                  if (!context.mounted) return;
                                   Navigator.of(context).pop();
                                   context.showSnackBarSuccess(
                                     'Offer successfully accepted, the paperwork is in progress !',
                                   );
                                 } else {
+                                  if (!context.mounted) return;
                                   context.showSnackBarError(
                                     'Error accepting the offer, please contact the support',
                                   );

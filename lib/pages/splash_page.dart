@@ -37,9 +37,8 @@ class SplashPageState extends State<SplashPage> {
     // Wait for version check to finish first
     final updateRequired = await versionCheckFuture;
 
+    if (!mounted) return;
     if (updateRequired) {
-      print(
-          '[SplashPage] Version check finished. Update required: $updateRequired');
       setState(() {
         _isUpdateRequired = true;
         _showOfflineButton = false;
@@ -53,7 +52,7 @@ class SplashPageState extends State<SplashPage> {
     }
     // Wait for user session and route
     final userFetched = await userSessionFuture;
-    _routeBasedOnUserSession(userFetched);
+    if (mounted) _routeBasedOnUserSession(userFetched);
   }
 
   Future<bool> _checkVersion() async {
@@ -62,15 +61,15 @@ class SplashPageState extends State<SplashPage> {
       final PackageInfo packageInfo = await PackageInfo.fromPlatform();
       localVersion = packageInfo.version;
     } catch (e) {
-      print('[SplashPage: Version Check] Error reading local version: $e');
+      debugPrint('[SplashPage: Version Check] Error reading local version: $e');
     }
+    if (!mounted) return false;
     await Provider.of<VersionProvider>(context, listen: false)
         .checkVersion(localVersion);
+    if (!mounted) return false;
     final versionProvider =
         Provider.of<VersionProvider>(context, listen: false);
     bool needsUpdate = versionProvider.needsUpdate;
-    print(
-        '[SplashPage: Version Check] Remote version: ${versionProvider.latestVersion}, Local version: $localVersion, Needs update: $needsUpdate');
 
     return needsUpdate;
   }
@@ -115,7 +114,7 @@ class SplashPageState extends State<SplashPage> {
                         await launchUrl(uri,
                             mode: LaunchMode.externalApplication);
                       } else {
-                        if (mounted) {
+                        if (context.mounted) {
                           context
                               .showSnackBarError('Could not launch update URL');
                         }
@@ -132,32 +131,26 @@ class SplashPageState extends State<SplashPage> {
       );
 
       if (isMandatory) {
-        print(
-            '[SplashPage: Version Check] Mandatory update required. Blocking navigation.');
         // Stay here if mandatory
         return;
       }
-      print(
-          '[SplashPage: Version Check] Optional update dialog dismissed. Proceeding...');
     }
   }
 
   Future<bool?> _fetchUserSession() async {
     await Future.delayed(Duration.zero); // Await for the widget to mount
     if (supabase.auth.currentSession == null) {
-      print('[SplashPage: Fetch User] No active session found.');
       return null;
     } else {
       try {
+        if (!mounted) return false;
         await Provider.of<UserSessionProvider>(context, listen: false)
             .providerFetchUser(context, userId: supabase.auth.currentUser!.id);
-        setState(() {
-          _isConnected = true;
-        });
+        if (mounted) setState(() => _isConnected = true);
         return true;
       } catch (error) {
-        print('[SplashPage: Fetch User] Error fetching user data: ');
-        print('# ${error.toString()}');
+        debugPrint('[SplashPage: Fetch User] Error fetching user data: ');
+        debugPrint('# ${error.toString()}');
 
         return false;
       }
@@ -166,13 +159,9 @@ class SplashPageState extends State<SplashPage> {
 
   void _routeBasedOnUserSession(bool? userFetched) {
     if (userFetched == null) {
-      print(
-          '[SplashPage: Fetch User] No active session found. Redirecting to LoginPage.');
       Navigator.of(context)
           .pushAndRemoveUntil(LoginPage.route(), (route) => false);
     } else if (userFetched) {
-      print(
-          '[SplashPage] User session fetched successfully. Redirecting to UserPage.');
       Navigator.of(context)
           .pushAndRemoveUntil(UserPage.route(), (route) => false);
     } else {

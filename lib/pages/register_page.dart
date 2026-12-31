@@ -159,26 +159,31 @@ class _RegisterPageState extends State<RegisterPage> {
 
       // No identity: the server does not create a second account for an email
       if (response.user?.identities?.isEmpty ?? false) {
+        if (!mounted) return;
         context.showSnackBarError('This email already has an account');
         setState(() {
           _isLoading = false;
         });
         return;
       }
-      context.showConfirmationDialog(
+      if (!mounted) return;
+      await context.showInfoDialog(
           'Please check your email to verify your account and start playing !');
+      if (!mounted) return;
       // Navigate back to the login page
       Navigator.of(context)
           .pushAndRemoveUntil(LoginPage.route(email: email), (route) => false);
     } on AuthException catch (error) {
-      print('AuthException: ${error.message}');
+      if (!mounted) return;
+      debugPrint('AuthException: ${error.message}');
       if (error.message.contains('Error sending confirmation email')) {
         context.showSnackBarError(
-            'There was an issue sending the confirmation email. Please check email adress or try again later.');
+            'There was an issue sending the confirmation email. Please check email address or try again later.');
       } else {
         context.showSnackBarError(error.message);
       }
     } catch (error) {
+      if (!mounted) return;
       context.showSnackBarError(error.toString());
     }
     setState(() {

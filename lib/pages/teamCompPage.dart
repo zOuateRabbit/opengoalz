@@ -156,8 +156,7 @@ class _TeamCompPageState extends State<TeamCompPage> {
         ])
         .map((maps) => maps.map((map) => Player.fromMap(map, _user)).toList())
         .map((players) {
-          club.selectedTeamComp?.initPlayers(
-              players.where((player) => player.idClub == club.id).toList());
+          club.selectedTeamComp?.initPlayers(players);
           return club;
         });
   }

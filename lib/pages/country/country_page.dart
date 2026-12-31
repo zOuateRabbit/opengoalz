@@ -232,8 +232,8 @@ class _CountryPageState extends State<CountryPage>
       BuildContext context, Country country, int? idMultiverse) {
     return ListView(
       children: [
-        getCountryTileFromCountry(context, country, idMultiverse,
-            isClickable: false),
+        CountryTile(
+            country: country, idMultiverse: idMultiverse, isClickable: false),
         ListTile(
           title: Text(
             'Clubs: ${country.clubsSelected.length} ${_selectedMultiverse == null ? '' : '(${country.clubsAll.length})'}',

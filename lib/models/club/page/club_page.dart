@@ -186,6 +186,8 @@ class _ClubPageState extends State<ClubPage> {
                                                             },
                                                             messageSuccess:
                                                                 'Successfully changed the club name to $inputText');
+                                                        if (!context.mounted)
+                                                          return;
                                                         Navigator.of(context)
                                                             .pop();
                                                       },
@@ -251,41 +253,42 @@ class _ClubPageState extends State<ClubPage> {
                         title: getUserName(context, userName: club.userName),
                         subtitle: Text(
                             club.userSince == null
-                                ? 'This club doesn'
-                                    't have a human manager, invite a friend !'
+                                ? 'This club doesn\'t have a human manager, invite a friend !'
                                 : 'Since: ${DateFormat.yMMMMd('en_US').format(club.userSince!)}',
                             style: styleItalicBlueGrey.copyWith(
                                 fontSize: fontSizeSmall)),
                         onTap: club.userSince == null
                             ? null
-                            : () async => {
-                                  /// Reset the user to the user that is being visited
-                                  await Provider.of<UserSessionProvider>(
-                                          context,
-                                          listen: false)
-                                      .providerFetchUser(context,
-                                          userName: club.userName),
+                            : () async {
+                                /// Reset the user to the user that is being visited
+                                final bool isLoaded =
+                                    await Provider.of<UserSessionProvider>(
+                                            context,
+                                            listen: false)
+                                        .tryFetchUser(context,
+                                            userName: club.userName);
+                                if (!isLoaded || !context.mounted) return;
 
-                                  /// Modify the app theme if the user is not the connected user
-                                  Provider.of<ThemeProvider>(context,
-                                          listen: false)
-                                      .setOtherThemeWhenSelectedUserIsNotConnectedUser(
-                                          Provider.of<UserSessionProvider>(
-                                                  context,
-                                                  listen: false)
-                                              .user
-                                              .isConnectedUser),
+                                /// Modify the app theme if the user is not the connected user
+                                Provider.of<ThemeProvider>(context,
+                                        listen: false)
+                                    .setOtherThemeWhenSelectedUserIsNotConnectedUser(
+                                        Provider.of<UserSessionProvider>(
+                                                context,
+                                                listen: false)
+                                            .user
+                                            .isConnectedUser);
 
-                                  /// Go to the User's Page
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => UserPage(
-                                          // userName: club.userName,
-                                          ),
-                                    ),
+                                /// Go to the User's Page
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => UserPage(
+                                        // userName: club.userName,
+                                        ),
                                   ),
-                                }),
+                                );
+                              }),
 
                     /// Multiverse
                     getMultiverseListTileFromId(context, club.idMultiverse),

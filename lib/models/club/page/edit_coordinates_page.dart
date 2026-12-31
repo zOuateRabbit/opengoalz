@@ -88,6 +88,7 @@ class _EditCoordinatesPageState extends State<EditCoordinatesPage> {
             'Unknown';
         final state = address['state'] ?? 'Unknown';
 
+        if (!mounted) return;
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
@@ -105,6 +106,7 @@ class _EditCoordinatesPageState extends State<EditCoordinatesPage> {
           ),
         );
       } else {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
               content: Text(
@@ -112,7 +114,7 @@ class _EditCoordinatesPageState extends State<EditCoordinatesPage> {
         );
       }
     } catch (e) {
-      print('Error fetching location info: $e');
+      debugPrint('Error fetching location info: $e');
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Error fetching location info')),
       );
@@ -164,6 +166,7 @@ class _EditCoordinatesPageState extends State<EditCoordinatesPage> {
       messageSuccess: 'GPS coordinates updated successfully',
     );
 
+    if (!mounted) return;
     Navigator.of(context).pop();
   }
 

@@ -228,11 +228,12 @@ class _PlayerFavoriteIconButtonState extends State<PlayerFavoriteIconButton> {
               'id_player': widget.player.id,
               if (_notes != null) 'notes': _notes,
               if (_dateDelete != null)
-                'date_delete': _dateDelete!.toIso8601String(),
+                'date_delete': _dateDelete!.toUtc().toIso8601String(),
             },
             messageSuccess:
                 'Successfully set ${widget.player.getFullName()} in the list of favorite players');
 
+        if (!mounted) return;
         Navigator.of(context).pop();
       },
     );
@@ -253,6 +254,7 @@ class _PlayerFavoriteIconButtonState extends State<PlayerFavoriteIconButton> {
             messageSuccess:
                 'Successfully removed ${widget.player.getFullName()} from the list of favorite players');
 
+        if (!mounted) return;
         Navigator.of(context).pop();
       },
     );
@@ -273,12 +275,13 @@ class _PlayerFavoriteIconButtonState extends State<PlayerFavoriteIconButton> {
               'id': widget.player.favorite!.id,
               if (_notes != widget.player.favorite?.notes) 'notes': _notes,
               if (_dateDelete != widget.player.favorite?.dateDelete)
-                'date_delete': _dateDelete?.toIso8601String(),
+                'date_delete': _dateDelete?.toUtc().toIso8601String(),
             },
             matchCriteria: {'id': widget.player.favorite!.id},
             messageSuccess:
                 'Successfully updated ${widget.player.getFullName()} in the list of favorite players');
 
+        if (!mounted) return;
         Navigator.of(context).pop();
       },
     );

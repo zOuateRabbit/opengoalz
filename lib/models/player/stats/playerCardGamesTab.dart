@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'dart:async';
+import 'dart:math';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/functions/loadingCircularAndText.dart';
 import 'package:opengoalz/models/club/class/club.dart';
@@ -25,9 +25,7 @@ class PlayerGamesTab extends StatefulWidget {
 
 class _PlayerGamesTabState extends State<PlayerGamesTab> {
   late Stream<List<Game>> _gamesStream;
-  late StreamSubscription _gamesSubscription;
   int? _selectedSeasonNumber;
-  int? _maxSeasonNumber;
 
   @override
   void initState() {
@@ -120,23 +118,6 @@ class _PlayerGamesTabState extends State<PlayerGamesTab> {
                     });
               });
         });
-
-    _gamesSubscription = _gamesStream.listen((games) {
-      if (mounted) {
-        setState(() {
-          _maxSeasonNumber = games
-              .map((game) => game.seasonNumber)
-              .reduce((a, b) => a > b ? a : b);
-          _selectedSeasonNumber ??= _maxSeasonNumber;
-        });
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _gamesSubscription.cancel();
-    super.dispose();
   }
 
   @override
@@ -148,10 +129,15 @@ class _PlayerGamesTabState extends State<PlayerGamesTab> {
           return loadingCircularAndText('Loading Games Played...');
         } else if (snapshot.hasError) {
           return ErrorWithBackButton(errorMessage: snapshot.error.toString());
-        } else if (!snapshot.hasData) {
-          return ErrorWithBackButton(errorMessage: 'No games found');
+        } else if (snapshot.data?.isEmpty ?? true) {
+          return Center(
+              child: Text('No games played yet',
+                  style: TextStyle(fontSize: fontSizeMedium)));
         } else {
           List<Game> games = snapshot.data!;
+          final int maxSeasonNumber =
+              games.map((game) => game.seasonNumber).reduce(max);
+          _selectedSeasonNumber ??= maxSeasonNumber;
           List<Game> filteredGames = games
               .where((game) => game.seasonNumber == _selectedSeasonNumber)
               .toList();
@@ -201,10 +187,10 @@ class _PlayerGamesTabState extends State<PlayerGamesTab> {
                         ),
                         IconButton(
                           icon: Icon(Icons.add,
-                              color: _selectedSeasonNumber == _maxSeasonNumber
+                              color: _selectedSeasonNumber == maxSeasonNumber
                                   ? Colors.red
                                   : Colors.green),
-                          onPressed: _selectedSeasonNumber == _maxSeasonNumber
+                          onPressed: _selectedSeasonNumber == maxSeasonNumber
                               ? null
                               : () {
                                   _selectedSeasonNumber =
