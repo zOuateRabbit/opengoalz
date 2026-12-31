@@ -42,7 +42,6 @@ dependencies:
   flutter_radar_chart: ^0.2.1
   intl: ^0.20.2
   provider: ^6.1.2
-  rxdart: ^0.28.0
   collection: ^1.19.0
   convert: ^3.1.1
   shared_preferences: ^2.3.0

@@ -2,17 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:opengoalz/functions/loadingCircularAndText.dart';
 import 'package:opengoalz/models/club/class/club.dart';
 import 'package:opengoalz/models/profile.dart';
-import 'package:opengoalz/models/subs.dart';
-import 'package:opengoalz/models/teamcomp/teamComp.dart';
 import 'package:opengoalz/constants.dart';
-import 'package:opengoalz/models/player/class/player.dart';
 import 'package:opengoalz/models/teamcomp/teamCompMainTab.dart';
 import 'package:opengoalz/provider_user.dart';
 import 'package:opengoalz/widgets/goBack_tool_tip.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
 import 'package:provider/provider.dart';
-import 'package:rxdart/rxdart.dart';
+import 'package:opengoalz/models/teamcomp/teamcomp_service.dart';
 
 class TeamCompsPage extends StatefulWidget {
   final int idClub;
@@ -48,99 +45,10 @@ class _TeamCompsPageState extends State<TeamCompsPage> {
   }
 
   void _loadClubStream() {
-    _clubStream = supabase
-        .from('clubs')
-        .stream(primaryKey: ['id'])
-        .eq('id', widget.idClub)
-        .map((maps) => maps
-            .map((map) => Club.fromMap(map,
-                Provider.of<UserSessionProvider>(context, listen: false).user))
-            .first)
-        .switchMap((Club club) {
-          return supabase
-              .from('games_teamcomp')
-              .stream(primaryKey: ['id'])
-              .eq('id_club', club.id)
-              .map((maps) => maps.map((map) => TeamComp.fromMap(map)).toList())
-              .map((List<TeamComp> teamComps) {
-                /// Clear the lists otherwise when stream emits new data, the new teamcomps are appended
-                club.defaultTeamComps.clear();
-                club.teamComps.clear();
-
-                /// Set all the teamComps
-                for (TeamComp teamComp in teamComps
-                    .where((TeamComp teamcomp) => teamcomp.seasonNumber == 0)) {
-                  club.defaultTeamComps.add(teamComp);
-                }
-
-                /// Set the games teamcomps
-                for (TeamComp teamComp in teamComps.where((TeamComp teamcomp) =>
-                    teamcomp.seasonNumber == _seasonNumber)) {
-                  club.teamComps.add(teamComp);
-                }
-
-                /// Sort
-                club.defaultTeamComps
-                    .sort((a, b) => a.weekNumber.compareTo(b.weekNumber));
-                club.teamComps
-                    .sort((a, b) => a.weekNumber.compareTo(b.weekNumber));
-                return club;
-              });
-        })
-        .switchMap((Club club) {
-          return supabase
-              .from('players')
-              .stream(primaryKey: ['id'])
-              .inFilter(
-                  'id',
-                  <Object>{
-                    ...club.teamComps
-                        .expand((TeamComp teamComp) =>
-                            teamComp.playersIdToListOfInt())
-                        .where((id) => id != null)
-                        .cast<Object>(),
-                    ...club.defaultTeamComps
-                        .expand((TeamComp teamComp) =>
-                            teamComp.playersIdToListOfInt())
-                        .where((id) => id != null)
-                        .cast<Object>()
-                  }.toList())
-              .map((maps) => maps
-                  .map((map) => Player.fromMap(
-                      map,
-                      Provider.of<UserSessionProvider>(context, listen: false)
-                          .user))
-                  .toList())
-              .map((players) {
-                for (TeamComp teamComp
-                    in club.teamComps + club.defaultTeamComps) {
-                  teamComp.initPlayers(players);
-                }
-                return club;
-              });
-        })
-        .switchMap((Club club) {
-          return supabase
-              .from('game_orders')
-              .stream(primaryKey: ['id'])
-              .inFilter(
-                  'id_teamcomp',
-                  <Object>{
-                    ...club.defaultTeamComps.map((teamComp) => teamComp.id),
-                    ...club.teamComps.map((teamComp) => teamComp.id),
-                  }.toList())
-              .order('minute', ascending: true)
-              .map((maps) => maps.map((map) => GameSub.fromMap(map)).toList())
-              .map((subs) {
-                for (TeamComp teamComp
-                    in club.teamComps + club.defaultTeamComps) {
-                  teamComp.subs = subs
-                      .where((sub) => sub.idTeamComp == teamComp.id)
-                      .toList();
-                }
-                return club;
-              });
-        });
+    _clubStream = TeamCompService().streamTeamComps(
+        widget.idClub,
+        _seasonNumber,
+        Provider.of<UserSessionProvider>(context, listen: false).user);
   }
 
   @override
@@ -149,7 +57,8 @@ class _TeamCompsPageState extends State<TeamCompsPage> {
     return StreamBuilder<Club>(
         stream: _clubStream,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              !snapshot.hasData) {
             return loadingCircularAndText('Loading teamcomps...');
           } else if (snapshot.hasError) {
             return Center(
@@ -173,8 +82,8 @@ class _TeamCompsPageState extends State<TeamCompsPage> {
                       tooltip: 'Previous season',
                       onPressed: () {
                         setState(() {
-                          _seasonNumber -=
-                              1; // Modify the state variable instead of the widget property
+                          _seasonNumber -= 1;
+                          _loadClubStream();
                         });
                       },
                       icon: Icon(Icons.arrow_circle_left,
@@ -184,8 +93,8 @@ class _TeamCompsPageState extends State<TeamCompsPage> {
                     tooltip: 'Next season',
                     onPressed: () {
                       setState(() {
-                        _seasonNumber +=
-                            1; // Modify the state variable instead of the widget property
+                        _seasonNumber += 1;
+                        _loadClubStream();
                       });
                     },
                     icon: Icon(Icons.arrow_circle_right,

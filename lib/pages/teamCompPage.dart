@@ -2,15 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:opengoalz/functions/loadingCircularAndText.dart';
 import 'package:opengoalz/models/club/class/club.dart';
 import 'package:opengoalz/models/profile.dart';
-import 'package:opengoalz/models/teamcomp/teamComp.dart';
 import 'package:opengoalz/constants.dart';
-import 'package:opengoalz/models/player/class/player.dart';
 import 'package:opengoalz/models/teamcomp/teamCompMainTab.dart';
 import 'package:opengoalz/provider_user.dart';
 import 'package:opengoalz/widgets/goBack_tool_tip.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:provider/provider.dart';
-import 'package:rxdart/rxdart.dart';
+import 'package:opengoalz/models/teamcomp/teamcomp_service.dart';
 
 import '../models/club/class/club_widgets.dart';
 
@@ -82,83 +80,15 @@ class _TeamCompPageState extends State<TeamCompPage> {
     _user = Provider.of<UserSessionProvider>(context, listen: false).user;
 
     if (widget.idTeamcomp != null) {
-      _clubStream = _getClubStreamByTeamComp(widget.idTeamcomp!);
+      _clubStream = TeamCompService().streamTeamComp(widget.idTeamcomp!, _user);
     } else if (widget.idClub != null &&
         widget.seasonNumber != null &&
         widget.weekNumber != null) {
-      _clubStream = _getClubStreamByDetails(
-          widget.idClub!, widget.seasonNumber!, widget.weekNumber!);
+      _clubStream = TeamCompService().streamTeamCompOfWeek(
+          widget.idClub!, widget.seasonNumber!, widget.weekNumber!, _user);
     } else {
       throw Exception('Invalid input parameters');
     }
-  }
-
-  Stream<Club> _getClubStreamByTeamComp(int idTeamcomp) {
-    return supabase
-        .from('games_teamcomp')
-        .stream(primaryKey: ['id'])
-        .eq('id', idTeamcomp)
-        .map((maps) {
-          // The server hides the line-up of the others until the game starts
-          if (maps.isEmpty) {
-            throw 'Only the team manager can see the teamcomp before the game is played';
-          }
-          return TeamComp.fromMap(maps.first);
-        })
-        .switchMap((TeamComp teamcomp) {
-          return _getClubStream(teamcomp.idClub).map((club) {
-            club.selectedTeamComp = teamcomp;
-            return club;
-          });
-        })
-        .switchMap(_getPlayersStream);
-  }
-
-  Stream<Club> _getClubStreamByDetails(
-      int idClub, int seasonNumber, int weekNumber) {
-    return _getClubStream(idClub).switchMap((club) {
-      return supabase
-          .from('games_teamcomp')
-          .stream(primaryKey: ['id'])
-          .eq('id_club', club.id)
-          .map((maps) => maps.map((map) => TeamComp.fromMap(map)).toList())
-          .map((teamComps) {
-            for (TeamComp teamComp in teamComps.where((teamcomp) =>
-                teamcomp.seasonNumber == seasonNumber &&
-                teamcomp.weekNumber == weekNumber)) {
-              club.selectedTeamComp = teamComp;
-            }
-            return club;
-          });
-    }).switchMap(_getPlayersStream);
-  }
-
-  Stream<Club> _getClubStream(int idClub) {
-    return supabase
-        .from('clubs')
-        .stream(primaryKey: ['id'])
-        .eq('id', idClub)
-        .map((maps) => maps
-            .map((map) => Club.fromMap(map,
-                Provider.of<UserSessionProvider>(context, listen: false).user))
-            .first);
-  }
-
-  Stream<Club> _getPlayersStream(Club club) {
-    return supabase
-        .from('players')
-        .stream(primaryKey: ['id'])
-        .inFilter('id', [
-          ...?club.selectedTeamComp
-              ?.playersIdToListOfInt()
-              .where((id) => id != null)
-              .cast<int>()
-        ])
-        .map((maps) => maps.map((map) => Player.fromMap(map, _user)).toList())
-        .map((players) {
-          club.selectedTeamComp?.initPlayers(players);
-          return club;
-        });
   }
 
   @override
