@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:opengoalz/functions/loadingCircularAndText.dart';
 import 'package:opengoalz/models/profile.dart';
-import 'package:opengoalz/models/club/class/club.dart';
-import 'package:opengoalz/models/player/class/player.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/extensionBuildContext.dart';
 import 'package:opengoalz/pages/settings_page.dart';
@@ -20,7 +18,7 @@ import 'package:opengoalz/widgets/sendMail.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
 import 'package:opengoalz/widgets/tickingTime.dart';
 import 'package:provider/provider.dart';
-import 'package:rxdart/rxdart.dart';
+import 'package:opengoalz/models/profile_service.dart';
 import 'package:opengoalz/widgets/error_with_back_button.dart';
 
 class UserPage extends StatefulWidget {
@@ -40,7 +38,7 @@ class UserPage extends StatefulWidget {
 }
 
 class _UserPageState extends State<UserPage> {
-  late Stream<Profile> _userStream;
+  late Stream<Profile?> _userStream;
   bool _hasShownDeletionDialog =
       false; // Flag to ensure the dialog is shown only once
 
@@ -56,42 +54,10 @@ class _UserPageState extends State<UserPage> {
         _userStream = Stream.value(connectedUser);
       } else {
         // Fetch the data from the database if the username or UUID does not match the connected user
-        _userStream = supabase
-            .from('profiles')
-            .stream(primaryKey: ['id'])
-            .eq(widget.uuidUser != null ? 'uuid_user' : 'username',
-                widget.uuidUser ?? widget.userName as Object)
-            .map((maps) => maps.map((map) => Profile.fromMap(map)).first)
-            .switchMap((Profile user) {
-              return supabase
-                  .from('clubs')
-                  .stream(primaryKey: ['id'])
-                  .eq('username', user.username)
-                  .order('user_since')
-                  .map((maps) => maps
-                      .map((map) => Club.fromMap(
-                          map,
-                          Provider.of<UserSessionProvider>(context,
-                                  listen: false)
-                              .user))
-                      .toList())
-                  .map((List<Club> clubs) {
-                    user.clubs = clubs;
-                    return user;
-                  });
-            })
-            .switchMap((Profile user) {
-              return supabase
-                  .from('players')
-                  .stream(primaryKey: ['id'])
-                  .eq('username', user.username)
-                  .map((maps) =>
-                      maps.map((map) => Player.fromMap(map, user)).toList())
-                  .map((List<Player> players) {
-                    user.playersIncarnated = players;
-                    return user;
-                  });
-            });
+        _userStream = ProfileService().streamProfile(
+            widget.uuidUser != null ? 'uuid_user' : 'username',
+            (widget.uuidUser ?? widget.userName)!,
+            connectedUser);
       }
     }
   }
@@ -99,7 +65,7 @@ class _UserPageState extends State<UserPage> {
   @override
   Widget build(BuildContext context) {
     if (widget.userName != null || widget.uuidUser != null) {
-      return StreamBuilder<Profile>(
+      return StreamBuilder<Profile?>(
         stream: _userStream,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {

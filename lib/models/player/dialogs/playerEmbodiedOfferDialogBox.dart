@@ -10,7 +10,7 @@ import 'package:opengoalz/provider_user.dart';
 import 'package:opengoalz/widgets/error_with_back_button.dart';
 import 'package:opengoalz/widgets/perso_alert_dialog_box.dart';
 import 'package:provider/provider.dart';
-import 'package:rxdart/rxdart.dart';
+import 'package:opengoalz/models/player/services/player_service.dart';
 import 'package:opengoalz/models/player/widgets/player_name_tooltip.dart';
 
 class PlayerEmbodiedOfferDialogBox extends StatefulWidget {
@@ -39,32 +39,8 @@ class _PlayerEmbodiedOfferDialogBoxState
   void initState() {
     super.initState();
 
-    _playerStream = supabase
-
-        /// Fetch the player
-        .from('players')
-        .stream(primaryKey: ['id'])
-        .eq('id', widget.idPlayer)
-        .map((maps) => maps
-            .map((map) => Player.fromMap(map,
-                Provider.of<UserSessionProvider>(context, listen: false).user))
-            .first)
-        .switchMap((Player player) {
-          return supabase
-              .from('transfers_embodied_players_offers')
-              .stream(primaryKey: ['id'])
-              .eq('id_player', player.id)
-              .order('created_at', ascending: true)
-              .map((maps) => maps
-                  .map((map) => TransfersEmbodiedPlayersOffer.fromMap(map))
-                  .toList())
-              .map((List<TransfersEmbodiedPlayersOffer> offers) {
-                player.offersForEmbodied =
-                    offers; // Update the player's offers list
-                // Return a tuple (player, offers) for use in build
-                return player;
-              });
-        });
+    _playerStream = PlayerService().streamPlayerWithOffers(widget.idPlayer,
+        Provider.of<UserSessionProvider>(context, listen: false).user);
 
     _bidController.addListener(() {
       setState(() {

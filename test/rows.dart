@@ -41,3 +41,33 @@ Map<String, dynamic> clubRow(int id, {int cash = 0}) => {
     };
 
 final annProfile = Profile.fromMap(profileRow(defaultClub: null));
+
+Map<String, dynamic> playerRow(int id, {double keeper = 0, String? surname}) =>
+    {
+      for (final column in [
+        'expenses_expected', 'expenses_payed', 'expenses_missed', //
+        'expenses_missed_to_pay_in_priority', 'expenses_target',
+        'training_points_used', 'defense', 'playmaking', 'passes', 'scoring',
+        'freekick', 'winger', 'form', 'motivation', 'stamina', 'energy',
+        'experience', 'performance_score_real', 'performance_score_theoretical',
+        'loyalty', 'leadership', 'discipline', 'communication', 'aggressivity',
+        'composure', 'teamwork', 'size', 'coef_coach', 'coef_scout',
+        'user_points_available', 'user_points_used',
+      ])
+        column: 0,
+      'id': id,
+      'keeper': keeper,
+      'surname': surname,
+      'created_at': '2026-01-01T00:00:00Z',
+      'date_birth': '2026-01-01T00:00:00Z',
+      'date_arrival': '2026-01-01T00:00:00Z',
+      'first_name': 'Ann',
+      'last_name': 'Player$id',
+      'id_multiverse': 1,
+      'multiverse_speed': 1,
+      'training_coef': [],
+      'id_games_played': [],
+      'notes': '',
+      'notes_small': '',
+      'is_staff': false,
+    };

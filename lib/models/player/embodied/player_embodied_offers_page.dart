@@ -8,8 +8,7 @@ import 'package:opengoalz/models/player/embodied/transfers_embodied_players_offe
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:provider/provider.dart';
 import 'package:opengoalz/provider_user.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:rxdart/rxdart.dart';
+import 'package:opengoalz/models/player/services/player_service.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
 
 class PlayerEmbodiedOffersPage extends StatefulWidget {
@@ -32,34 +31,8 @@ class _PlayerEmbodiedOffersPageState extends State<PlayerEmbodiedOffersPage>
   void initState() {
     super.initState();
 
-    _playerStream = Supabase.instance.client
-
-        /// Fetch the player
-        .from('players')
-        .stream(primaryKey: ['id'])
-        .eq('id', widget.playerId)
-        .map((maps) => maps
-            .map((map) => Player.fromMap(
-                  map,
-                  Provider.of<UserSessionProvider>(context, listen: false).user,
-                ))
-            .first)
-
-        /// Fetch the offers
-        .switchMap((Player player) {
-          return supabase
-              .from('transfers_embodied_players_offers')
-              .stream(primaryKey: ['id'])
-              .eq('id_player', player.id)
-              .order('created_at', ascending: true)
-              .map((maps) => maps
-                  .map((map) => TransfersEmbodiedPlayersOffer.fromMap(map))
-                  .toList())
-              .map((List<TransfersEmbodiedPlayersOffer> offers) {
-                player.offersForEmbodied = offers;
-                return player;
-              });
-        });
+    _playerStream = PlayerService().streamPlayerWithOffers(widget.playerId,
+        Provider.of<UserSessionProvider>(context, listen: false).user);
   }
 
   @override

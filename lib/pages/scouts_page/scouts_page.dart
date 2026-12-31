@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/functions/loadingCircularAndText.dart';
 import 'package:opengoalz/models/player/class/player.dart';
+import 'package:opengoalz/models/player/services/player_service.dart';
 import 'package:opengoalz/models/player/widgets/cards/player_card.dart';
 import 'package:opengoalz/models/playerPoaching/playersPoachingTab.dart';
 import 'package:opengoalz/models/profile.dart';
@@ -50,13 +51,9 @@ class _ScoutsPageState extends State<ScoutsPage> {
           ...user.selectedClub!.playersPoached.map((pp) => pp.idPlayer)
         ];
 
-        return LiveBuilder<List<Map<String, dynamic>>>(
+        return LiveBuilder<List<Player>>(
           id: followedPlayerIds.join(','),
-          open: () => supabase
-              .from('players')
-              .stream(primaryKey: ['id'])
-              .inFilter('id', followedPlayerIds)
-              .order('date_birth', ascending: true),
+          open: () => PlayerService().streamByIds(followedPlayerIds, user),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return loadingCircularAndText('Loading...');
@@ -64,9 +61,7 @@ class _ScoutsPageState extends State<ScoutsPage> {
               return ErrorWithBackButton(
                   errorMessage: snapshot.error.toString());
             } else {
-              final players = (snapshot.data ?? [])
-                  .map((map) => Player.fromMap(map, user))
-                  .toList();
+              final players = snapshot.data ?? [];
               // for (Player player in players) {
               //   print('ScoutsPage: player: ${player.id}');
               //   player.favorite = _user.selectedClub!.playersFavorite

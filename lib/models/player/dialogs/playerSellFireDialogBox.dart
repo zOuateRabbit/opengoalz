@@ -5,13 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:opengoalz/extensionBuildContext.dart';
-import 'package:opengoalz/models/club/class/club.dart';
-import 'package:opengoalz/models/multiverse/multiverse.dart';
-import 'package:opengoalz/models/transfer_bid.dart';
 import 'package:opengoalz/postgresql_requests.dart';
 import 'package:opengoalz/provider_user.dart';
 import 'package:provider/provider.dart';
-import 'package:rxdart/rxdart.dart';
+import 'package:opengoalz/models/player/services/player_service.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/models/player/class/player.dart';
 import 'package:opengoalz/models/player/widgets/player_name_tooltip.dart';
@@ -28,7 +25,6 @@ class SellFirePlayerDialogBox extends StatefulWidget {
 }
 
 class _SellFirePlayerDialogBoxState extends State<SellFirePlayerDialogBox> {
-  Stream<Player> _playerStream = Stream.empty();
   StreamSubscription<Player>? _playerSubscription;
   Player? _player;
 
@@ -62,60 +58,10 @@ class _SellFirePlayerDialogBoxState extends State<SellFirePlayerDialogBox> {
   }
 
   void _initializePlayerStream() {
-    _playerStream = supabase
-        .from('players')
-        .stream(primaryKey: ['id'])
-        .eq('id', widget.idPlayer)
-        .map((maps) => maps
-            .map((map) => Player.fromMap(map,
-                Provider.of<UserSessionProvider>(context, listen: false).user))
-            .first)
-        .switchMap((Player player) {
-          if (player.idClub == null) {
-            return Stream.value(player);
-          }
-          return supabase
-              .from('clubs')
-              .stream(primaryKey: ['id'])
-              .eq('id', player.idClub!)
-              .map((maps) => maps
-                  .map((map) => Club.fromMap(
-                      map,
-                      Provider.of<UserSessionProvider>(context, listen: false)
-                          .user))
-                  .first)
-              .map((Club club) {
-                player.club = club;
-                return player;
-              });
-        })
-        .switchMap((Player player) {
-          return supabase
-              .from('transfers_bids')
-              .stream(primaryKey: ['id'])
-              .eq('id_player', player.id)
-              .order('created_at', ascending: true)
-              .map((maps) =>
-                  maps.map((map) => TransferBid.fromMap(map)).toList())
-              .map((List<TransferBid> transfersBids) {
-                player.transferBids.clear();
-                player.transferBids.addAll(transfersBids);
-                return player;
-              });
-        })
-        .switchMap((Player player) {
-          return supabase
-              .from('multiverses')
-              .stream(primaryKey: ['id'])
-              .eq('id', player.idMultiverse)
-              .map((maps) => maps.map((map) => Multiverse.fromMap(map)).first)
-              .map((Multiverse multiverse) {
-                player.multiverse = multiverse;
-                return player;
-              });
-        });
-
-    _playerSubscription = _playerStream.listen((player) {
+    _playerSubscription = PlayerService()
+        .streamPlayer(widget.idPlayer,
+            Provider.of<UserSessionProvider>(context, listen: false).user)
+        .listen((player) {
       setState(() {
         _player = player;
       });

@@ -5,7 +5,6 @@ import 'package:opengoalz/models/club/class/club.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/models/club/class/club_data.dart';
 import 'package:opengoalz/models/club/others/clubCashListTile.dart';
-import 'package:opengoalz/models/player/class/player.dart';
 import 'package:opengoalz/models/player/pages/players_page.dart';
 import 'package:opengoalz/models/playerSearchCriterias.dart';
 import 'package:opengoalz/models/profile.dart';
@@ -15,7 +14,7 @@ import 'package:opengoalz/widgets/goBack_tool_tip.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
 import 'package:provider/provider.dart';
-import 'package:rxdart/rxdart.dart';
+import 'package:opengoalz/models/club/club_service.dart';
 import 'package:opengoalz/widgets/staff_detail_tab.dart';
 import 'package:opengoalz/widgets/error_with_back_button.dart';
 
@@ -43,43 +42,7 @@ class _StaffPageState extends State<StaffPage> {
     final Profile user =
         Provider.of<UserSessionProvider>(context, listen: false).user;
 
-    _clubStream = supabase
-
-        /// Fetch the club
-        .from('clubs')
-        .stream(primaryKey: ['id'])
-        .eq('id', widget.idClub)
-        .map((maps) => maps
-            .map((map) => Club.fromMap(map,
-                Provider.of<UserSessionProvider>(context, listen: false).user))
-            .first)
-        .switchMap((Club club) {
-          List<int> idPlayerStaff = [club.idScout, club.idCoach]
-              .where((id) => id != null)
-              .cast<int>()
-              .toList();
-          if (idPlayerStaff.isEmpty) {
-            return Stream.value(club);
-          }
-          // Fetch the club's players
-          return supabase
-              .from('players')
-              .stream(primaryKey: ['id'])
-              .inFilter('id',
-                  idPlayerStaff) // Fetch the club's players to get their clubs
-              .map((maps) =>
-                  maps.map((map) => Player.fromMap(map, user)).toList())
-              .map((List<Player> playersStaff) {
-                for (Player player in playersStaff) {
-                  if (player.id == club.idCoach) {
-                    club.coach = player;
-                  } else if (player.id == club.idScout) {
-                    club.scout = player;
-                  }
-                }
-                return club;
-              });
-        });
+    _clubStream = ClubService().streamStaff(widget.idClub, user);
 
     super.initState();
   }

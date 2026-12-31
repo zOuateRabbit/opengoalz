@@ -64,6 +64,36 @@ void main() {
       subscription.cancel();
     });
 
+    testWidgets('watches what the data says', (tester) async {
+      final watched = <Object>[];
+      var ids = [1, 2];
+      late VoidCallback change;
+      final subscription = liveQuery(
+        fetch: () async => ids,
+        watchData: (ids) => (
+          key: ids.join(','),
+          watch: (onChange) {
+            watched.add(ids);
+            change = onChange;
+            return () => watched.remove(ids);
+          }
+        ),
+      ).listen(received.add);
+      await tester.pump();
+      change(); // The same rows: they are still watched
+      await tester.pump(const Duration(seconds: 1));
+      expect((received.length, watched.length), (2, 1));
+      ids = [3];
+      change();
+      await tester.pump(const Duration(seconds: 1));
+      expect(watched, [
+        [3]
+      ]);
+      subscription.cancel();
+      await tester.pump();
+      expect(watched, isEmpty);
+    });
+
     testWidgets('ignores a late answer', (tester) async {
       final delays = [5, 1];
       fetch = () async {

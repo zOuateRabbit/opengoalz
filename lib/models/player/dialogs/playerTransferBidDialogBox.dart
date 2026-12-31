@@ -7,9 +7,8 @@ import 'package:opengoalz/models/club/others/clubCashListTile.dart';
 import 'package:opengoalz/models/player/transfer/check_bid.dart';
 import 'package:opengoalz/models/player/transfer/player_transfer_list_tile.dart';
 import 'package:opengoalz/models/transfer_bid.dart';
-import 'package:rxdart/rxdart.dart';
+import 'package:opengoalz/models/player/services/player_service.dart';
 import 'package:opengoalz/constants.dart';
-import 'package:opengoalz/models/club/class/club.dart';
 import 'package:opengoalz/models/player/class/player.dart';
 import 'package:opengoalz/postgresql_requests.dart';
 import 'package:opengoalz/provider_user.dart';
@@ -38,71 +37,19 @@ class _PlayerTransferBidDialogBoxState
   void initState() {
     super.initState();
 
-    _playerStream = supabase
-
-        /// Fetch the player
-        .from('players')
-        .stream(primaryKey: ['id'])
-        .eq('id', widget.idPlayer)
-        .map((maps) => maps
-            .map((map) => Player.fromMap(map,
-                Provider.of<UserSessionProvider>(context, listen: false).user))
-            .first)
-
-        /// Fetch its transfers bids
-        .switchMap((Player player) {
-          return supabase
-              .from('transfers_bids')
-              .stream(primaryKey: ['id'])
-              .eq('id_player', player.id)
-              .order('created_at', ascending: true)
-              .map((maps) =>
-                  maps.map((map) => TransferBid.fromMap(map)).toList())
-              .map((List<TransferBid> transfersBids) {
-                // Sorted by date: the last one is the highest
-                _highestBid = transfersBids.lastOrNull;
-                _bidMinimum = minimumBid(_highestBid, player.transferPrice);
-                player.transferBids = transfersBids;
-                _bidController.text = _bidMinimum.toString();
-                return player;
-              });
-        })
-
-        /// Fetch the player's club and the last club that bid on him (if any)
-        .switchMap((Player player) {
-          final List<int> clubIds = [];
-          if (player.idClub != null) {
-            clubIds.add(player.idClub!);
-          }
-          if (player.transferBids.isNotEmpty) {
-            clubIds.add(player.transferBids.last.idClub);
-          }
-          if (clubIds.isEmpty) {
-            return Stream.value(player);
-          }
-          return supabase
-              .from('clubs')
-              .stream(primaryKey: ['id'])
-              .inFilter('id', clubIds)
-              .map((maps) => maps
-                  .map((map) => Club.fromMap(
-                      map,
-                      Provider.of<UserSessionProvider>(context, listen: false)
-                          .user))
-                  .toList())
-              .map((List<Club> clubs) {
-                if (player.idClub != null) {
-                  player.club =
-                      clubs.firstWhere((club) => club.id == player.idClub);
-                }
-                if (player.transferBids.isNotEmpty) {
-                  final Club club = clubs.firstWhere(
-                      (club) => club.id == player.transferBids.last.idClub);
-                  player.transferBids.last.club = club;
-                }
-                return player;
-              });
-        });
+    _playerStream = PlayerService()
+        .streamPlayer(widget.idPlayer,
+            Provider.of<UserSessionProvider>(context, listen: false).user)
+        .map((player) {
+      // Sorted by date: the last one is the highest
+      _highestBid = player.transferBids.lastOrNull;
+      final minimum = minimumBid(_highestBid, player.transferPrice);
+      if (minimum != _bidMinimum) {
+        _bidMinimum = minimum;
+        _bidController.text = minimum.toString();
+      }
+      return player;
+    });
 
     _bidController.addListener(() {
       setState(() {

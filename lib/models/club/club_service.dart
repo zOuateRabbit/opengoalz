@@ -2,6 +2,7 @@ import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/functions/live_query.dart';
 import 'package:opengoalz/models/club/class/club.dart';
 import 'package:opengoalz/models/league/league.dart';
+import 'package:opengoalz/models/player/class/player.dart';
 import 'package:opengoalz/models/profile.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -30,15 +31,26 @@ class ClubService {
   /// The club, again each time it changes
   Stream<Club> streamClub(int idClub, Profile user) => liveQuery(
         fetch: () => fetchClub(idClub, user),
-        watch: (onChange) => watchRows(
-          _client,
-          'clubs',
-          PostgresChangeFilter(
-            type: PostgresChangeFilterType.eq,
-            column: 'id',
-            value: idClub,
-          ),
-          onChange,
-        ),
+        watch: watchEqual(_client, 'clubs', 'id', idClub),
+      );
+
+  /// The club with its coach and its scout
+  Future<Club> fetchStaff(int idClub, Profile user) async {
+    final row = await _client
+        .from('clubs')
+        .select('*, coach:players!clubs_id_coach_fkey(*), '
+            'scout:players!clubs_id_scout_fkey(*)')
+        .eq('id', idClub)
+        .single();
+    Player? player(String role) =>
+        row[role] == null ? null : Player.fromMap(row[role], user);
+    return Club.fromMap(row, user)
+      ..coach = player('coach')
+      ..scout = player('scout');
+  }
+
+  Stream<Club> streamStaff(int idClub, Profile user) => liveQuery(
+        fetch: () => fetchStaff(idClub, user),
+        watch: watchEqual(_client, 'clubs', 'id', idClub),
       );
 }
