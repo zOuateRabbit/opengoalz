@@ -202,10 +202,10 @@ BEGIN
         VALUES (
             CASE WHEN loc_id_club_winner = inp_id_club_bidder THEN latest_bid.id_club ELSE inp_id_club_bidder END,
             'Treasurer', TRUE,
-            'Outbided on ' || loc_string_player,
+            'Outbid on ' || loc_string_player,
             'A new bid of ' || loc_amount || ' was made on ' || loc_string_player || ' by '
                 || string_parser(inp_entity_type := 'idClub', inp_id := loc_id_club_winner)
-                || '. We are not favourite anymore');
+                || '. We no longer have the highest bid');
     END IF;
 
     ------ Update players table with the new transfer_price and date_bid_end

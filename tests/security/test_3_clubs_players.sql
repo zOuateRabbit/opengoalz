@@ -181,7 +181,7 @@ BEGIN
     PERFORM pg_temp.must_update('a', 'club_a', 'expenses_training_target = 2000', 'expenses_training_target = 2000');
     PERFORM pg_temp.must_update('a', 'club_a', 'expenses_scouts_target = 800', 'expenses_scouts_target = 800');
     PERFORM pg_temp.must_update('a', 'club_a', 'id_coach = ' || a2, 'id_coach = ' || a2 || ' AND cash = 9000');
-    PERFORM pg_temp.must_update('a', 'club_a', 'id_coach = NULL', 'id_coach IS NULL AND cash = 8000');
+    PERFORM pg_temp.must_update('a', 'club_a', 'id_coach = NULL', 'id_coach IS NULL AND cash = 9000');
     PERFORM pg_temp.must_update('a', 'club_a', 'id_scout = ' || a2, 'id_scout = ' || a2);
 
     ---- A manages his players

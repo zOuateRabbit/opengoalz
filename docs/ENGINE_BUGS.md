@@ -1,8 +1,8 @@
 # Bugs found in the engine
 
-Found by reading the live functions on 30 December 2026. 1 to 3 were fixed on
-31 December 2026 (`sql/migrations/20261231_fix_engine_scores.sql`, test:
-`tests/test_engine_scores.sql`). The others are still there.
+Found by reading the live functions on 30 December 2026. ✅ = fixed on 31
+December 2026, by the `sql/migrations/20261231_*` files. Tests:
+`tests/test_engine_scores.sql`, `test_staff.sql` and `test_retirement.sql`.
 
 ## 1. ✅ The performance score mixes up the stats
 
@@ -43,25 +43,31 @@ to 1.
 
 - Fix: to be designed, it opens the next division.
 
-## 5. A club can't find a second coach
+## 5. ✅ A club can't find another coach, nor a scout
 
-Only players without a club retire (and the embodied ones). Once the coach of
-the start has died, nobody in the club can replace them. No club has a scout,
-and only half of them have a coach.
+Only players without a club retired (and the embodied ones), so nobody at a
+club could take the job. No club had a scout. The 108 clubs without a coach
+were those of the second world, which had no players at all.
 
-- Fix: a rule to decide, such as players over 35 retiring at their club.
+- Fix: from 35 years old, players may retire each week and stay at their club
+  (`players_handle_retirement`).
 
-## 6. Smaller ones
+## 6. ✅ Smaller ones
 
-- Naming another coach leaves `is_staff` on the former one.
-- `trigger_players_handle_death` removes the coach before looking for the club
-  to warn: the mail is never sent. Its title says "caoch".
-- Losing a coach costs 1,000, even if they died.
-- Left back and right back are not symmetrical in
-  `players_calculate_player_weight`: the left one attacks much more.
-- History of the clubs: "Season 3Finished 2nd", without ": ", in
-  `simulate_game_set_is_played`.
-- `main_handle_clubs`: debug lines left for club 3577, and comments that say
-  1% for the tax, which is 5%.
-- Typos in mails: "Souts", "Outbided", "You have payed".
-- `sql/functions/main/main_handle_clubs_bulk.sql` is not the version that runs.
+- Naming another coach left `is_staff` on the former one.
+- The mail about the death of a coach was never sent.
+- Losing a coach cost 1,000, even if they died.
+- The scout had no effect on scouting, only the coach did.
+- The right back and right centre back used the numbers of the position next
+  to theirs, in `players_calculate_player_weight`.
+- History of the clubs: "Season 3Finished 2nd".
+- Typos in mails, debug lines of `main_handle_clubs`.
+
+## 7. Still there
+
+- The salaries of the retired players of a club (`expenses_staff`) are paid, but
+  missing from `expenses_total` in `main_handle_clubs`.
+- When a club has negative cash, `main_handle_clubs` pays its players a negative
+  salary.
+- `sql/functions/main/main_handle_clubs_bulk.sql` is not the version that runs:
+  it is `main_handle_clubs_loops.sql`.

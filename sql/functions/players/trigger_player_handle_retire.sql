@@ -33,10 +33,10 @@ BEGIN
         SELECT 
             id AS id_club_to, 'Secretary' AS sender_role, TRUE AS is_club_info,
             player_string_parser || ' has retired' AS title,
-            player_string_parser || ' has retired, let''s wish him the best in his future life ! He will stay in the club for now, you can try to convert him as a coach' AS message
+            player_string_parser || ' has retired, let''s wish him the best in his future life ! He stays at the club and is still paid: name him coach or scout in the Staff page, or fire him' AS message
         FROM 
             clubs
-        WHERE id_coach = NEW.id;
+        WHERE id = NEW.id_club;
 
     ------ Send mails to clubs following or poaching the player
     INSERT INTO mails (id_club_to, sender_role, is_transfer_info, title, message)
@@ -51,6 +51,11 @@ BEGIN
 
     ------ Remove the retired player from all team compositions
     PERFORM player_remove_from_teamcomps(NEW);
+
+    ------ The squad has one player less
+    UPDATE clubs SET
+        number_players = (SELECT COUNT(*) FROM players WHERE id_club = NEW.id_club AND date_retire IS NULL)
+    WHERE id = NEW.id_club;
 
     ------ Reset the player
     UPDATE players SET

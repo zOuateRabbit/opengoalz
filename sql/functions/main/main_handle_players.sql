@@ -170,6 +170,9 @@ BEGIN
     FROM final_data
     WHERE players.id = final_data.id;
 
+    ------ Players from 35 years old may retire
+    PERFORM players_handle_retirement(inp_multiverse);
+
     ------ If player's motivation is too low, risk of leaving club
     FOR rec_player IN (
         SELECT *,
@@ -180,6 +183,7 @@ BEGIN
         AND date_bid_end IS NULL -- Not for players already on the market
         AND motivation < 20 -- Motivation < 20
         AND date_death IS NULL -- Not for dead players
+        AND date_retire IS NULL -- Not for the staff
         AND username IS NULL -- Not for embodied players
     ) LOOP
     

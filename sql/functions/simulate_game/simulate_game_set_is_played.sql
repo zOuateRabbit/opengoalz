@@ -96,7 +96,7 @@ BEGIN
             'Season ' || rec_game.season_number || ': Finished 1st of ' || string_parser(inp_entity_type := 'idLeague', inp_id := rec_game.id_league)),
         (
             rec_game.id_club_overall_loser, TRUE,
-            'Season ' || rec_game.season_number || 'Finished 2nd of ' || string_parser(inp_entity_type := 'idLeague', inp_id := rec_game.id_league));
+            'Season ' || rec_game.season_number || ': Finished 2nd of ' || string_parser(inp_entity_type := 'idLeague', inp_id := rec_game.id_league));
 
         ---- Insert into the players_history table for winning club
         INSERT INTO players_history (id_player, id_club, description, is_ranking_description)
@@ -143,7 +143,7 @@ BEGIN
             'Season ' || rec_game.season_number || ': Finished 3rd of ' || string_parser(inp_entity_type := 'idLeague', inp_id := rec_game.id_league)),
         (
             rec_game.id_club_overall_loser, TRUE,
-            'Season ' || rec_game.season_number || 'Finished 4th of ' || string_parser(inp_entity_type := 'idLeague', inp_id := rec_game.id_league));
+            'Season ' || rec_game.season_number || ': Finished 4th of ' || string_parser(inp_entity_type := 'idLeague', inp_id := rec_game.id_league));
 
         ---- Insert into the players_history table for winning club
         INSERT INTO players_history (id_player, id_club, is_ranking_description, description)

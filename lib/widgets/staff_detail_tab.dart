@@ -130,7 +130,7 @@ class StaffDetailTab extends StatelessWidget {
                 iconSize: iconSizeMedium,
                 onPressed: () async {
                   if (await context.showConfirmationDialog(
-                      'Are you sure you want to fire ${player.getFullName()} as $title ?\nThis will cost 1 000 !')) {
+                      'Are you sure you want to fire ${player.getFullName()} as $title ?')) {
                     if (!context.mounted) return;
                     await operationInDB(context, 'UPDATE', 'clubs',
                         data: {'id_${title.toLowerCase()}': null},
