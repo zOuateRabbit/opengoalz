@@ -1,6 +1,16 @@
--- DROP FUNCTION public.main_generate_games_and_teamcomps(int8, int8, timestamptz);
+-- Creates the calendar and the empty line-ups of a season.
+--   inp_id_leagues: only for these leagues (all of them if NULL)
+--   inp_is_league_only: only the 10 weeks of the championship, without the promotion games
 
-CREATE OR REPLACE FUNCTION public.main_generate_games_and_teamcomps(inp_id_multiverse bigint, inp_season_number bigint, inp_date_start timestamp with time zone)
+-- Former version, with 3 parameters
+DROP FUNCTION IF EXISTS public.main_generate_games_and_teamcomps(bigint, bigint, timestamp with time zone);
+
+CREATE OR REPLACE FUNCTION public.main_generate_games_and_teamcomps(
+    inp_id_multiverse bigint,
+    inp_season_number bigint,
+    inp_date_start timestamp with time zone,
+    inp_id_leagues bigint[] DEFAULT NULL,
+    inp_is_league_only boolean DEFAULT FALSE)
  RETURNS void
  LANGUAGE plpgsql
 AS $function$
@@ -30,6 +40,7 @@ BEGIN
         FOR league IN
             (SELECT * FROM leagues
             WHERE id_multiverse = multiverse.id
+            AND (inp_id_leagues IS NULL OR id = ANY(inp_id_leagues))
             ORDER BY continent, level)
         LOOP
 
@@ -140,7 +151,7 @@ id_multiverse, id_league, season_number, week_number, date_start, is_friendly, i
 ------------------------------------------------------------------------------------------------------------------------------------------------
 ------------------------------------------------------------------------------------------------------------------------------------------------
 ------------ Create the barrages games for the normal leagues
-            ELSE IF league.id < 0 THEN -- Select only the left leagues
+            ELSE IF league.id < 0 AND NOT inp_is_league_only THEN -- Select only the left leagues
 
             -- {1, 2} are the champions of the lower leagues league.id and -league.id 
             -- {3, 4} are the 2nd of the lower leagues league.id and -league.id 
@@ -278,3 +289,6 @@ id_multiverse, id_league, season_number, week_number, date_start, is_friendly, i
 END;
 $function$
 ;
+
+ALTER FUNCTION public.main_generate_games_and_teamcomps(bigint, bigint, timestamp with time zone, bigint[], boolean) OWNER TO postgres;
+REVOKE EXECUTE ON FUNCTION public.main_generate_games_and_teamcomps(bigint, bigint, timestamp with time zone, bigint[], boolean) FROM PUBLIC, anon, authenticated;

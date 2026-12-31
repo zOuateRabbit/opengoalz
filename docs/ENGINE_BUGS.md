@@ -2,7 +2,8 @@
 
 Found by reading the live functions on 30 December 2026. ✅ = fixed on 31
 December 2026, by the `sql/migrations/20261231_*` files. Tests:
-`tests/test_engine_scores.sql`, `test_staff.sql` and `test_retirement.sql`.
+`tests/test_engine_scores.sql`, `test_staff.sql`, `test_retirement.sql`,
+`test_club_finances.sql` and `test_new_division.sql`.
 
 ## 1. ✅ The performance score mixes up the stats
 
@@ -34,14 +35,18 @@ the salary.
 - Fix: the reset comes after the update of the player. The affinity counts from
   0 to 100, so that the salary always stays above 0.
 
-## 4. No more free club: the last user can't take one over
+## 4. ✅ The last free club could not be taken
 
-`club_handle_new_user_asignement` calls `handle_season_main()`, which doesn't
-exist, when the last free club of the lowest division is taken. It also counts
-the free clubs of multiverse 1 only, and sets the week of the multiverse back
-to 1.
+`club_handle_new_user_asignement` called `handle_season_main()`, which was split
+into the `main_*` functions in November 2024.
 
-- Fix: to be designed, it opens the next division.
+- Fix: the user gets the club, and the game loop opens the division below, on that
+  continent only (`leagues_open_new_divisions`). The time doesn't change: the
+  games that should already have been played are simulated, 6 per league each
+  minute. After week 10, the new division joins the promotions the next season.
+- `simulate_game_speedy`, for the games more than a day late, was broken: it wrote
+  to a deleted column, which would have stopped the world. The late games now use
+  `simulate_game_main`, and nothing calls it any more.
 
 ## 5. ✅ A club can't find another coach, nor a scout
 
@@ -51,6 +56,8 @@ were those of the second world, which had no players at all.
 
 - Fix: from 35 years old, players may retire each week and stay at their club
   (`players_handle_retirement`).
+- The clubs without a manager save up the 1,000 before spending on training, then
+  name their retired players. Those who have no place after a season leave.
 
 ## 6. ✅ Smaller ones
 
@@ -63,11 +70,16 @@ were those of the second world, which had no players at all.
 - History of the clubs: "Season 3Finished 2nd".
 - Typos in mails, debug lines of `main_handle_clubs`.
 
-## 7. Still there
+## 7. ✅ Weekly finances of the clubs
 
-- The salaries of the retired players of a club (`expenses_staff`) are paid, but
-  missing from `expenses_total` in `main_handle_clubs`.
-- When a club has negative cash, `main_handle_clubs` pays its players a negative
-  salary.
+- The salaries of the staff were paid, but missing from `expenses_total`.
+- A club in debt paid negative salaries and budgets, which brought its cash back
+  to 0. It now pays nothing, and still owes the salaries.
+
+## Good to know
+
 - `sql/functions/main/main_handle_clubs_bulk.sql` is not the version that runs:
   it is `main_handle_clubs_loops.sql`.
+- The world "Every 3 hours" is stopped since 31 December 2026: its clubs lost all
+  their players by March, for an unknown reason. The game loop skips a world
+  whose `multiverses.error` is not empty.

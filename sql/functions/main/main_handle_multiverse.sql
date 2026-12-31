@@ -28,6 +28,9 @@ BEGIN
         PERFORM transfers_handle_transfers(ARRAY[rec_multiverse.id]);
         RAISE NOTICE '### Multiverse [%]: transfers_handle_transfers (%)', rec_multiverse.name, clock_timestamp() - loc_start_time_function;
 
+        ---- Open new divisions on the continents that have no free club left
+        PERFORM leagues_open_new_divisions(rec_multiverse);
+
         ---- Simulate the week games
         RAISE NOTICE '### Multiverse [%]: main_simulate_week_games', rec_multiverse.name;
         loc_start_time_function := clock_timestamp();
@@ -39,6 +42,18 @@ BEGIN
 
             -- Handle weekly and seasonal updates if it's the end of the week (match day)
             IF rec_multiverse.day_number = 7 THEN
+
+                -- Exit the loop if some late games are still to be played
+                IF EXISTS (
+                    SELECT 1 FROM games
+                    WHERE id_multiverse = rec_multiverse.id
+                    AND date_end IS NULL
+                    AND date_start < now() - INTERVAL '7 days' / rec_multiverse.speed
+                    AND season_number <= rec_multiverse.season_number
+                    AND week_number <= rec_multiverse.week_number
+                ) THEN
+                    EXIT;
+                END IF;
 
                 -- Exit the loop if there are games from the current week that are not finished
                 IF (

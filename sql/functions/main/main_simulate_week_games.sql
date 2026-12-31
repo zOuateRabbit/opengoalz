@@ -21,23 +21,28 @@ BEGIN
     LOOP
         -- Loop through the games that need to be played for the current week of the current league
         FOR game IN (
-            SELECT
-                id,
-                (date_start < now() - INTERVAL '1 day') AS is_running_late
-            FROM games
-            WHERE id_league = league.id
-            AND date_end IS NULL
-            AND season_number <= inp_multiverse.season_number
-            AND week_number <= inp_multiverse.week_number
-            AND now() > date_start
+            -- Late games: 6 per league at each call, to not keep the tables locked for too long
+            SELECT id, is_from_past_week FROM (
+                SELECT id, season_number, week_number,
+                    date_start < now() - INTERVAL '7 days' / inp_multiverse.speed AS is_from_past_week,
+                    ROW_NUMBER() OVER (ORDER BY season_number, week_number, id) AS rank
+                FROM games
+                WHERE id_league = league.id
+                AND date_end IS NULL
+                AND season_number <= inp_multiverse.season_number
+                AND week_number <= inp_multiverse.week_number
+                AND now() > date_start
+            ) AS games_to_play
+            WHERE rank <= 6 OR NOT is_from_past_week
             ORDER BY season_number, week_number, id)
         LOOP
-            -- Simulate the game
-            IF game.is_running_late = TRUE THEN
-                -- RAISE NOTICE 'Game %: Simulate game main (SPEEDY)', game.id;
-                PERFORM simulate_game_speedy(inp_id_game := game.id);
-            ELSE
-                PERFORM simulate_game_main(inp_id_game := game.id);
+            PERFORM simulate_game_main(inp_id_game := game.id);
+
+            -- Late game: the players had a week to rest since then
+            IF game.is_from_past_week THEN
+                UPDATE players SET energy = 100
+                FROM games
+                WHERE games.id = game.id AND players.id_club IN (games.id_club_left, games.id_club_right);
             END IF;
         END LOOP;
 
@@ -46,7 +51,7 @@ BEGIN
 
         -- Loop through the games that are finished for the current week of the current league
         FOR game IN (
-            SELECT id FROM games
+            SELECT id, week_number FROM games
             WHERE id_league = league.id
             AND now() >= date_end
             AND is_playing = TRUE
@@ -56,14 +61,14 @@ BEGIN
         LOOP
             PERFORM simulate_game_set_is_played(inp_id_game := game.id);
 
-            -- Say that a game from the league was finished
-            is_league_game_finished := TRUE;
+            -- Say that a game of the championship was finished
+            is_league_game_finished := is_league_game_finished OR game.week_number <= 10;
         END LOOP;
 
         -- If a game from the league was played, recalculate the rankings
         IF is_league_game_finished = TRUE THEN
             -- Calculate rankings for normal leagues
-            IF league.LEVEL > 0 AND inp_multiverse.week_number <= 10 THEN
+            IF league.LEVEL > 0 THEN
                 -- Calculate rankings for each club in the league
                 pos := 1;
                 FOR club IN (
@@ -76,7 +81,10 @@ BEGIN
                 LOOP
                     -- Update the position in the league of this club
                     UPDATE clubs
-                    SET pos_league = pos
+                    SET pos_league = pos,
+                        -- New division that catches up after week 10: no promotion this season
+                        pos_league_next_season = CASE WHEN inp_multiverse.week_number > 10 THEN pos ELSE pos_league_next_season END,
+                        pos_last_season = CASE WHEN inp_multiverse.week_number > 10 THEN pos ELSE pos_last_season END
                     WHERE id = club.id;
 
                     -- Update the leagues rankings

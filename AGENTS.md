@@ -58,8 +58,8 @@ psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f tests/security/test_1_v
 ```
 
 In `tests/`: `test_transfer_winner.sql`, `test_first_club_free.sql`,
-`test_players_leaving.sql`, `test_engine_scores.sql`, `test_staff.sql` and
-`test_retirement.sql`.
+`test_players_leaving.sql`, `test_engine_scores.sql`, `test_staff.sql`,
+`test_retirement.sql`, `test_club_finances.sql` and `test_new_division.sql` (1 minute).
 `tests/test_main_handle_clubs.sql` is older and depends on a given club.
 
 ## Status
@@ -80,4 +80,4 @@ In `tests/`: `test_transfer_winner.sql`, `test_first_club_free.sql`,
    never `supabase...stream()` directly
 5. Substitutions: the app saves the orders, the match engine ignores them
 6. ✅ Two notes on an embodied player: one for the club, one for its user
-7. Bugs of the engine (4 and 7 are left): list and fixes in `docs/ENGINE_BUGS.md`
+7. ✅ Bugs of the engine: list and fixes in `docs/ENGINE_BUGS.md`

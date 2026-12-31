@@ -13,6 +13,7 @@ DECLARE
     v_expenses_payed NUMERIC; -- Variable to store the expenses payed to the
     loc_expenses_training_applied NUMERIC; -- Variable for training expenses applied
     loc_expenses_scouts_applied NUMERIC; -- Variable for scouts expenses applied
+    loc_savings NUMERIC; -- Cash kept to name a coach or a scout (clubs without a manager)
     loc_expenses_tax NUMERIC; -- Variable for tax applied
     v_expenses_expected_payed_total NUMERIC; -- Variable to store the total expected expenses payed
     v_expenses_missed_payed_in_priority_total NUMERIC; -- Variable to store the total missed expenses payed
@@ -26,7 +27,12 @@ BEGIN
             cash,
             revenues_sponsors,
             expenses_training_target,
-            expenses_scouts_target
+            expenses_scouts_target,
+            -- Club without a manager, with an empty place in the staff and a retired player to take it
+            username IS NULL AND (id_coach IS NULL OR id_scout IS NULL) AND EXISTS (
+                SELECT 1 FROM players WHERE players.id_club = clubs.id AND players.username IS NULL
+                AND date_retire IS NOT NULL AND date_bid_end IS NULL AND players.id NOT IN (COALESCE(id_coach, 0), COALESCE(id_scout, 0))
+            ) AS is_saving_for_staff
         FROM clubs
         WHERE id_multiverse = inp_multiverse.id
     ) LOOP
@@ -45,8 +51,8 @@ BEGIN
             ORDER BY date_arrival
         ) LOOP
 
-            -- Calculate how much can be paid
-            v_expenses_payed := LEAST(rec_player.expenses_expected, loc_cash);
+            -- Calculate how much can be paid (nothing if the club is in debt)
+            v_expenses_payed := GREATEST(0, LEAST(rec_player.expenses_expected, loc_cash));
 
             -- Update the player's expenses
             UPDATE players SET
@@ -131,9 +137,12 @@ BEGIN
 
         END IF; -- End of if cash > 0
 
+        -- 1000 to name someone, once the 5% tax is paid (see players_handle_retirement)
+        loc_savings := CASE WHEN rec_club.is_saving_for_staff THEN CEIL(1000 / 0.95) ELSE 0 END;
+
         -- Calculate the other expenses of the club
-        loc_expenses_training_applied := LEAST(rec_club.expenses_training_target, loc_cash);
-        loc_expenses_scouts_applied := LEAST(rec_club.expenses_scouts_target, loc_cash - loc_expenses_training_applied);
+        loc_expenses_training_applied := GREATEST(0, LEAST(rec_club.expenses_training_target, loc_cash - loc_savings));
+        loc_expenses_scouts_applied := GREATEST(0, LEAST(rec_club.expenses_scouts_target, loc_cash - loc_savings - loc_expenses_training_applied));
 
         -- Calculate the new available cash after paying expenses
         loc_cash := loc_cash - loc_expenses_training_applied - loc_expenses_scouts_applied;
@@ -207,6 +216,7 @@ BEGIN
             + revenues_transfers_done,
         expenses_total = expenses_tax +
             expenses_players +
+            expenses_staff +
             expenses_training_applied +
             expenses_scouts_applied +
             expenses_transfers_done

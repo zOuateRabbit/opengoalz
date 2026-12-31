@@ -80,6 +80,34 @@ BEGIN
         RAISE EXCEPTION 'FAIL: the retired player was not named scout';
     END IF;
 
+    ------ Poor club without a manager: it saves up, then names the retired player scout
+    UPDATE clubs SET id_coach = ids[1], id_scout = NULL WHERE id = id_bot;
+    UPDATE players SET id_club = id_bot, date_retire = (SELECT date_handling FROM multiverses WHERE id = loc_multiverse), date_bid_end = NULL, is_staff = FALSE WHERE id = ids[2];
+    UPDATE players SET expenses_missed = 0, expenses_expected = 100 WHERE id_club = id_bot;
+    UPDATE clubs SET cash = 0, expenses_training_target = 1000,
+        revenues_sponsors = 600 + 100 * (SELECT COUNT(*) FROM players WHERE id_club = id_bot)
+    WHERE id = id_bot;
+    UPDATE players SET date_birth = birth_34 WHERE id_club = id_bot;
+    FOR week IN 1..2 LOOP
+        UPDATE players SET expenses_payed = 0 WHERE id_multiverse = loc_multiverse;
+        PERFORM main_handle_clubs(multiverses) FROM multiverses WHERE id = loc_multiverse;
+        PERFORM players_handle_retirement(multiverses) FROM multiverses WHERE id = loc_multiverse;
+        SELECT cash, id_scout, expenses_training_applied AS training INTO got FROM clubs WHERE id = id_bot;
+        IF (week = 1 AND (got.id_scout IS NOT NULL OR got.cash <> 570 OR got.training <> 0))
+        OR (week = 2 AND (got.id_scout IS DISTINCT FROM ids[2] OR got.cash NOT BETWEEN 0 AND 10)) THEN
+            RAISE EXCEPTION 'FAIL: club that saves up, week %: %', week, got;
+        END IF;
+    END LOOP;
+
+    ------ Without money, the retired player leaves after a season
+    UPDATE clubs SET id_scout = NULL WHERE id = id_bot;
+    UPDATE clubs SET cash = 0 WHERE id = id_bot;
+    UPDATE players SET date_retire = date_retire - INTERVAL '15 weeks' WHERE id = ids[2];
+    PERFORM players_handle_retirement(multiverses) FROM multiverses WHERE id = loc_multiverse;
+    IF (SELECT id_club FROM players WHERE id = ids[2]) IS NOT NULL THEN
+        RAISE EXCEPTION 'FAIL: the retired player without a job is still there after a season';
+    END IF;
+
     ------ The whole weekly update runs
     PERFORM main_handle_players(multiverses) FROM multiverses WHERE id = loc_multiverse;
 END $$;
