@@ -31,4 +31,13 @@ class GameSub {
         condition = map['condition'],
         minuteReal = map['minute_real'],
         error = map['error'];
+
+  /// The score an order waits for: a goal difference, or null for any score.
+  /// Same rules as simulate_game_handle_orders in the database
+  static String describeCondition(int? condition) {
+    if (condition == null) return 'Whatever the score';
+    if (condition == 0) return 'Drawing';
+    final result = condition > 0 ? 'Winning' : 'Losing';
+    return '$result by ${condition.abs()} or more';
+  }
 }

@@ -12,6 +12,7 @@ import 'package:opengoalz/models/player/widgets/player_name_tooltip.dart';
 import 'package:opengoalz/models/playerPosition.dart';
 import 'package:opengoalz/models/playerSearchCriterias.dart';
 import 'package:opengoalz/models/playerStatsBest.dart';
+import 'package:opengoalz/models/teamcomp/substitutionOrderDialog.dart';
 import 'package:opengoalz/models/teamcomp/teamComp.dart';
 import 'package:opengoalz/postgresql_requests.dart';
 
@@ -34,6 +35,39 @@ class TeamCompPlayerCard extends StatefulWidget {
 }
 
 class _PlayerTeamCompCardState extends State<TeamCompPlayerCard> {
+  /// Asks who replaces the player and when, and saves the order
+  Future<void> _orderSubstitution(Player playerOut) async {
+    final Map<int, String> bench = {
+      for (final position in widget.teamComp.playersWithPosition)
+        if (position.type == 'Sub' &&
+            position.player != null &&
+            position.player!.id != playerOut.id)
+          position.player!.id: position.player!.getFullName(),
+    };
+    if (bench.isEmpty) {
+      context.showSnackBarError('There is nobody on the bench');
+      return;
+    }
+    final order = await showDialog<SubstitutionOrder>(
+      context: context,
+      builder: (context) => SubstitutionOrderDialog(
+        playerOutName: playerOut.getFullName(),
+        bench: bench,
+      ),
+    );
+    if (order == null || !mounted) return;
+    await operationInDB(context, 'INSERT', 'game_orders',
+        data: {
+          'id_teamcomp': widget.teamComp.id,
+          'id_player_out': playerOut.id,
+          'id_player_in': order.idPlayerIn,
+          'minute': order.minute,
+          'condition': order.condition,
+        },
+        messageSuccess:
+            '${bench[order.idPlayerIn]} will replace ${playerOut.getFullName()}');
+  }
+
   @override
   Widget build(BuildContext context) {
     /// If there is no player defined at this position, show an add icon
@@ -83,10 +117,6 @@ class _PlayerTeamCompCardState extends State<TeamCompPlayerCard> {
       );
     }
     Player player = widget.playerWithPosition.player!;
-    Player? selectedPlayerForSubstitution =
-        widget.teamComp.selectedPlayerForSubstitution;
-    int? idSelectedPlayerForSubstitution =
-        widget.teamComp.selectedPlayerForSubstitution?.id;
 
     return InkWell(
       onTap: () async {
@@ -106,156 +136,14 @@ class _PlayerTeamCompCardState extends State<TeamCompPlayerCard> {
                 ),
               ),
               actions: [
-                TextButton(
-                  child: Text(selectedPlayerForSubstitution == null
-                      ? 'Select ${player.firstName} ${player.lastName} for substitution'
-                      : 'Substitute with ${selectedPlayerForSubstitution.firstName} ${selectedPlayerForSubstitution.lastName}'),
-                  onPressed: () async {
-                    if (idSelectedPlayerForSubstitution == player.id) {
-                      context.showSnackBarError(
-                        'You cannot substitute a player with himself !',
-                      );
-                    } else {
-                      final TextEditingController minuteController =
-                          TextEditingController();
-                      final TextEditingController conditionController =
-                          TextEditingController();
-                      await showDialog(
-                        context: context,
-                        builder: (context) {
-                          return AlertDialog(
-                            title: Text(
-                                'Enter the minute and condition for the substitution'),
-                            content: Column(
-                              children: [
-                                ListTile(
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    side: const BorderSide(
-                                      color: Colors.blueGrey,
-                                    ),
-                                  ),
-                                  leading: Icon(
-                                    iconGames,
-                                    size: iconSizeMedium,
-                                  ),
-                                  title: Text(
-                                    'Minute of the game',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  subtitle: TextFormField(
-                                    controller: minuteController,
-                                    keyboardType: TextInputType.number,
-                                    decoration: InputDecoration(
-                                      hintText:
-                                          "Enter minute of the game when the substitution should take place",
-                                      hintStyle: TextStyle(color: Colors.grey),
-                                    ),
-                                    validator: (value) {
-                                      if (value != null &&
-                                          int.tryParse(value) == null) {
-                                        return 'Invalid type (should be an integer)';
-                                      }
-                                      return null;
-                                    },
-                                    autovalidateMode:
-                                        AutovalidateMode.onUserInteraction,
-                                  ),
-                                ),
-                                ListTile(
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    side: const BorderSide(
-                                      color: Colors.blueGrey,
-                                    ),
-                                  ),
-                                  leading: Icon(
-                                    Icons.question_mark,
-                                    size: iconSizeMedium,
-                                  ),
-                                  title: Text(
-                                    'Score difference of the game',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  subtitle: TextFormField(
-                                    controller: conditionController,
-                                    keyboardType: TextInputType.number,
-                                    decoration: InputDecoration(
-                                      hintText:
-                                          "Enter the goal difference of the game when the substitution should take place",
-                                      hintStyle: TextStyle(color: Colors.grey),
-                                    ),
-                                    validator: (value) {
-                                      if (value != null &&
-                                          int.tryParse(value) == null) {
-                                        return 'Invalid type (should be an integer)';
-                                      }
-                                      return null;
-                                    },
-                                    autovalidateMode:
-                                        AutovalidateMode.onUserInteraction,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            actions: <Widget>[
-                              TextButton(
-                                child: Text('OK'),
-                                onPressed: () {
-                                  Navigator.of(context).pop();
-                                },
-                              ),
-                              TextButton(
-                                child: Text('Cancel'),
-                                onPressed: () {
-                                  Navigator.of(context).pop();
-                                },
-                              ),
-                            ],
-                          );
-                        },
-                      );
-                      if (minuteController.text.isNotEmpty &&
-                          int.tryParse(minuteController.text) == null) {
-                        if (!context.mounted) return;
-                        context.showSnackBarError(
-                          'The minute of substitution is not valid !',
-                        );
-                      } else if (conditionController.text.isNotEmpty &&
-                          int.tryParse(conditionController.text) == null) {
-                        if (!context.mounted) return;
-                        context.showSnackBarError(
-                          'The condition of substitution is not valid !',
-                        );
-                      } else {
-                        if (!context.mounted) return;
-                        await operationInDB(context, 'INSERT', 'game_orders',
-                            data: {
-                              'id_teamcomp': widget.teamComp.id,
-                              'id_player_out': idSelectedPlayerForSubstitution,
-                              'id_player_in': player.id,
-                              'minute': minuteController.text.isEmpty
-                                  ? null
-                                  : int.parse(minuteController.text),
-                              'condition': conditionController.text.isEmpty
-                                  ? null
-                                  : int.parse(conditionController.text),
-                            },
-                            messageSuccess:
-                                'Successfully set substitution of ${selectedPlayerForSubstitution!.getFullName()} with ${player.getFullName()}');
-                      }
-                      setState(() {
-                        widget.teamComp.selectedPlayerForSubstitution = null;
-                      });
-                    }
-                    if (!context.mounted) return;
-                    Navigator.of(context).pop();
-                  },
-                ),
+                if (!widget.teamComp.isPlayed)
+                  TextButton(
+                    child: Text('Replace during the game'),
+                    onPressed: () async {
+                      Navigator.of(context).pop();
+                      await _orderSubstitution(player);
+                    },
+                  ),
                 TextButton(
                   child: Text('Remove'),
                   onPressed: () async {
@@ -283,10 +171,7 @@ class _PlayerTeamCompCardState extends State<TeamCompPlayerCard> {
         width: widget.width,
         height: widget.width * 1.2,
         child: Card(
-          color: idSelectedPlayerForSubstitution == player.id
-              ? Colors.amber
-              // : Colors.black54,
-              : Colors.grey[850],
+          color: Colors.grey[850],
           elevation: 3.0,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

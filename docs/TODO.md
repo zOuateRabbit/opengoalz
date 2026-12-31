@@ -14,7 +14,7 @@ List of things to do in the future.
 
 ## Medium
 
-- Game Simulation Extra Cases: Handle injuries, substitutions, and free kicks.
+- Game Simulation Extra Cases: Handle injuries and free kicks.
 - Make a trigger on the cash column of the clubs table to perfectly handle money in a closed loop.
 - Add players bonus money depending on the number of goals, assists, best scorer etc...
 - Weather conditions (rain, snow, etc.) that can affect the game.

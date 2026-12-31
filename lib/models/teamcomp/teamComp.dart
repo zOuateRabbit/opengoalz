@@ -1,4 +1,3 @@
-import 'dart:math';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
@@ -14,7 +13,6 @@ part 'teamComp_tab_orders.dart';
 
 class TeamComp {
   List<GameSub> subs = [];
-  Player? selectedPlayerForSubstitution;
 
   TeamComp({
     required this.id,

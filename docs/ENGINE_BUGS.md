@@ -81,5 +81,7 @@ were those of the second world, which had no players at all.
 - `sql/functions/main/main_handle_clubs_bulk.sql` is not the version that runs:
   it is `main_handle_clubs_loops.sql`.
 - The world "Every 3 hours" is stopped since 31 December 2026: its clubs lost all
-  their players by March, for an unknown reason. The game loop skips a world
+  their players between March and July: a year of age lasts 1.75 days there, and
+  they died of old age (70 to 74) without being replaced. Since the retirement at
+  the club (number 5), a youngster replaces them long before that. The game loop skips a world
   whose `multiverses.error` is not empty.

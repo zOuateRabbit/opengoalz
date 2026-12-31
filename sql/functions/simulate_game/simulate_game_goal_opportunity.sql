@@ -43,26 +43,39 @@ DECLARE
     loc_event_type TEXT; -- Event type 'Goal', Opportunity', 'Injury' etc...
     loc_array_team_weights_attack float4[];
     loc_array_team_weights_defense float4[];
-    loc_array_player_ids_attack int8[];
+    loc_array_player_ids_attack int8[]; -- The players on the pitch, by position
     loc_array_player_ids_defense int8[];
+    loc_array_substitutes_attack int4[]; -- Index of the player at each position
+    loc_array_substitutes_defense int4[];
     loc_matrix_player_stats_attack float4[][];
     loc_matrix_player_stats_defense float4[][];
 BEGIN
     IF is_left_club THEN
         loc_array_team_weights_attack := context.loc_array_team_weights_left;
         loc_array_team_weights_defense := context.loc_array_team_weights_right;
-        loc_array_player_ids_attack := context.loc_array_players_id_left;
-        loc_array_player_ids_defense := context.loc_array_players_id_right;
+        loc_array_substitutes_attack := context.loc_array_substitutes_left;
+        loc_array_substitutes_defense := context.loc_array_substitutes_right;
         loc_matrix_player_stats_attack := context.loc_matrix_player_stats_left;
         loc_matrix_player_stats_defense := context.loc_matrix_player_stats_right;
     ELSE
         loc_array_team_weights_attack := context.loc_array_team_weights_right;
         loc_array_team_weights_defense := context.loc_array_team_weights_left;
-        loc_array_player_ids_attack := context.loc_array_players_id_right;
-        loc_array_player_ids_defense := context.loc_array_players_id_left;
+        loc_array_substitutes_attack := context.loc_array_substitutes_right;
+        loc_array_substitutes_defense := context.loc_array_substitutes_left;
         loc_matrix_player_stats_attack := context.loc_matrix_player_stats_right;
         loc_matrix_player_stats_defense := context.loc_matrix_player_stats_left;
     END IF;
+
+    ------ Players on the pitch now, with the substitutions
+    FOR J IN 1..14 LOOP
+        IF is_left_club THEN
+            loc_array_player_ids_attack[J] := context.loc_array_players_id_left[loc_array_substitutes_attack[J]];
+            loc_array_player_ids_defense[J] := context.loc_array_players_id_right[loc_array_substitutes_defense[J]];
+        ELSE
+            loc_array_player_ids_attack[J] := context.loc_array_players_id_right[loc_array_substitutes_attack[J]];
+            loc_array_player_ids_defense[J] := context.loc_array_players_id_left[loc_array_substitutes_defense[J]];
+        END IF;
+    END LOOP;
 --RAISE NOTICE 'Right: %', context.loc_array_team_weights_right;
 --RAISE NOTICE 'Left: %', context.loc_array_team_weights_left;
 
@@ -80,7 +93,7 @@ BEGIN
         IF random_value < (loc_sum / loc_sum_weights_attack) THEN -- Then the attack is on this side
             -- Fetch the attacker of the event
             FOR J IN 1..14 LOOP
-                loc_array_weights[J] := loc_array_attack_multiplier[J] * loc_matrix_side_multiplier[J][I] * loc_matrix_player_stats_attack[J][loc_pos_striking]; -- Calculate the multiplier to fetch players for the event
+                loc_array_weights[J] := loc_array_attack_multiplier[J] * loc_matrix_side_multiplier[J][I] * loc_matrix_player_stats_attack[loc_array_substitutes_attack[J]][loc_pos_striking]; -- Calculate the multiplier to fetch players for the event
             END LOOP;
             
             loc_id_player_attack = simulate_game_fetch_random_player_id_based_on_weight_array(
@@ -92,7 +105,7 @@ BEGIN
             -- Fetch the player who made the pass if an attacker was found
             IF loc_id_player_attack IS NOT NULL THEN
                 FOR J IN 1..14 LOOP
-                    loc_array_weights[J] = loc_array_attack_multiplier[J] * loc_matrix_side_multiplier[J][I] * loc_matrix_player_stats_attack[J][loc_pos_passing]; -- Calculate the multiplier to fetch players for the EVENT
+                    loc_array_weights[J] = loc_array_attack_multiplier[J] * loc_matrix_side_multiplier[J][I] * loc_matrix_player_stats_attack[loc_array_substitutes_attack[J]][loc_pos_passing]; -- Calculate the multiplier to fetch players for the EVENT
                     IF loc_array_player_ids_attack[J] = loc_id_player_attack THEN
                         loc_array_weights[J] = 0; -- Set the attacker to 0 cause he cant be passer
                     END IF;
@@ -107,8 +120,8 @@ BEGIN
 
             -- Fetch the defender of the event
             FOR J IN 1..14 LOOP
-                IF loc_matrix_player_stats_defense[J][loc_pos_defense] + 1 <> 0 THEN
-                    loc_array_weights[J] = loc_array_defense_multiplier[J] * loc_matrix_side_multiplier[J][I] * (1 / (loc_matrix_player_stats_defense[J][loc_pos_defense] + 1)); -- Calculate the multiplier to fetch players for the event
+                IF loc_matrix_player_stats_defense[loc_array_substitutes_defense[J]][loc_pos_defense] + 1 <> 0 THEN
+                    loc_array_weights[J] = loc_array_defense_multiplier[J] * loc_matrix_side_multiplier[J][I] * (1 / (loc_matrix_player_stats_defense[loc_array_substitutes_defense[J]][loc_pos_defense] + 1)); -- Calculate the multiplier to fetch players for the event
                 ELSE
                     loc_array_weights[J] = 0;
                 END IF;

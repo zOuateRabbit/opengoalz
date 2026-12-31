@@ -132,12 +132,12 @@ class _TeamCompsPageState extends State<TeamCompsPage> {
               .order('minute', ascending: true)
               .map((maps) => maps.map((map) => GameSub.fromMap(map)).toList())
               .map((subs) {
-                // for (TeamComp teamComp
-                //     in club.teamComps + club.defaultTeamComps) {
-                //   teamComp.subs = subs
-                //       .where((sub) => sub.idTeamComp == teamComp.id)
-                //       .toList();
-                // }
+                for (TeamComp teamComp
+                    in club.teamComps + club.defaultTeamComps) {
+                  teamComp.subs = subs
+                      .where((sub) => sub.idTeamComp == teamComp.id)
+                      .toList();
+                }
                 return club;
               });
         });

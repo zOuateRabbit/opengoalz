@@ -8,8 +8,8 @@ DECLARE
     rec_game RECORD; -- Record of the game
     loc_array_players_id_left int8[21]; -- Array of players id for 21 slots of players
     loc_array_players_id_right int8[21]; -- Array of players id for 21 slots of players
-    loc_array_substitutes_left int4[21] := ARRAY[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21]; -- Array for storing substitutions
-    loc_array_substitutes_right int4[21] := ARRAY[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21]; -- Array for storing substitutions
+    loc_array_substitutes_left int4[21] := ARRAY[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21]; -- Which player is at each slot (see simulate_game_handle_orders)
+    loc_array_substitutes_right int4[21] := ARRAY[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21]; -- Which player is at each slot (see simulate_game_handle_orders)
     loc_matrix_player_stats_left float4[21][12]; -- Matrix to hold player stats [21 players x {keeper, defense, passes, playmaking, winger, scoring, freekick, motivation, form, experience, stamina, energy}]
     loc_matrix_player_stats_right float4[21][12]; -- Matrix to hold player stats [21 players x {keeper, defense, passes, playmaking, winger, scoring, freekick, motivation, form, experience, stamina, energy}]
     loc_array_team_weights_left float4[7]; -- Array for team weights [left defense, central defense, right defense, midfield, left attack, central attack, right attack]
@@ -168,7 +168,7 @@ BEGIN
 
             ------ Update player to say they are currently playing a game
         UPDATE players SET
-            is_playing = TRUE,
+            id_game_currently_playing = rec_game.id,
             id_games_played = id_games_played || rec_game.id
         WHERE id = ANY(loc_array_players_id_left)
            OR id = ANY(loc_array_players_id_right);
@@ -198,8 +198,8 @@ BEGIN
                 ------ Update players energy
                 FOR I IN 1..21 LOOP
                     ---- Increase energy
-                    loc_matrix_player_stats_left[I][12] := loc_matrix_player_stats_left[I][12] + 10.0 * (1.0 + loc_matrix_player_stats_left[I][11]/100.0);
-                    loc_matrix_player_stats_right[I][12] := loc_matrix_player_stats_right[I][12] + 10.0 * (1.0 + loc_matrix_player_stats_right[I][11]/100.0);
+                    loc_matrix_player_stats_left[I][12] := LEAST(100, loc_matrix_player_stats_left[I][12] + 10.0 * (1.0 + loc_matrix_player_stats_left[I][11]/100.0));
+                    loc_matrix_player_stats_right[I][12] := LEAST(100, loc_matrix_player_stats_right[I][12] + 10.0 * (1.0 + loc_matrix_player_stats_right[I][11]/100.0));
                 END LOOP;
 
             ELSEIF loc_period_game = 3 THEN
@@ -219,8 +219,8 @@ BEGIN
                 ------ Update players energy
                 FOR I IN 1..21 LOOP
                     ---- Increase energy
-                    loc_matrix_player_stats_left[I][12] := loc_matrix_player_stats_left[I][12] + 5.0 * (1.0 + loc_matrix_player_stats_left[I][11]/100.0);
-                    loc_matrix_player_stats_right[I][12] := loc_matrix_player_stats_right[I][12] + 5.0 * (1.0 + loc_matrix_player_stats_right[I][11]/100.0);
+                    loc_matrix_player_stats_left[I][12] := LEAST(100, loc_matrix_player_stats_left[I][12] + 5.0 * (1.0 + loc_matrix_player_stats_left[I][11]/100.0));
+                    loc_matrix_player_stats_right[I][12] := LEAST(100, loc_matrix_player_stats_right[I][12] + 5.0 * (1.0 + loc_matrix_player_stats_right[I][11]/100.0));
                 END LOOP;
 
             ELSE
@@ -232,8 +232,8 @@ BEGIN
                 ------ Update players energy
                 FOR I IN 1..21 LOOP
                     ---- Increase energy
-                    loc_matrix_player_stats_left[I][12] := loc_matrix_player_stats_left[I][12] + 5.0 * (1.0 + loc_matrix_player_stats_left[I][11]/100.0);
-                    loc_matrix_player_stats_right[I][12] := loc_matrix_player_stats_right[I][12] + 5.0 * (1.0 + loc_matrix_player_stats_right[I][11]/100.0);
+                    loc_matrix_player_stats_left[I][12] := LEAST(100, loc_matrix_player_stats_left[I][12] + 5.0 * (1.0 + loc_matrix_player_stats_left[I][11]/100.0));
+                    loc_matrix_player_stats_right[I][12] := LEAST(100, loc_matrix_player_stats_right[I][12] + 5.0 * (1.0 + loc_matrix_player_stats_right[I][11]/100.0));
                 END LOOP;
             END IF;
 
@@ -247,28 +247,54 @@ BEGIN
      
                 ------------------------------------------------------------------------
                 ------------------------------------------------------------------------
-                ------ Handle orders
-                -- Handle orders for left club
-                -- loc_array_substitutes_left := simulate_game_handle_orders(
-                --     inp_teamcomp_id := rec_game.id_teamcomp_club_left,
-                --     array_players_id := loc_array_players_id_left,
-                --     array_substitutes := loc_array_substitutes_left,
-                --     game_minute := loc_minute_game,
-                --     game_period := loc_period_game,
-                --     period_start := loc_date_start_period,
-                --     score := loc_score_left - loc_score_right,
-                --     game := rec_game);
+                ------ Substitutions: the orders of the managers
+                IF rec_game.username_club_left IS NOT NULL THEN
+                    loc_array_substitutes_left := simulate_game_handle_orders(
+                        inp_id_game := rec_game.id,
+                        inp_id_club := rec_game.id_club_left,
+                        inp_id_teamcomp := rec_game.id_teamcomp_club_left,
+                        inp_array_players_id := loc_array_players_id_left,
+                        inp_array_substitutes := loc_array_substitutes_left,
+                        inp_period := loc_period_game,
+                        inp_minute := loc_minute_game,
+                        inp_date_start_period := loc_date_start_period,
+                        inp_score := loc_score_left - loc_score_right);
+                ------ The clubs without a manager replace their tired players
+                ELSIF loc_period_game = 2 AND loc_minute_game IN (60, 70, 80) THEN
+                    loc_array_substitutes_left := simulate_game_bot_substitutions(
+                        inp_id_game := rec_game.id,
+                        inp_id_club := rec_game.id_club_left,
+                        inp_array_players_id := loc_array_players_id_left,
+                        inp_array_substitutes := loc_array_substitutes_left,
+                        inp_matrix_player_stats := loc_matrix_player_stats_left,
+                        inp_period := loc_period_game,
+                        inp_minute := loc_minute_game,
+                        inp_date_start_period := loc_date_start_period);
+                END IF;
 
-                -- -- Handle orders for right club
-                -- loc_array_substitutes_right := simulate_game_handle_orders(
-                --     inp_teamcomp_id := rec_game.id_teamcomp_club_right,
-                --     array_players_id := loc_array_players_id_right,
-                --     array_substitutes := loc_array_substitutes_right,
-                --     game_minute := loc_minute_game,
-                --     game_period := loc_period_game,
-                --     period_start := loc_date_start_period,
-                --     score := loc_score_right - loc_score_left,
-                --     game := rec_game);
+                IF rec_game.username_club_right IS NOT NULL THEN
+                    loc_array_substitutes_right := simulate_game_handle_orders(
+                        inp_id_game := rec_game.id,
+                        inp_id_club := rec_game.id_club_right,
+                        inp_id_teamcomp := rec_game.id_teamcomp_club_right,
+                        inp_array_players_id := loc_array_players_id_right,
+                        inp_array_substitutes := loc_array_substitutes_right,
+                        inp_period := loc_period_game,
+                        inp_minute := loc_minute_game,
+                        inp_date_start_period := loc_date_start_period,
+                        inp_score := loc_score_right - loc_score_left);
+                ------ The clubs without a manager replace their tired players
+                ELSIF loc_period_game = 2 AND loc_minute_game IN (60, 70, 80) THEN
+                    loc_array_substitutes_right := simulate_game_bot_substitutions(
+                        inp_id_game := rec_game.id,
+                        inp_id_club := rec_game.id_club_right,
+                        inp_array_players_id := loc_array_players_id_right,
+                        inp_array_substitutes := loc_array_substitutes_right,
+                        inp_matrix_player_stats := loc_matrix_player_stats_right,
+                        inp_period := loc_period_game,
+                        inp_minute := loc_minute_game,
+                        inp_date_start_period := loc_date_start_period);
+                END IF;
 
                 ------ Calculate the weights (Array of 7 floats: LeftDefense, CentralDefense, RightDefense, MidField, LeftAttack, CentralAttack, RightAttack)
                 ---- Initialize the team weights
