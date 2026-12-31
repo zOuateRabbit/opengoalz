@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:opengoalz/functions/loadingCircularAndText.dart';
 import 'package:opengoalz/models/club/others/clubCashListTile.dart';
+import 'package:opengoalz/models/player/transfer/check_bid.dart';
 import 'package:opengoalz/models/player/transfer/player_transfer_list_tile.dart';
 import 'package:opengoalz/models/transfer_bid.dart';
 import 'package:rxdart/rxdart.dart';
@@ -30,6 +31,7 @@ class _PlayerTransferBidDialogBoxState
   final TextEditingController _bidController = TextEditingController();
   int? _bidAmount;
   int? _bidMinimum;
+  TransferBid? _highestBid;
   String? _bidErrorMessage;
 
   @override
@@ -57,13 +59,10 @@ class _PlayerTransferBidDialogBoxState
               .map((maps) =>
                   maps.map((map) => TransferBid.fromMap(map)).toList())
               .map((List<TransferBid> transfersBids) {
-                if (transfersBids.isEmpty) {
-                  _bidMinimum = player.transferPrice!.abs();
-                } else {
-                  _bidMinimum = (transfersBids.last.amount * 1.01).ceil();
-                  player.transferBids.clear();
-                  player.transferBids.addAll(transfersBids);
-                }
+                // Sorted by date: the last one is the highest
+                _highestBid = transfersBids.lastOrNull;
+                _bidMinimum = minimumBid(_highestBid, player.transferPrice);
+                player.transferBids = transfersBids;
                 _bidController.text = _bidMinimum.toString();
                 return player;
               });
@@ -121,31 +120,16 @@ class _PlayerTransferBidDialogBoxState
   }
 
   String? _validateBid() {
-    if (_bidController.text.isEmpty) {
-      _bidAmount = null;
-      return 'Please enter a valid bid amount';
-    }
-    _bidAmount = int.tryParse(_bidController.text);
-    if (_bidAmount == null) {
-      return 'Invalid bid amount';
-    }
-
-    if (_bidAmount! < _bidMinimum!) {
-      _bidAmount = null;
-      return 'Bid amount must be at least $_bidMinimum';
-    }
-
-    if (_bidAmount! >
-        Provider.of<UserSessionProvider>(context, listen: false)
-            .user
-            .selectedClub!
-            .clubData
-            .cash) {
-      _bidAmount = null;
-      return 'Insufficient funds to place a bid of $_bidAmount';
-    }
-
-    return null;
+    final club = Provider.of<UserSessionProvider>(context, listen: false)
+        .user
+        .selectedClub!;
+    final (:amount, :error) = checkBid(
+      _bidController.text,
+      minimum: _bidMinimum ?? 0,
+      cash: cashForBid(_highestBid, idClub: club.id, cash: club.clubData.cash),
+    );
+    _bidAmount = amount;
+    return error;
   }
 
   @override
