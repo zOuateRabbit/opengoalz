@@ -32,7 +32,7 @@ class FinancesPage extends StatefulWidget {
 }
 
 class _FinancesPageState extends State<FinancesPage> {
-  late Stream<List<ClubData>> _ClubDataHistoryStream;
+  late Future<List<ClubData>> _weeks;
   bool _showCashCurve = true;
   bool _showRevenuesCurve = true;
   bool _showExpensesCurve = true;
@@ -53,8 +53,7 @@ class _FinancesPageState extends State<FinancesPage> {
 
   @override
   void initState() {
-    _ClubDataHistoryStream =
-        ClubData.streamClubDataHistory(widget.club.id).map((data) {
+    _weeks = ClubData.fetchWeeks(widget.club.id).then((data) {
       _clubDataHistory = [
         ...data,
         widget.club.clubData
@@ -123,8 +122,8 @@ class _FinancesPageState extends State<FinancesPage> {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<List<ClubData>>(
-      stream: _ClubDataHistoryStream,
+    return FutureBuilder<List<ClubData>>(
+      future: _weeks,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return loadingCircularAndText('Loading club history...');

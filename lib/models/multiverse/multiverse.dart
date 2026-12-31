@@ -1,4 +1,6 @@
 import 'package:opengoalz/constants.dart';
+import 'package:opengoalz/functions/live_query.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class Multiverse {
   final int id;
@@ -51,33 +53,29 @@ class Multiverse {
     );
   }
 
-  // static Future<Multiverse?> fromId(int id) async {
-  //   try {
-  //     final map = await supabase
-  //         .from('multiverses')
-  //         .select()
-  //         .eq('id', id)
-  //         .maybeSingle();
-
-  //     if (map == null) {
-  //       return null;
-  //     }
-
-  //     return Multiverse.fromMap(map);
-  //   } catch (e) {
-  //     print('Error fetching multiverse: $e');
-  //     return null;
-  //   }
-  // }
-
-  /// Use this with StreamBuilder for live updates.
-  /// The channel is opened when the stream is listened to and closed
-  /// automatically when StreamBuilder disposes (widget leaves the tree).
-  static Stream<Multiverse?> streamFromId(int id) {
-    return supabase
-        .from('multiverses')
-        .stream(primaryKey: ['id'])
-        .eq('id', id)
-        .map((maps) => maps.isNotEmpty ? Multiverse.fromMap(maps.first) : null);
+  static Future<Multiverse?> fetch(int id) async {
+    final map =
+        await supabase.from('multiverses').select().eq('id', id).maybeSingle();
+    return map == null ? null : Multiverse.fromMap(map);
   }
+
+  /// Use this with LiveBuilder for live updates
+  static Stream<Multiverse?> streamFromId(int id) => liveQuery(
+        fetch: () => fetch(id),
+        watch: (onChange) => watchRows(
+            supabase,
+            'multiverses',
+            PostgresChangeFilter(
+                type: PostgresChangeFilterType.eq, column: 'id', value: id),
+            onChange),
+      );
+
+  /// All the worlds, live
+  static Stream<List<Multiverse>> streamAll() => liveQuery(
+        fetch: () async {
+          final rows = await supabase.from('multiverses').select();
+          return rows.map(Multiverse.fromMap).toList();
+        },
+        watch: (onChange) => watchRows(supabase, 'multiverses', null, onChange),
+      );
 }

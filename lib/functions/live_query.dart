@@ -58,9 +58,9 @@ Stream<T> liveQuery<T>({
 
 int _numberChannels = 0;
 
-/// Watches the rows of a [table] with this [filter], for [liveQuery]
+/// Watches the rows of a [table], all or with this [filter], for [liveQuery]
 VoidCallback watchRows(SupabaseClient client, String table,
-    PostgresChangeFilter filter, VoidCallback onChange) {
+    PostgresChangeFilter? filter, VoidCallback onChange) {
   bool wasConnected = false;
   final channel = client
       .channel('watch_${table}_${_numberChannels++}')

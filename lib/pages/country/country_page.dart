@@ -3,6 +3,7 @@ import 'package:opengoalz/functions/loadingCircularAndText.dart';
 import 'package:opengoalz/models/club/class/club.dart';
 import 'package:opengoalz/models/club/others/clubHelper.dart';
 import 'package:opengoalz/models/country.dart';
+import 'package:opengoalz/models/country_service.dart';
 import 'package:flutter/material.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/models/multiverse/multiverse.dart';
@@ -17,7 +18,6 @@ import 'package:opengoalz/widgets/goBack_tool_tip.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
 import 'package:provider/provider.dart';
-import 'package:rxdart/rxdart.dart';
 import 'dart:async';
 import 'package:opengoalz/widgets/error_with_back_button.dart';
 
@@ -42,7 +42,7 @@ class CountryPage extends StatefulWidget {
 
 class _CountryPageState extends State<CountryPage>
     with SingleTickerProviderStateMixin {
-  late Stream<Country> _countryStream; // Define the stream
+  late Future<Country> _country;
   late TabController _tabController; // Add TabController
   Multiverse? _selectedMultiverse; // Add the multiverse
   Country? _selectedCountry; // Add the selected country
@@ -59,59 +59,18 @@ class _CountryPageState extends State<CountryPage>
     fetchCountry(widget.idCountry); // Fetch the country
   }
 
-  Future<void> fetchCountry(int idCountry) async {
-    _countryStream = supabase
-        .from('countries')
-        .stream(primaryKey: ['id'])
-        .eq('id', idCountry)
-        .map((maps) => Country.fromMap(maps.first))
-
-        /// Fetch the clubs belonging to the country
-        .switchMap((Country country) {
-          return supabase
-              .from('clubs')
-              .stream(primaryKey: ['id'])
-              .eq('id_country', country.id)
-              .order('elo_points', ascending: false)
-              .map((maps) => maps
-                  .map((map) => Club.fromMap(
-                      map,
-                      Provider.of<UserSessionProvider>(context, listen: false)
-                          .user))
-                  .toList())
-              .map((clubs) {
-                country.clubsAll = clubs;
-                return country;
-              });
-        })
-
-        /// Fetch the players belonging to the country
-        .switchMap((Country country) {
-          return supabase
-              .from('players')
-              .stream(primaryKey: ['id'])
-              .eq('id_country', country.id)
-              .order('performance_score_real', ascending: false)
-              .map((maps) => maps
-                  .map((map) => Player.fromMap(
-                      map,
-                      Provider.of<UserSessionProvider>(context, listen: false)
-                          .user))
-                  .toList())
-              .map((players) {
-                country.playersAll = players;
-                return country;
-              });
-        });
+  void fetchCountry(int idCountry) {
+    _country = countryService.fetchCountryPage(idCountry,
+        Provider.of<UserSessionProvider>(context, listen: false).user);
   }
 
   Future<void> setMultiverse(int? idMultiverse) async {
     if (idMultiverse == null) {
       _selectedMultiverse = null;
     } else {
-      _selectedMultiverse = await Multiverse.streamFromId(idMultiverse).first;
+      _selectedMultiverse = await Multiverse.fetch(idMultiverse);
     }
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   @override
@@ -122,8 +81,8 @@ class _CountryPageState extends State<CountryPage>
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<Country>(
-      stream: _countryStream,
+    return FutureBuilder<Country>(
+      future: _country,
       builder: (context, AsyncSnapshot<Country> snapshot) {
         if (snapshot.hasError) {
           return ErrorWithBackButton(errorMessage: snapshot.error.toString());

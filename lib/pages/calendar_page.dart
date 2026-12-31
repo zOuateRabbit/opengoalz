@@ -12,7 +12,6 @@ import 'package:flutter/material.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
-import 'package:rxdart/rxdart.dart';
 import 'package:opengoalz/widgets/error_with_back_button.dart';
 
 class CalendarPage extends StatefulWidget {
@@ -30,7 +29,7 @@ class CalendarPage extends StatefulWidget {
 }
 
 class _CalendarPageState extends State<CalendarPage> {
-  late final Stream<Club> _clubStream;
+  late final Future<Club> _club;
   CalendarFormat _calendarFormat = CalendarFormat.week;
   DateTime _focusedDay = DateTime.now();
   DateTime _selectedDay = DateTime.now();
@@ -39,28 +38,18 @@ class _CalendarPageState extends State<CalendarPage> {
 
   @override
   void initState() {
-    _clubStream = supabase
+    final user = Provider.of<UserSessionProvider>(context, listen: false).user;
+    _club = supabase
         .from('clubs')
-        .stream(primaryKey: ['id'])
+        .select('*, multiverses(*)')
         .eq('id', widget.idClub)
-        .map((maps) => maps
-            .map((map) => Club.fromMap(map,
-                Provider.of<UserSessionProvider>(context, listen: false).user))
-            .first)
-        .switchMap((Club club) {
-          return supabase
-              .from('multiverses')
-              .stream(primaryKey: ['id'])
-              .eq('id', club.idMultiverse)
-              .map((maps) => maps.map((map) => Multiverse.fromMap(map)).first)
-              .map((Multiverse multiverse) {
-                club.multiverse = multiverse;
-
-                _eventGames = seasonCalendar(multiverse);
-                _selectedEvents = _getEventsOfSelectedDay(_selectedDay);
-                return club;
-              });
-        });
+        .single()
+        .then((row) {
+      final multiverse = Multiverse.fromMap(row['multiverses']);
+      _eventGames = seasonCalendar(multiverse);
+      _selectedEvents = _getEventsOfSelectedDay(_selectedDay);
+      return Club.fromMap(row, user)..multiverse = multiverse;
+    });
 
     super.initState();
   }
@@ -73,8 +62,8 @@ class _CalendarPageState extends State<CalendarPage> {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder(
-      stream: _clubStream,
+    return FutureBuilder(
+      future: _club,
       builder: (context, AsyncSnapshot<Club> snapshot) {
         if (snapshot.hasError) {
           return ErrorWithBackButton(errorMessage: snapshot.error.toString());

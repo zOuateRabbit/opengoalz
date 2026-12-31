@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -20,7 +19,6 @@ class PlayerCardStatsWidget extends StatefulWidget {
 }
 
 class _PlayerCardStatsWidgetState extends State<PlayerCardStatsWidget> {
-  late final StreamSubscription<List<Map>> _historicStatsSubscription;
   int _playerHistoricStatsLength = 0; // Initialize with default value
   int _weekOffsetToCompareWithNow = 0; // Initialize with default value
   List<Map> listPlayerHistoricStats = [];
@@ -30,25 +28,26 @@ class _PlayerCardStatsWidgetState extends State<PlayerCardStatsWidget> {
   void initState() {
     super.initState();
 
-    _historicStatsSubscription = supabase
-        .from('players_history_stats')
-        .stream(primaryKey: ['id'])
-        .eq('id_player', widget.player.id)
-        .order('created_at', ascending: true)
-        .listen((data) {
-          setState(() {
-            listPlayerHistoricStats = data;
-            _playerHistoricStatsLength = listPlayerHistoricStats.length;
-            _weekOffsetToCompareWithNow =
-                max(0, min(15, _playerHistoricStatsLength) - 1);
-          });
-        }, onError: (Object error) => debugPrint('History of stats: $error'));
+    _loadHistoricStats();
   }
 
-  @override
-  void dispose() {
-    _historicStatsSubscription.cancel();
-    super.dispose();
+  Future<void> _loadHistoricStats() async {
+    try {
+      final data = await supabase
+          .from('players_history_stats')
+          .select()
+          .eq('id_player', widget.player.id)
+          .order('created_at', ascending: true);
+      if (!mounted) return;
+      setState(() {
+        listPlayerHistoricStats = data;
+        _playerHistoricStatsLength = listPlayerHistoricStats.length;
+        _weekOffsetToCompareWithNow =
+            max(0, min(15, _playerHistoricStatsLength) - 1);
+      });
+    } catch (error) {
+      debugPrint('History of stats: $error');
+    }
   }
 
   @override

@@ -35,7 +35,7 @@ class _CreationDialogBox_Player extends State<CreationDialogBox_Player> {
   }
 
   Future<void> initializeMultiverse() async {
-    final multiverse = await Multiverse.streamFromId(1).first;
+    final multiverse = await Multiverse.fetch(1);
     if (mounted) {
       setState(() {
         _selectedMultiverse = multiverse;

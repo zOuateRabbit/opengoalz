@@ -92,8 +92,7 @@ class PlayerSearchCriterias {
     }
 
     try {
-      final multiverse =
-          await Multiverse.streamFromId(selectedClub.idMultiverse).first;
+      final multiverse = await Multiverse.fetch(selectedClub.idMultiverse);
       if (multiverse == null) {
         if (!context.mounted) return;
         context.showSnackBarError('Failed to fetch default multiverse');

@@ -55,10 +55,11 @@ class LeaguePageStatsTab extends StatelessWidget {
         id: playersIds.join(','),
         open: () => supabase
             .from('players')
-            .stream(primaryKey: ['id'])
+            .select()
             .inFilter('id', playersIds)
-            .map((maps) =>
-                maps.map((map) => Player.fromMap(map, user)).toList()),
+            .then(
+                (rows) => rows.map((row) => Player.fromMap(row, user)).toList())
+            .asStream(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return loadingCircularAndText('Loading top scorers and assists');

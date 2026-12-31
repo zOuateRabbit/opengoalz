@@ -4,6 +4,7 @@ import 'package:opengoalz/models/club/class/club.dart';
 import 'package:opengoalz/models/club/class/club_widgets.dart';
 import 'package:opengoalz/models/club/others/clubHelper.dart';
 import 'package:opengoalz/models/country.dart';
+import 'package:opengoalz/models/country_service.dart';
 import 'package:flutter/material.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/models/multiverse/multiverse.dart';
@@ -37,7 +38,7 @@ class ContinentPage extends StatefulWidget {
 
 class _ContinentPageState extends State<ContinentPage>
     with SingleTickerProviderStateMixin {
-  late Stream<List<Country>> _countriesStream;
+  late final Future<List<Country>> _countries;
   late TabController _tabController;
   Multiverse? _selectedMultiverse;
 
@@ -46,48 +47,16 @@ class _ContinentPageState extends State<ContinentPage>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     setMultiverse(widget.idMultiverse);
-    fetchCountries(widget.nameContinent);
-  }
-
-  Future<void> fetchCountries(String nameContinent) async {
-    _countriesStream = supabase
-            .from('countries')
-            .stream(primaryKey: ['id'])
-            .eq('continent', nameContinent)
-            .map((maps) => maps.map((map) => Country.fromMap(map)).toList())
-        // .switchMap(
-        //   (List<Country> countries) {
-        //     return supabase
-        //         .from('clubs')
-        //         .stream(primaryKey: ['id'])
-        //         .inFilter(
-        //             'id_country',
-        //             countries
-        //                 .map((country) => country.id)
-        //                 .toSet()
-        //                 .toList()
-        //                 .cast<Object>())
-        //         .map((maps) => maps.map((map) => Club.fromMap(map)).toList())
-        //         .map((List<Club> clubs) {
-        //           return countries.map((country) {
-        //             country.clubsAll = clubs
-        //                 .where((club) => club.idCountry == country.id)
-        //                 .toList();
-        //             return country;
-        //           }).toList();
-        //         });
-        //   },
-        // )
-        ;
+    _countries = countryService.fetchCountries(continent: widget.nameContinent);
   }
 
   Future<void> setMultiverse(int? idMultiverse) async {
     if (idMultiverse == null) {
       _selectedMultiverse = null;
     } else {
-      _selectedMultiverse = await Multiverse.streamFromId(idMultiverse).first;
+      _selectedMultiverse = await Multiverse.fetch(idMultiverse);
     }
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   @override
@@ -98,8 +67,8 @@ class _ContinentPageState extends State<ContinentPage>
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<List<Country>>(
-      stream: _countriesStream,
+    return FutureBuilder<List<Country>>(
+      future: _countries,
       builder: (context, AsyncSnapshot<List<Country>> snapshot) {
         if (snapshot.hasError) {
           return ErrorWithBackButton(errorMessage: snapshot.error.toString());

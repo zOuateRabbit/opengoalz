@@ -2,6 +2,7 @@ import 'package:country_flags/country_flags.dart';
 import 'package:flutter/material.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/models/country.dart';
+import 'package:opengoalz/models/country_service.dart';
 import 'package:opengoalz/pages/country/country_page.dart';
 import 'package:opengoalz/widgets/continent_display_widget.dart';
 import 'package:opengoalz/widgets/live_builder.dart';
@@ -28,11 +29,7 @@ class CountryTileFromId extends StatelessWidget {
 
     return LiveBuilder<Country>(
       id: idCountry,
-      open: () => supabase
-          .from('countries')
-          .stream(primaryKey: ['id'])
-          .eq('id', idCountry!)
-          .map((maps) => maps.map((map) => Country.fromMap(map)).first),
+      open: () => countryService.fetchCountry(idCountry!).asStream(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const _CountryLoadingWidget();

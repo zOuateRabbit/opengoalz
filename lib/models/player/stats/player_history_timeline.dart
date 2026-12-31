@@ -15,23 +15,23 @@ class PlayerHistoryTimeline extends StatefulWidget {
 }
 
 class _PlayerHistoryTimelineState extends State<PlayerHistoryTimeline> {
-  late Stream<List<Map>> _playerHistoryStream;
+  late Future<List<Map>> _playerHistory;
 
   @override
   void initState() {
     super.initState();
 
-    _playerHistoryStream = supabase
+    _playerHistory = supabase
         .from('players_history')
-        .stream(primaryKey: ['id'])
+        .select()
         .eq('id_player', widget.player.id)
         .order('created_at');
   }
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<List<Map>>(
-      stream: _playerHistoryStream,
+    return FutureBuilder<List<Map>>(
+      future: _playerHistory,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return loadingCircularAndText('Loading player history');

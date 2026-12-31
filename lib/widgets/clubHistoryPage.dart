@@ -16,15 +16,15 @@ class ClubHistoryPage extends StatefulWidget {
 }
 
 class _ClubHistoryPageState extends State<ClubHistoryPage> {
-  late Stream<List<Map>> _ClubDataHistoryStream;
+  late Future<List<Map>> _clubHistory;
 
   @override
   void initState() {
     super.initState();
 
-    _ClubDataHistoryStream = supabase
+    _clubHistory = supabase
         .from('clubs_history')
-        .stream(primaryKey: ['id'])
+        .select()
         .eq('id_club', widget.club.id)
         .order('created_at');
   }
@@ -40,8 +40,8 @@ class _ClubHistoryPageState extends State<ClubHistoryPage> {
           ],
         ),
       ),
-      body: StreamBuilder<List<Map>>(
-        stream: _ClubDataHistoryStream,
+      body: FutureBuilder<List<Map>>(
+        future: _clubHistory,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return loadingCircularAndText('Loading club history...');

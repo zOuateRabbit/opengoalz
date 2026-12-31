@@ -45,28 +45,25 @@ class _MultiversePageState extends State<MultiversePage>
   @override
   void initState() {
     _tabController = TabController(length: 2, vsync: this);
-    _multiverseStream = supabase
-        .from('multiverses')
-        .stream(primaryKey: ['id'])
-        .map((maps) => maps.map((map) => Multiverse.fromMap(map)).toList())
-        .map((List<Multiverse> multiverses) {
-          if (_isFirstLoad && widget.idMultiverse != null) {
-            for (Multiverse multiverse in multiverses) {
-              if (multiverse.id == widget.idMultiverse) {
-                _selectedMultiverse = multiverse;
-                _tabController.animateTo(1); // Open the second tab
-                break;
-              }
-            }
+    _multiverseStream =
+        Multiverse.streamAll().map((List<Multiverse> multiverses) {
+      if (_isFirstLoad && widget.idMultiverse != null) {
+        for (Multiverse multiverse in multiverses) {
+          if (multiverse.id == widget.idMultiverse) {
+            _selectedMultiverse = multiverse;
+            _tabController.animateTo(1); // Open the second tab
+            break;
           }
-          _isFirstLoad = false;
+        }
+      }
+      _isFirstLoad = false;
 
-          if (_selectedMultiverse != null) {
-            _calculateEventGames(_selectedMultiverse!);
-            _selectedEvents = _getEventsOfSelectedDay(_selectedDay);
-          }
-          return multiverses;
-        });
+      if (_selectedMultiverse != null) {
+        _calculateEventGames(_selectedMultiverse!);
+        _selectedEvents = _getEventsOfSelectedDay(_selectedDay);
+      }
+      return multiverses;
+    });
     super.initState();
   }
 

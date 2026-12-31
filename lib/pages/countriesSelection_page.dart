@@ -1,5 +1,6 @@
 import 'package:opengoalz/functions/loadingCircularAndText.dart';
 import 'package:opengoalz/models/country.dart';
+import 'package:opengoalz/models/country_service.dart';
 import 'package:flutter/material.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/extensionBuildContext.dart';
@@ -22,7 +23,7 @@ class CountriesSelectionPage extends StatefulWidget {
 }
 
 class _CountriesSelectionPageState extends State<CountriesSelectionPage> {
-  late final Stream<List<Country>> _countriesStream;
+  late final Future<List<Country>> _countries;
   bool _isSearching = false;
   String _searchQuery = '';
   List<Country> _filteredCountries = [];
@@ -30,9 +31,7 @@ class _CountriesSelectionPageState extends State<CountriesSelectionPage> {
 
   @override
   void initState() {
-    _countriesStream = supabase.from('countries').stream(primaryKey: [
-      'id'
-    ]).map((maps) => maps.map((map) => Country.fromMap(map)).toList());
+    _countries = countryService.fetchCountries();
 
     super.initState();
   }
@@ -72,8 +71,8 @@ class _CountriesSelectionPageState extends State<CountriesSelectionPage> {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder(
-      stream: _countriesStream,
+    return FutureBuilder(
+      future: _countries,
       builder: (context, AsyncSnapshot<List<Country>> snapshot) {
         if (snapshot.hasError) {
           return ErrorWithBackButton(errorMessage: snapshot.error.toString());

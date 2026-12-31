@@ -10,7 +10,6 @@ import 'package:opengoalz/models/playerFavorite/player_favorite.dart';
 import 'package:opengoalz/models/playerPoaching/player_poaching.dart';
 import 'package:opengoalz/models/profile.dart';
 import 'package:opengoalz/models/teamcomp/teamComp.dart';
-import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/models/player/class/player.dart';
 
 class Club {
@@ -110,17 +109,6 @@ class Club {
   //     return null;
   //   }
   // }
-
-  /// Use this with StreamBuilder for live updates.
-  /// The channel is opened when the stream is listened to and closed
-  /// automatically when StreamBuilder disposes (widget leaves the tree).
-  static Stream<Club?> streamFromId(int id, Profile user) {
-    return supabase
-        .from('clubs')
-        .stream(primaryKey: ['id'])
-        .eq('id', id)
-        .map((maps) => maps.isNotEmpty ? Club.fromMap(maps.first, user) : null);
-  }
 
   /// Parse PostGIS geography point from WKB hex string
   static (double, double)? _parsePostgisGeographyPoint(String hexString) {

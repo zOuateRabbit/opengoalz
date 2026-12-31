@@ -82,17 +82,15 @@ class ClubData {
         expensesTrainingTarget = map['expenses_training_target'],
         expensesScoutsTarget = map['expenses_scouts_target'];
 
-  // Method to stream club data history from Supabase
-  static Stream<List<ClubData>> streamClubDataHistory(int clubId) {
-    return supabase
+  // Method to fetch the weeks of the club, the oldest first
+  static Future<List<ClubData>> fetchWeeks(int clubId) async {
+    final rows = await supabase
         .from('clubs_history_weekly')
-        .stream(primaryKey: ['id'])
+        .select()
         .eq('id_club', clubId)
-        .order('week_number')
         .order('season_number', ascending: true)
-        .map((maps) {
-          return maps.map((map) => ClubData.fromMap(map)).toList();
-        });
+        .order('week_number', ascending: true);
+    return rows.map(ClubData.fromMap).toList();
   }
 
   // Method to show club history dialog box
