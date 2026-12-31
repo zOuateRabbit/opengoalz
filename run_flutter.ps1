@@ -46,6 +46,17 @@ if (@($dartDefineArgs).Count -ne $appVariables.Count) {
     exit 1
 }
 
+# Flutter from the PATH, or the one installed with FVM
+$flutter = "flutter"
+if (-not (Get-Command $flutter -ErrorAction SilentlyContinue)) {
+    $flutter = "$PSScriptRoot\.fvm\versions\stable\bin\flutter.bat", "$HOME\fvm\versions\stable\bin\flutter.bat" |
+        Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $flutter) {
+        Write-Error "Flutter not found: neither in the PATH, nor installed with FVM (fvm install stable)."
+        exit 1
+    }
+}
+
 # Run flutter using argument array (safe, no injection risk)
 Write-Host "Running: flutter run -d $Device with --dart-define arguments from .env (values hidden)"
-& flutter run -d $Device @dartDefineArgs
+& $flutter run -d $Device @dartDefineArgs
