@@ -102,7 +102,7 @@ BEGIN
                 10 * random(), -- Keeper
                 loc_tmp + 10 * (1 + random()), -- Defense
                 loc_tmp + 10 * (1 + random()), -- Passes
-                loc_tmp * 10 * random(), -- Playmaking
+                loc_tmp + 10 * random(), -- Playmaking
                 10 * random(), -- Winger
                 10 * random(), -- Scoring
                 10 * random()] -- Freekick

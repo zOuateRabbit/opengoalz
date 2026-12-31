@@ -1,9 +1,10 @@
-# Bugs found in the engine, not fixed yet
+# Bugs found in the engine
 
-Found by reading the live functions on 30 December 2026. Nothing has been
-changed in the database. The most important first.
+Found by reading the live functions on 30 December 2026. 1 to 3 were fixed on
+31 December 2026 (`sql/migrations/20261231_fix_engine_scores.sql`, test:
+`tests/test_engine_scores.sql`). The others are still there.
 
-## 1. The performance score mixes up the stats
+## 1. ✅ The performance score mixes up the stats
 
 `trigger_players_stats_update_recalculate_all` gives the stats in the order
 keeper, defense, **playmaking, passes, scoring, freekick, winger**, but
@@ -15,21 +16,23 @@ kicks as scoring.
   wrong ones. 358 of the 1,835 players in a club move in or out of its best 11.
 - Fix: the right order in the 2 arrays, then one update of all the players.
 
-## 2. Centre backs created with an impossible playmaking
+## 2. ✅ Centre backs created with an impossible playmaking
 
 `players_create_player`: `loc_tmp * 10 * random()` instead of
 `loc_tmp + 10 * random()`, for shirt numbers 4, 5 and 14.
 
 - Effect: 231 players of 105 clubs above 100 in playmaking, up to 576. They
   dominate the midfield and ask for a huge salary.
-- Fix: the `+`, and a decision on the existing players.
+- Fix: the `+`. The 417 existing players above 100 (free ones included) got
+  their passes - 10, what the right formula gives on average.
 
-## 3. Poached players give no discount
+## 3. ✅ Poached players give no discount
 
 `transfers_handle_transfers` resets the affinity to 0 before using it to lower
 the salary.
 
-- Fix: move the reset after the update of the player.
+- Fix: the reset comes after the update of the player. The affinity counts from
+  0 to 100, so that the salary always stays above 0.
 
 ## 4. No more free club: the last user can't take one over
 

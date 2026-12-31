@@ -7,16 +7,17 @@ AS $function$
 BEGIN
 
 -- Update the players table with recalculated values
+-- (the order of the stats is the one of players_calculate_player_weight)
 UPDATE players SET
     performance_score_real = players_calculate_player_best_weight(
         ARRAY[
-            NEW.keeper, NEW.defense, NEW.playmaking, NEW.passes, NEW.scoring, NEW.freekick, NEW.winger,
+            NEW.keeper, NEW.defense, NEW.passes, NEW.playmaking, NEW.winger, NEW.scoring, NEW.freekick,
             NEW.motivation, NEW.form, NEW.experience, 100, NEW.stamina
         ]
     ),
     performance_score_theoretical = players_calculate_player_best_weight(
         ARRAY[
-            NEW.keeper, NEW.defense, NEW.playmaking, NEW.passes, NEW.scoring, NEW.freekick, NEW.winger,
+            NEW.keeper, NEW.defense, NEW.passes, NEW.playmaking, NEW.winger, NEW.scoring, NEW.freekick,
             100, 100, NEW.experience, 100, 100
         ]
     ),

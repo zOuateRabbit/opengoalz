@@ -300,23 +300,24 @@ RAISE NOTICE '### Player is clubless and has no bids, already handled in bulk up
                     'Joined ' || rec_player.magic_string_highest_bid_club || ' for ' || rec_player.highest_bid_amount
                 );
 
-            -- Update the players from the clubs_poaching tables
-            UPDATE players_poaching SET
-                investment_target = 0,
-                affinity = 0
-            WHERE id_player = rec_player.id;
-
             -- Update the player
             UPDATE players SET
                 id_club = rec_player.highest_bid_id_club,
                 date_arrival = date_bid_end,
                 motivation = 70 + random() * 30,
+                -- +25%, minus the affinity for the club (0 to 100: the salary must stay above 0)
                 expenses_expected = expenses_expected *
-                    (125 - COALESCE((SELECT affinity FROM players_poaching WHERE id_player = rec_player.id AND id_club = rec_player.highest_bid_id_club), 0)) / 100.0,
+                    (125 - clamp(COALESCE((SELECT affinity FROM players_poaching WHERE id_player = rec_player.id AND id_club = rec_player.highest_bid_id_club), 0), 0, 100)) / 100.0,
                 transfer_price = NULL,
                 transfer_status = NULL,
                 date_bid_end = NULL
             WHERE id = rec_player.id;
+
+            -- Reset the poaching of the player (after his salary, which uses the affinity)
+            UPDATE players_poaching SET
+                investment_target = 0,
+                affinity = 0
+            WHERE id_player = rec_player.id;
 
             ------ If the player has a club that is a bot club
             IF rec_player.id_club IS NOT NULL AND (SELECT username FROM clubs WHERE id = rec_player.id_club) IS NULL THEN

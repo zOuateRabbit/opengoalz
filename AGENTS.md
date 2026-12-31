@@ -57,8 +57,9 @@ own data, rolls everything back and ends with `PASS`. Run them as
 psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f tests/security/test_1_visitors.sql
 ```
 
-In `tests/`: `test_transfer_winner.sql`, `test_first_club_free.sql` and
-`test_players_leaving.sql`. `tests/test_main_handle_clubs.sql` is older and depends on a given club.
+In `tests/`: `test_transfer_winner.sql`, `test_first_club_free.sql`,
+`test_players_leaving.sql` and `test_engine_scores.sql`.
+`tests/test_main_handle_clubs.sql` is older and depends on a given club.
 
 ## Status
 
@@ -78,4 +79,4 @@ In `tests/`: `test_transfer_winner.sql`, `test_first_club_free.sql` and
    never `supabase...stream()` directly
 5. Substitutions: the app saves the orders, the match engine ignores them
 6. ✅ Two notes on an embodied player: one for the club, one for its user
-7. Bugs of the engine: list and fixes in `docs/ENGINE_BUGS.md`
+7. Bugs of the engine (1 to 3 of 6 fixed): list and fixes in `docs/ENGINE_BUGS.md`
