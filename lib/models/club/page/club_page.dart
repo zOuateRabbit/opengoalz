@@ -4,13 +4,12 @@ import 'package:opengoalz/functions/loadingCircularAndText.dart';
 import 'package:opengoalz/models/club/class/club.dart';
 import 'package:opengoalz/models/club/class/club_widgets.dart';
 import 'package:opengoalz/models/club/class/club_data.dart';
+import 'package:opengoalz/models/club/club_service.dart';
 import 'package:opengoalz/models/club/others/clubCashListTile.dart';
 import 'package:opengoalz/models/club/others/clubHelper.dart';
 import 'package:opengoalz/models/multiverse/multiverseWidgets.dart';
 import 'package:opengoalz/models/playerSearchCriterias.dart';
 import 'package:opengoalz/models/profile.dart';
-import 'package:opengoalz/models/league/league.dart';
-import 'package:opengoalz/models/player/class/player.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/models/player/pages/players_page.dart';
 import 'package:opengoalz/pages/user_page/user_page.dart';
@@ -23,7 +22,6 @@ import 'package:opengoalz/widgets/goBack_tool_tip.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:opengoalz/widgets/error_with_back_button.dart';
 import 'package:provider/provider.dart';
-import 'package:rxdart/rxdart.dart';
 import 'package:opengoalz/models/club/page/edit_coordinates_page.dart';
 
 class ClubPage extends StatefulWidget {
@@ -42,47 +40,12 @@ class ClubPage extends StatefulWidget {
 
 class _ClubPageState extends State<ClubPage> {
   late Stream<Club> _clubStream;
-  late final Profile currentUser;
 
   @override
   void initState() {
     super.initState();
-    currentUser = Provider.of<UserSessionProvider>(context, listen: false).user;
-
-    _clubStream = supabase
-
-        /// Fetch the club
-        .from('clubs')
-        .stream(primaryKey: ['id'])
-        .eq('id', widget.idClub)
-        .map((maps) => maps.map((map) => Club.fromMap(map, currentUser)).first)
-
-        /// Fetch its league
-        .switchMap((Club club) {
-          return supabase
-              .from('leagues')
-              .stream(primaryKey: ['id'])
-              .eq('id', club.idLeague)
-              .map((maps) => maps.map((map) => League.fromMap(map)).first)
-              .map((League league) {
-                club.league = league;
-                return club;
-              });
-        })
-
-        /// Fetch its players
-        .switchMap((Club club) {
-          return supabase
-              .from('players')
-              .stream(primaryKey: ['id'])
-              .eq('id_club', club.id)
-              .map((maps) =>
-                  maps.map((map) => Player.fromMap(map, currentUser)).toList())
-              .map((players) {
-                club.players = players;
-                return club;
-              });
-        });
+    _clubStream = ClubService().streamClub(widget.idClub,
+        Provider.of<UserSessionProvider>(context, listen: false).user);
   }
 
   void _showEditCoordinatesDialog(BuildContext context, Club club) {
@@ -300,8 +263,8 @@ class _ClubPageState extends State<ClubPage> {
                           context,
                           MaterialPageRoute(
                             builder: (context) => PlayersPage(
-                              playerSearchCriterias:
-                                  PlayerSearchCriterias(idClub: [club.id]),
+                              playerSearchCriterias: PlayerSearchCriterias(
+                                  idClub: [club.id], retired: false),
                             ),
                           ),
                         );
@@ -313,7 +276,7 @@ class _ClubPageState extends State<ClubPage> {
                         color: Colors.green,
                       ), // Icon to indicate players
                       title: Text(
-                        'Number of players: ${club.players.length}',
+                        'Number of players: ${club.numberPlayers}',
                         style: TextStyle(fontSize: fontSizeMedium),
                       ),
                     ),

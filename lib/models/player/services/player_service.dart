@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:opengoalz/constants.dart';
+import 'package:opengoalz/functions/live_query.dart';
 import 'package:opengoalz/models/player/class/player.dart';
 import 'package:opengoalz/models/player/player_sort.dart';
 import 'package:opengoalz/models/player/services/player_list_controller.dart';
@@ -13,7 +14,6 @@ class PlayerService {
   PlayerService({SupabaseClient? client}) : _client = client ?? supabase;
 
   final SupabaseClient _client;
-  static int _numberChannels = 0;
 
   /// [limit] players of the search from the [offset]th, with their bids: one
   /// request, whatever the number of players
@@ -48,26 +48,15 @@ class PlayerService {
 
   /// Calls [onChange] when one of the players changes: a new bid changes the
   /// player too. The function returned stops it
-  VoidCallback watchPlayers(List<int> idPlayers, VoidCallback onChange) {
-    bool wasConnected = false;
-    final channel = _client
-        .channel('players_page_${_numberChannels++}')
-        .onPostgresChanges(
-          event: PostgresChangeEvent.all,
-          schema: 'public',
-          table: 'players',
-          filter: PostgresChangeFilter(
-            type: PostgresChangeFilterType.inFilter,
-            column: 'id',
-            value: idPlayers,
-          ),
-          callback: (_) => onChange(),
-        )
-        .subscribe((status, [error]) {
-      if (status != RealtimeSubscribeStatus.subscribed) return;
-      if (wasConnected) onChange(); // Changes were missed while disconnected
-      wasConnected = true;
-    });
-    return () => _client.removeChannel(channel);
-  }
+  VoidCallback watchPlayers(List<int> idPlayers, VoidCallback onChange) =>
+      watchRows(
+        _client,
+        'players',
+        PostgresChangeFilter(
+          type: PostgresChangeFilterType.inFilter,
+          column: 'id',
+          value: idPlayers,
+        ),
+        onChange,
+      );
 }

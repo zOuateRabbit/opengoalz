@@ -9,19 +9,9 @@ import 'package:opengoalz/models/player/player_sort.dart';
 import 'package:opengoalz/models/player/services/player_list_controller.dart';
 import 'package:opengoalz/models/player/services/player_service.dart';
 import 'package:opengoalz/models/playerSearchCriterias.dart';
-import 'package:opengoalz/models/profile.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-final user = Profile.fromMap({
-  'uuid_user': 'id-ann',
-  'username': 'ann',
-  'created_at': '2026-01-01T00:00:00Z',
-  'id_default_club': null,
-  'last_username_update': null,
-  'credits_available': 0,
-  'date_delete': null,
-  'date_last_credits_claim': null,
-});
+import 'rows.dart';
 
 Map<String, dynamic> playerRow(int id, {double keeper = 0, String? surname}) =>
     {
@@ -54,7 +44,7 @@ Map<String, dynamic> playerRow(int id, {double keeper = 0, String? surname}) =>
     };
 
 Player player(int id, {double keeper = 0, String? surname}) =>
-    Player.fromMap(playerRow(id, keeper: keeper, surname: surname), user);
+    Player.fromMap(playerRow(id, keeper: keeper, surname: surname), annProfile);
 
 /// A server with the players 1 to [number], counting what is asked
 class FakeServer {
@@ -204,7 +194,7 @@ void main() {
       final criterias = PlayerSearchCriterias(
           idClub: [3], retired: false, lastName: 'mar', onTransferList: true)
         ..stats['keeper'] = const RangeValues(20, 60);
-      final found = await service.fetchPlayers(criterias, user,
+      final found = await service.fetchPlayers(criterias, annProfile,
           sort: const PlayerSort(PlayerSortField.keeper, isAscending: false),
           offset: 50,
           limit: 50);
@@ -226,10 +216,10 @@ void main() {
 
     test('the usual order: the end of the sale, or the youngest', () async {
       await service.fetchPlayers(
-          PlayerSearchCriterias(onTransferList: true), user,
+          PlayerSearchCriterias(onTransferList: true), annProfile,
           offset: 0, limit: 50);
       expect(asked.queryParameters['order'], startsWith('date_bid_end.asc'));
-      await service.fetchPlayers(PlayerSearchCriterias(), user,
+      await service.fetchPlayers(PlayerSearchCriterias(), annProfile,
           offset: 0, limit: 50);
       expect(asked.queryParameters['order'], startsWith('date_birth.desc'));
     });
