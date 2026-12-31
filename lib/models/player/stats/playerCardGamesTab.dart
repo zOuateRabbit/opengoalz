@@ -2,17 +2,15 @@ import 'package:flutter/material.dart';
 import 'dart:math';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/functions/loadingCircularAndText.dart';
-import 'package:opengoalz/models/club/class/club.dart';
 import 'package:opengoalz/models/game/class/game.dart';
 import 'package:opengoalz/models/game/game_card.dart';
 import 'package:opengoalz/models/player/class/player.dart';
-import 'package:opengoalz/models/playerStatsBest.dart';
 import 'package:opengoalz/pages/game_page.dart';
 import 'package:opengoalz/provider_user.dart';
 import 'package:opengoalz/widgets/graph_widget.dart';
 import 'package:opengoalz/widgets/error_with_back_button.dart';
 import 'package:provider/provider.dart';
-import 'package:rxdart/rxdart.dart';
+import 'package:opengoalz/models/game/game_service.dart';
 
 class PlayerGamesTab extends StatefulWidget {
   final Player player;
@@ -30,94 +28,8 @@ class _PlayerGamesTabState extends State<PlayerGamesTab> {
   @override
   void initState() {
     super.initState();
-    _gamesStream = supabase
-        .from('game_player_stats_best')
-        .stream(primaryKey: ['id'])
-        .eq('id_player', widget.player.id)
-        .map((maps) =>
-            maps.map((map) => GamePlayerStatsBest.fromMap(map)).toList())
-        .switchMap((List<GamePlayerStatsBest> stats) {
-          List<int> gameIds = stats.map((stat) => stat.idGame).toList();
-          return supabase
-              .from('games')
-              .stream(primaryKey: ['id'])
-              .inFilter('id', gameIds)
-              .order('date_start', ascending: true)
-              .map(
-                  (maps) => maps.map((map) => Game.fromMap(map, null)).toList())
-              .map((List<Game> games) {
-                for (var game in games) {
-                  game.playerGameBestStats = widget.player;
-                  game.playerGameBestStats!.gamePlayerStatsBest = stats.firstWhere(
-                      (stat) => stat.idGame == game.id,
-                      orElse: () => throw Exception(
-                          'GamePlayerStatsBest not found for game with id: ${game.id}'));
-                  game.isLeftClubSelected = game.playerGameBestStats!
-                      .gamePlayerStatsBest!.isLeftClubPlayer;
-                }
-                return games;
-              })
-              .switchMap((List<Game> games) {
-                List<int> clubsIds = games
-                    .map((game) => [game.idClubLeft, game.idClubRight])
-                    .expand((element) => element)
-                    .where((element) => element != null)
-                    .toSet()
-                    .toList()
-                    .cast<int>();
-                return supabase
-                    .from('clubs')
-                    .stream(primaryKey: ['id'])
-                    .inFilter('id', clubsIds)
-                    .map((maps) => maps
-                        .map((map) => Club.fromMap(
-                            map,
-                            Provider.of<UserSessionProvider>(context,
-                                    listen: false)
-                                .user))
-                        .toList())
-                    .map((List<Club> clubs) {
-                      for (var game in games) {
-                        if (game.idClubLeft != null) {
-                          game.leftClub = clubs.firstWhere(
-                            (club) => club.id == game.idClubLeft,
-                            orElse: () => throw Exception(
-                                'DATABASE ERROR: Club not found for the left club with id: ${game.idClubLeft} for the game with id: ${game.id}'),
-                          );
-                        }
-                        if (game.idClubRight != null) {
-                          game.rightClub = clubs.firstWhere(
-                              (club) => club.id == game.idClubRight,
-                              orElse: () => throw Exception(
-                                  'DATABASE ERROR: Club not found for the right club with id: ${game.idClubRight} for the game with id: ${game.id}'));
-                        }
-                      }
-                      return games;
-                    })
-                    .switchMap((List<Game> games) {
-                      return supabase
-                          .from('games_description')
-                          .stream(primaryKey: ['id'])
-                          .inFilter(
-                              'id',
-                              games
-                                  .map((game) => game.idDescription)
-                                  .toSet()
-                                  .toList())
-                          .map((maps) => maps)
-                          .map((map) {
-                            for (var game in games) {
-                              game.description = map.firstWhere(
-                                      (map) => map['id'] == game.idDescription,
-                                      orElse: () => throw StateError(
-                                          'No description found for game with id ${game.idDescription}'))[
-                                  'description'];
-                            }
-                            return games;
-                          });
-                    });
-              });
-        });
+    _gamesStream = GameService().streamPlayerGames(widget.player.id,
+        Provider.of<UserSessionProvider>(context, listen: false).user);
   }
 
   @override

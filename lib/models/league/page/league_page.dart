@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:opengoalz/functions/loadingCircularAndText.dart';
 import 'package:opengoalz/functions/stringFunctions.dart';
 import 'package:opengoalz/models/club/class/club.dart';
-import 'package:opengoalz/models/events/event.dart';
 import 'package:opengoalz/models/league/league.dart';
 import 'package:opengoalz/models/league/page/games_tab/league_page_games_tab.dart';
 import 'package:opengoalz/models/league/page/main_tab/league_page_main_tab.dart';
@@ -15,8 +14,7 @@ import 'package:opengoalz/widgets/goBack_tool_tip.dart';
 import 'package:opengoalz/widgets/perso_alert_dialog_box.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
 import 'package:provider/provider.dart';
-import 'package:rxdart/rxdart.dart';
-import 'package:opengoalz/models/game/class/game.dart';
+import 'package:opengoalz/models/league/league_service.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import '../../../constants.dart';
 
@@ -50,166 +48,30 @@ class LeaguePage extends StatefulWidget {
 }
 
 class _RankingPageState extends State<LeaguePage> {
-  late Future<Stream<League>> _leagueFuture;
+  late Stream<League> _leagueStream;
   late int _selectedSeason;
 
   @override
   void initState() {
     super.initState();
-    _leagueFuture = _fetchLeague(widget.seasonNumber);
+    _leagueStream = _streamLeague(widget.seasonNumber);
   }
 
   void _openSeason(int seasonNumber) {
     setState(() {
-      _selectedSeason = seasonNumber;
-      _leagueFuture = _fetchLeague(seasonNumber);
+      _leagueStream = _streamLeague(seasonNumber);
     });
   }
 
   /// [seasonNumber] null: the current season
-  Future<Stream<League>> _fetchLeague(int? seasonNumber) async {
-    if (seasonNumber == null) {
-      final league = await supabase
-          .from('leagues')
-          .select('season_number')
-          .eq('id', widget.idLeague)
-          .single();
-      seasonNumber = league['season_number'] as int;
-    }
-    _selectedSeason = seasonNumber;
-
-    final games = await supabase
-        .from('games')
-        .select('id')
-        .eq('id_league', widget.idLeague)
-        .eq('season_number', seasonNumber);
-    return _getLeagueStream(
-        seasonNumber, games.map((game) => game['id'] as int).toList());
-  }
-
-  Stream<League> _getLeagueStream(int seasonNumber, List<int> gamesIds) {
-    return supabase
-            .from('leagues')
-            .stream(primaryKey: ['id'])
-            .eq('id', widget.idLeague)
-            .map((maps) {
-              if (maps.isEmpty) {
-                throw StateError('No league found with id ${widget.idLeague}');
-              }
-              return maps
-                  .map((map) => League.fromMap(map,
-                      idSelectedClub: widget.idSelectedClub,
-                      selectedSeasonNumber: seasonNumber))
-                  .first;
-            })
-            .switchMap((League league) {
-              return supabase
-                  .from('games')
-                  .stream(primaryKey: ['id'])
-                  .inFilter('id', gamesIds)
-                  .order('date_start', ascending: true)
-                  .map((maps) => maps
-                      .map((map) => Game.fromMap(map, widget.idSelectedClub))
-                      .toList())
-                  .map((List<Game> games) {
-                    league.games = games;
-                    return league;
-                  });
-            })
-            .switchMap((League league) {
-              List<int> clubsIds = league.games
-                  .map((game) => [game.idClubLeft, game.idClubRight])
-                  .expand((element) => element)
-                  .where((element) => element != null)
-                  .toSet()
-                  .toList()
-                  .cast<int>();
-              return supabase
-                  .from('clubs')
-                  .stream(primaryKey: ['id'])
-                  .inFilter('id', clubsIds)
-                  .map((maps) => maps
-                      .map((map) => Club.fromMap(
-                          map,
-                          Provider.of<UserSessionProvider>(context,
-                                  listen: false)
-                              .user))
-                      .toList())
-                  .map((List<Club> clubs) {
-                    clubs.sort((a, b) =>
-                        a.clubData.posLeague.compareTo(b.clubData.posLeague));
-                    league.clubsAll = clubs;
-                    league.clubsLeague = clubs
-                        .where((Club club) => league.games
-                            .where((game) => game.weekNumber == 1)
-                            .expand(
-                                (game) => [game.idClubLeft, game.idClubRight])
-                            .contains(club.id))
-                        .toList();
-                    for (Game game in league.games) {
-                      if (game.idClubLeft != null) {
-                        game.leftClub = league.clubsAll.firstWhere(
-                          (club) => club.id == game.idClubLeft,
-                          orElse: () => throw Exception(
-                              'DATABASE ERROR: Club not found for the left club with id: ${game.idClubLeft} for the game with id: ${game.id}'),
-                        );
-                      }
-                      if (game.idClubRight != null) {
-                        game.rightClub = league.clubsAll.firstWhere(
-                            (club) => club.id == game.idClubRight,
-                            orElse: () => throw Exception(
-                                'DATABASE ERROR: Club not found for the right club with id: ${game.idClubRight} for the game with id: ${game.id}'));
-                      }
-                    }
-                    return league;
-                  });
-            })
-            .switchMap((League league) {
-              return supabase
-                  .from('games_description')
-                  .stream(primaryKey: ['id'])
-                  .inFilter(
-                      'id',
-                      league.games
-                          .map((game) => game.idDescription)
-                          .map((id) => id)
-                          .toSet()
-                          .toList())
-                  .map((maps) => maps)
-                  .map((map) {
-                    for (Game game in league.games) {
-                      game.description = map.firstWhere(
-                              (map) => map['id'] == game.idDescription,
-                              orElse: () => throw StateError(
-                                  'No description found for game with id ${game.idDescription}'))[
-                          'description'];
-                    }
-                    return league;
-                  });
-            })
-            .switchMap((League league) {
-              return supabase
-                  .from('game_events')
-                  .stream(primaryKey: ['id'])
-                  .inFilter(
-                      'id_game', league.games.map((game) => game.id).toList())
-                  .map((maps) =>
-                      maps.map((map) => GameEvent.fromMap(map)).toList())
-                  .map((List<GameEvent> events) {
-                    for (Game game in league.games) {
-                      game.events = events
-                          .where((GameEvent event) => event.idGame == game.id)
-                          .toList();
-                    }
-                    return league;
-                  });
-            })
-        // .switchMap((League league) async* {
-        //   await _updateClubStatistics(league);
-        //   yield league;
-        // })
-        ;
-  }
+  Stream<League> _streamLeague(int? seasonNumber) => LeagueService()
+          .streamLeague(widget.idLeague,
+              Provider.of<UserSessionProvider>(context, listen: false).user,
+              season: seasonNumber, idSelectedClub: widget.idSelectedClub)
+          .map((league) {
+        _selectedSeason = league.selectedSeasonNumber!;
+        return league;
+      });
 
   Future<void> _showSeasonInputDialog(League league) async {
     final TextEditingController seasonController = TextEditingController();
@@ -299,189 +161,175 @@ class _RankingPageState extends State<LeaguePage> {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<Stream<League>>(
-      future: _leagueFuture,
+    return StreamBuilder<League>(
+      stream: _leagueStream,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return loadingCircularAndText('Loading League...');
         } else if (snapshot.hasError) {
           return ErrorWithBackButton(
-            errorMessage: 'Error loading league data: ${snapshot.error}',
+            errorMessage: 'Error loading league: ${snapshot.error}',
+          );
+        } else if (!snapshot.hasData) {
+          return ErrorWithBackButton(
+            errorMessage: 'No league data available',
           );
         } else {
-          return StreamBuilder<League>(
-            stream: snapshot.data,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return loadingCircularAndText('Loading League...');
-              } else if (snapshot.hasError) {
-                return ErrorWithBackButton(
-                  errorMessage: 'Error loading league: ${snapshot.error}',
-                );
-              } else if (!snapshot.hasData) {
-                return ErrorWithBackButton(
-                  errorMessage: 'No league data available',
-                );
-              } else {
-                League league = snapshot.data!;
-                return Scaffold(
-                  appBar: AppBar(
-                    title: Row(
-                      children: [
-                        Tooltip(
-                            message:
-                                '${positionWithIndex(league.number)} league of ${positionWithIndex(league.level)} division of ${league.continent}',
-                            child: Text('League ${league.name.toString()}',
-                                style: TextStyle(fontSize: fontSizeLarge))),
-                      ],
-                    ),
-                    leading: goBackIconButton(context),
-                    actions: [
-                      /// Refresh button to reload the league data
-                      IconButton(
-                        tooltip: 'Refresh Page',
-                        icon: Icon(
-                          Icons.refresh,
-                          size: iconSizeLarge,
-                          color: Colors.green,
-                        ),
-                        onPressed: () {
-                          _openSeason(_selectedSeason);
-                        },
-                      ),
-
-                      /// Change season button
-                      IconButton(
-                        tooltip: 'Previous Season',
-                        icon: Icon(
-                          Icons.arrow_back,
-                          size: iconSizeLarge,
-                          color: Colors.green,
-                        ),
-                        onPressed: () {
-                          if (_selectedSeason > 1) {
-                            _openSeason(_selectedSeason - 1);
-                          }
-                        },
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          _showSeasonInputDialog(league);
-                        },
-                        child: Tooltip(
-                          message: 'Season Number',
-                          waitDuration: Duration(milliseconds: 500),
-                          child: Text('S${league.selectedSeasonNumber}',
-                              style: TextStyle(
-                                  fontSize: iconSizeSmall,
-                                  color: Colors.green,
-                                  fontWeight: FontWeight.bold)),
-                        ),
-                      ),
-
-                      IconButton(
-                        tooltip: 'Next Season',
-                        icon: Icon(
-                          Icons.arrow_forward,
-                          size: iconSizeLarge,
-                          color: Colors.green,
-                        ),
-                        onPressed: () {
-                          _openSeason(_selectedSeason + 1);
-                        },
-                      ),
-
-                      /// Open other related leagues
-                      IconButton(
-                        tooltip: 'Open related leagues',
-                        icon: Icon(
-                          Icons.dataset_linked,
-                          size: iconSizeLarge,
-                          color: Colors.green,
-                        ),
-                        onPressed: () {
-                          showDialog(
-                            context: context,
-                            builder: (BuildContext context) {
-                              return persoAlertDialogWithConstrainedContent(
-                                title: Text(
-                                  'Related Leagues',
-                                  style: TextStyle(fontSize: fontSizeLarge),
-                                ),
-                                content: LeagueOtherLeaguesSelectionWidget(
-                                    league: league),
-                                actions: [
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    children: [
-                                      TextButton(
-                                        onPressed: () {
-                                          Navigator.of(context).pop();
-                                        },
-                                        child: Row(
-                                          children: [
-                                            Icon(Icons.close,
-                                                color: Colors.red,
-                                                size: iconSizeSmall),
-                                            Text('Close'),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              );
-                            },
-                          );
-                        },
-                      ),
-                    ],
+          League league = snapshot.data!;
+          return Scaffold(
+            appBar: AppBar(
+              title: Row(
+                children: [
+                  Tooltip(
+                      message:
+                          '${positionWithIndex(league.number)} league of ${positionWithIndex(league.level)} division of ${league.continent}',
+                      child: Text('League ${league.name.toString()}',
+                          style: TextStyle(fontSize: fontSizeLarge))),
+                ],
+              ),
+              leading: goBackIconButton(context),
+              actions: [
+                /// Refresh button to reload the league data
+                IconButton(
+                  tooltip: 'Refresh Page',
+                  icon: Icon(
+                    Icons.refresh,
+                    size: iconSizeLarge,
+                    color: Colors.green,
                   ),
-                  body: _selectedSeason > league.seasonNumber
-                      ? ErrorWithBackButton(
-                          errorMessage:
-                              'Selected season $_selectedSeason is greater than the current season ${league.seasonNumber}. Please select a valid season.',
-                        )
-                      : MaxWidthContainer(
-                          child: DefaultTabController(
-                            length: 3,
-                            child: Column(
+                  onPressed: () {
+                    _openSeason(_selectedSeason);
+                  },
+                ),
+
+                /// Change season button
+                IconButton(
+                  tooltip: 'Previous Season',
+                  icon: Icon(
+                    Icons.arrow_back,
+                    size: iconSizeLarge,
+                    color: Colors.green,
+                  ),
+                  onPressed: () {
+                    if (_selectedSeason > 1) {
+                      _openSeason(_selectedSeason - 1);
+                    }
+                  },
+                ),
+                TextButton(
+                  onPressed: () {
+                    _showSeasonInputDialog(league);
+                  },
+                  child: Tooltip(
+                    message: 'Season Number',
+                    waitDuration: Duration(milliseconds: 500),
+                    child: Text('S${league.selectedSeasonNumber}',
+                        style: TextStyle(
+                            fontSize: iconSizeSmall,
+                            color: Colors.green,
+                            fontWeight: FontWeight.bold)),
+                  ),
+                ),
+
+                IconButton(
+                  tooltip: 'Next Season',
+                  icon: Icon(
+                    Icons.arrow_forward,
+                    size: iconSizeLarge,
+                    color: Colors.green,
+                  ),
+                  onPressed: () {
+                    _openSeason(_selectedSeason + 1);
+                  },
+                ),
+
+                /// Open other related leagues
+                IconButton(
+                  tooltip: 'Open related leagues',
+                  icon: Icon(
+                    Icons.dataset_linked,
+                    size: iconSizeLarge,
+                    color: Colors.green,
+                  ),
+                  onPressed: () {
+                    showDialog(
+                      context: context,
+                      builder: (BuildContext context) {
+                        return persoAlertDialogWithConstrainedContent(
+                          title: Text(
+                            'Related Leagues',
+                            style: TextStyle(fontSize: fontSizeLarge),
+                          ),
+                          content:
+                              LeagueOtherLeaguesSelectionWidget(league: league),
+                          actions: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
                               children: [
-                                TabBar(
-                                  tabs: [
-                                    buildTabWithIcon(
-                                        icon: Icons.format_list_numbered,
-                                        text: 'Rankings'),
-                                    buildTabWithIcon(
-                                        icon: Icons.event, text: 'Games'),
-                                    buildTabWithIcon(
-                                        icon: iconStats, text: 'Stats'),
-                                  ],
-                                ),
-                                Expanded(
-                                  child: TabBarView(
+                                TextButton(
+                                  onPressed: () {
+                                    Navigator.of(context).pop();
+                                  },
+                                  child: Row(
                                     children: [
-                                      /// League main tab
-                                      LeaguePageMainTab(
-                                          league: league,
-                                          isReturningBotClub:
-                                              widget.isReturningBotClub),
-
-                                      /// Games tab
-                                      LeaguePageGamesTab(league: league),
-
-                                      /// Stats tab
-                                      LeaguePageStatsTab(league: league),
+                                      Icon(Icons.close,
+                                          color: Colors.red,
+                                          size: iconSizeSmall),
+                                      Text('Close'),
                                     ],
                                   ),
                                 ),
                               ],
                             ),
+                          ],
+                        );
+                      },
+                    );
+                  },
+                ),
+              ],
+            ),
+            body: _selectedSeason > league.seasonNumber
+                ? ErrorWithBackButton(
+                    errorMessage:
+                        'Selected season $_selectedSeason is greater than the current season ${league.seasonNumber}. Please select a valid season.',
+                  )
+                : MaxWidthContainer(
+                    child: DefaultTabController(
+                      length: 3,
+                      child: Column(
+                        children: [
+                          TabBar(
+                            tabs: [
+                              buildTabWithIcon(
+                                  icon: Icons.format_list_numbered,
+                                  text: 'Rankings'),
+                              buildTabWithIcon(
+                                  icon: Icons.event, text: 'Games'),
+                              buildTabWithIcon(icon: iconStats, text: 'Stats'),
+                            ],
                           ),
-                        ),
-                );
-              }
-            },
+                          Expanded(
+                            child: TabBarView(
+                              children: [
+                                /// League main tab
+                                LeaguePageMainTab(
+                                    league: league,
+                                    isReturningBotClub:
+                                        widget.isReturningBotClub),
+
+                                /// Games tab
+                                LeaguePageGamesTab(league: league),
+
+                                /// Stats tab
+                                LeaguePageStatsTab(league: league),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
           );
         }
       },

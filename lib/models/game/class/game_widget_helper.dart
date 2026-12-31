@@ -18,7 +18,10 @@ extension GameClassWidgetHelper on Game {
           ? MainAxisAlignment.spaceBetween
           : MainAxisAlignment.start,
       children: [
-        Expanded(child: getClubNameClickable(context, leftClub)),
+        Expanded(
+            child: idClubLeft == null
+                ? const Text('To be decided')
+                : getClubNameClickable(context, leftClub)),
         formSpacer3,
 
         // If isPlaying is null, the game has not started yet, if true, the game is in progress
@@ -30,7 +33,9 @@ extension GameClassWidgetHelper on Game {
                 : getScoreRowFromGame(this),
         formSpacer3,
         Expanded(
-            child: getClubNameClickable(context, rightClub, isRightClub: true)),
+            child: idClubRight == null
+                ? const Text('To be decided', textAlign: TextAlign.end)
+                : getClubNameClickable(context, rightClub, isRightClub: true)),
       ],
     );
   }

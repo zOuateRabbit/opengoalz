@@ -6,17 +6,14 @@ import 'package:opengoalz/models/game/class/game.dart';
 import 'package:opengoalz/models/game/game_card.dart';
 import 'package:opengoalz/models/game/gameDetailsTab.dart';
 import 'package:opengoalz/models/game/gameStatsTab.dart';
-import 'package:opengoalz/models/playerStatsBest.dart';
 import 'package:opengoalz/models/profile.dart';
-import 'package:opengoalz/models/teamcomp/teamComp.dart';
 import 'package:opengoalz/models/teamcomp/teamCompMainTab.dart';
 import 'package:opengoalz/constants.dart';
-import 'package:opengoalz/models/player/class/player.dart';
 import 'package:opengoalz/provider_user.dart';
 import 'package:opengoalz/widgets/goBack_tool_tip.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
 import 'package:provider/provider.dart';
-import 'package:rxdart/rxdart.dart';
+import 'package:opengoalz/models/game/game_service.dart';
 
 class GamePage extends StatefulWidget {
   final int idGame;
@@ -45,186 +42,8 @@ class _HomePageState extends State<GamePage> {
     super.initState();
     currentUser = Provider.of<UserSessionProvider>(context, listen: false).user;
 
-    _gameStream = supabase
-
-        /// Fetch the game
-        .from('games')
-        .stream(primaryKey: ['id'])
-        .eq('id', widget.idGame)
-        .map((maps) =>
-            maps.map((map) => Game.fromMap(map, widget.idSelectedClub)).first)
-
-        /// Fetch the description of the game
-        .switchMap((Game game) {
-          return supabase
-              .from('games_description')
-              .stream(primaryKey: ['id'])
-              .eq('id', game.idDescription)
-              .map((maps) => maps.first)
-              .map((map) {
-                game.description = map['description'];
-                return game;
-              });
-        })
-
-        /// Fetch the left and right clubs
-        .switchMap((Game game) {
-          List<int?> clubIds = [game.idClubLeft, game.idClubRight];
-          clubIds.removeWhere((id) => id == null);
-          if (clubIds.isEmpty) {
-            return Stream.value(game);
-          }
-          return supabase
-              .from('clubs')
-              .stream(primaryKey: ['id'])
-              .inFilter('id', clubIds.cast<int>())
-              .map((maps) => maps
-                  .map((map) => Club.fromMap(
-                      map,
-                      Provider.of<UserSessionProvider>(context, listen: false)
-                          .user))
-                  .toList())
-              .map((List<Club> clubs) {
-                for (Club club in clubs) {
-                  if (club.id == game.idClubLeft) {
-                    game.leftClub = club;
-                  } else if (club.id == game.idClubRight) {
-                    game.rightClub = club;
-                  }
-                }
-                return game;
-              });
-        })
-
-        /// Fetch the teamcomps of the clubs
-        .switchMap((game) {
-          return supabase
-              .from('games_teamcomp')
-              .stream(primaryKey: ['id'])
-              .eq('id_game', widget.idGame)
-              .map((maps) => maps.map((map) => TeamComp.fromMap(map)).toList())
-              .map((List<TeamComp> teamComps) {
-                for (TeamComp teamComp in teamComps) {
-                  if (teamComp.idClub == game.idClubLeft) {
-                    // game.leftClub.teamComps.add(teamComp);
-                    game.leftClub.selectedTeamComp = teamComp;
-                  } else if (teamComp.idClub == game.idClubRight) {
-                    // game.rightClub.teamComps.add(teamComp);
-                    game.rightClub.selectedTeamComp = teamComp;
-                  }
-                }
-                return game;
-              });
-        })
-
-        /// Fetch the events of the game
-        .switchMap((game) {
-          return supabase
-              .from('game_events')
-              .stream(primaryKey: ['id'])
-              .eq('id_game', widget.idGame)
-              .map((maps) => maps.map((map) => GameEvent.fromMap(map)).toList())
-              .map((events) {
-                game.events = events;
-                return game;
-              });
-        })
-
-        /// Fetch the players of the teamcomps
-        .switchMap((game) {
-          return supabase
-              .from('players')
-              .stream(primaryKey: ['id'])
-              .inFilter('id', [
-                ...?game.leftClub.selectedTeamComp
-                    ?.playersIdToListOfInt()
-                    .where((id) => id != null)
-                    .cast<int>(),
-                ...?game.rightClub.selectedTeamComp
-                    ?.playersIdToListOfInt()
-                    .where((id) => id != null)
-                    .cast<int>()
-              ])
-              .map((maps) =>
-                  maps.map((map) => Player.fromMap(map, currentUser)).toList())
-              .map((players) {
-                game.leftClub.selectedTeamComp?.initPlayers(players);
-                game.rightClub.selectedTeamComp?.initPlayers(players);
-
-                // Players can have changed club since the game
-                final playersById = {for (final p in players) p.id: p};
-                for (GameEvent event in game.events) {
-                  event.player = playersById[event.idPlayer];
-                  event.player2 = playersById[event.idPlayer2];
-                  event.player3 = playersById[event.idPlayer3];
-                }
-                return game;
-              });
-        })
-
-        /// Fetch the type of events with the description
-        .switchMap((Game game) {
-          return supabase
-              .from('game_events_type')
-              .stream(primaryKey: ['id'])
-              .inFilter(
-                  'id',
-                  game.events
-                      .map((GameEvent event) => event.idEventType)
-                      .toSet()
-                      .toList())
-              .map((maps) {
-                final eventTypeMap = {
-                  for (var map in maps) map['id']: map['description']
-                };
-                return eventTypeMap;
-              })
-              .map((eventTypeMap) {
-                for (GameEvent event in game.events) {
-                  event.description = eventTypeMap[event.idEventType] ??
-                      'ERROR: Description not found';
-                }
-                return game;
-              });
-        })
-
-        /// If the game is played, fetch the players stats
-        .switchMap((Game game) {
-          if (game.isPlaying == false) {
-            return supabase
-                .from('game_player_stats_best')
-                .stream(primaryKey: ['id'])
-                .eq('id_game', game.id)
-                .map((maps) => maps
-                    .map((map) => GamePlayerStatsBest.fromMap(map))
-                    .toList())
-                .map((List<GamePlayerStatsBest> gamePlayerStatsBest) {
-                  // Create a map of player IDs to PlayerWithPosition objects for faster lookup
-                  final playerMap = {
-                    for (var playerWithPosition in [
-                      ...?game.leftClub.selectedTeamComp?.playersWithPosition,
-                      ...?game.rightClub.selectedTeamComp?.playersWithPosition
-                    ])
-                      playerWithPosition.id: playerWithPosition
-                  };
-
-                  // Loop through the players and check if they are in the teamcomp
-                  for (GamePlayerStatsBest gamePlayerStat
-                      in gamePlayerStatsBest) {
-                    // Find the player in the teamcomp and add the stats
-                    final playerWithPosition =
-                        playerMap[gamePlayerStat.idPlayer];
-                    if (playerWithPosition != null) {
-                      playerWithPosition.player?.gamePlayerStatsBest =
-                          gamePlayerStat;
-                    }
-                  }
-                  return game;
-                });
-          } else {
-            return Stream.value(game);
-          }
-        });
+    _gameStream = GameService()
+        .streamGame(widget.idGame, widget.idSelectedClub, currentUser);
   }
 
   @override

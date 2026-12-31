@@ -2,14 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:opengoalz/functions/loadingCircularAndText.dart';
 import 'package:opengoalz/models/club/class/club.dart';
 import 'package:opengoalz/models/game/game_card.dart';
-import 'package:opengoalz/models/teamcomp/teamComp.dart';
 import 'package:opengoalz/pages/game_page.dart';
 import 'package:opengoalz/pages/teamCompPage.dart';
 import 'package:opengoalz/provider_user.dart';
 import 'package:opengoalz/widgets/goBack_tool_tip.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
 import 'package:provider/provider.dart';
-import 'package:rxdart/rxdart.dart';
+import 'package:opengoalz/models/game/game_service.dart';
 import 'package:opengoalz/models/game/class/game.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 
@@ -47,134 +46,15 @@ class _HomePageState extends State<GamesPage> {
   }
 
   Stream<Club> _loadClubGames() {
-    return supabase
-        .from('clubs')
-        .stream(primaryKey: ['id'])
-        .eq('id', widget.idClub)
-        .map((maps) => Club.fromMap(maps.first,
-            Provider.of<UserSessionProvider>(context, listen: false).user))
-
-        /// Fetch the games
-        .switchMap((Club club) {
-          /// By default fetch the games using the club.idGames list
-          if (_seasonNumberForStream == null) {
-            return supabase
-                .from('games')
-                .stream(primaryKey: ['id'])
-                .inFilter('id', club.idGames)
-                .map((maps) => maps
-                    .map((map) => Game.fromMap(map, widget.idClub))
-                    .toList())
-                .map((List<Game> games) {
-                  if (games.isEmpty) {
-                    throw Exception(
-                        'No games found for club with id ${widget.idClub} for the current season');
-                  }
-                  club.games = games;
-                  _seasonNumberDisplayed = club.games.first.seasonNumber;
-                  return club;
-                });
-          } else {
-            _seasonNumberDisplayed = _seasonNumberForStream!;
-
-            /// Otherwise fetch the games using the club.id
-            return supabase
-                .from('games')
-                .stream(primaryKey: ['id'])
-                .eq('id_club_right', club.id)
-                .map((maps) => maps
-                    .map((map) => Game.fromMap(map, widget.idClub))
-                    .toList())
-                .switchMap((List<Game> gamesAway) {
-                  return supabase
-                      .from('games')
-                      .stream(primaryKey: ['id'])
-                      .eq('id_club_left', club.id)
-                      .map((maps) => maps
-                          .map((map) => Game.fromMap(map, widget.idClub))
-                          .toList())
-                      .map((gamesHome) {
-                        club.games = [...gamesAway, ...gamesHome]
-                            .where((game) =>
-                                game.seasonNumber == _seasonNumberForStream)
-                            .toList();
-                        return club;
-                      });
-                });
-          }
-        })
-        .switchMap((Club club) {
-          return supabase
-              .from('games_description')
-              .stream(primaryKey: ['id'])
-              .inFilter(
-                  'id',
-                  club.games
-                      .map((game) => game.idDescription)
-                      .map((id) => id)
-                      .toSet()
-                      .toList())
-              .map((maps) => maps)
-              .map((map) {
-                for (Game game in club.games) {
-                  game.description = map.firstWhere(
-                      (map) => map['id'] == game.idDescription)['description'];
-                }
-                return club;
-              });
-        })
-
-        /// Fetch the clubs for the games
-        .switchMap((Club club) {
-          return supabase
-              .from('clubs')
-              .stream(primaryKey: ['id'])
-              .inFilter(
-                  'id',
-                  [
-                    club.games.map((game) => game.idClubRight),
-                    club.games.map((game) => game.idClubLeft)
-                  ]
-                      .expand((x) => x)
-                      .where((id) => id != null)
-                      .map((id) => id!)
-                      .toSet()
-                      .toList())
-              .map((maps) => maps
-                  .map((map) => Club.fromMap(
-                      map,
-                      Provider.of<UserSessionProvider>(context, listen: false)
-                          .user))
-                  .toList())
-              .map((clubs) {
-                for (var game in club.games) {
-                  game.rightClub =
-                      clubs.firstWhere((club) => club.id == game.idClubRight);
-                  game.leftClub =
-                      clubs.firstWhere((club) => club.id == game.idClubLeft);
-                }
-                return club;
-              });
-        })
-        .switchMap((Club club) {
-          return supabase
-              .from('games_teamcomp')
-              .stream(primaryKey: ['id'])
-              .eq('id_club', club.id)
-              .map((maps) => maps.map((map) => TeamComp.fromMap(map)).toList())
-              .map((List<TeamComp> teamComps) {
-                club.teamComps.clear();
-                for (TeamComp teamcomp in teamComps.where((teamcomp) =>
-                    teamcomp.seasonNumber == _seasonNumberDisplayed)) {
-                  // If no game exists for the week of the teamcomp
-                  if (!club.games
-                      .any((game) => game.weekNumber == teamcomp.weekNumber)) {
-                    club.teamComps.add(teamcomp);
-                  }
-                }
-                return club;
-              });
-        });
+    final season = _seasonNumberForStream;
+    return GameService()
+        .streamClubGames(widget.idClub,
+            Provider.of<UserSessionProvider>(context, listen: false).user,
+            season: season)
+        .map((club) {
+      _seasonNumberDisplayed = season ?? club.games.first.seasonNumber;
+      return club;
+    });
   }
 
   @override
