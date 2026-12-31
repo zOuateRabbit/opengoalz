@@ -48,4 +48,4 @@ Join our community on Discord to discuss the project, share ideas, and get suppo
 
 ## License
 
-This project is licensed under the MIT License.
+This project is licensed under the [MIT License](LICENSE).
