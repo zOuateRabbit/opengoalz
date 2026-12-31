@@ -59,8 +59,8 @@ psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f tests/security/test_1_v
 
 In `tests/`: `test_transfer_winner.sql`, `test_first_club_free.sql`,
 `test_players_leaving.sql`, `test_engine_scores.sql`, `test_staff.sql`,
-`test_retirement.sql`, `test_club_finances.sql`, `test_substitutions.sql` and
-`test_new_division.sql` (1 minute).
+`test_retirement.sql`, `test_club_finances.sql`, `test_substitutions.sql`,
+`test_player_count.sql` and `test_new_division.sql` (1 minute).
 `tests/test_main_handle_clubs.sql` is older and depends on a given club.
 
 ## Status
