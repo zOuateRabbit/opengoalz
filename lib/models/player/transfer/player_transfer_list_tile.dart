@@ -31,7 +31,8 @@ class PlayerTransferTile extends StatelessWidget {
               style: TextStyle(fontSize: fontSizeMedium),
             ),
           if (player.transferBids.isNotEmpty)
-            ClubNameClickable(idClub: player.transferBids.first.idClub),
+            // The bids are sorted by date: the last one is the highest
+            ClubNameClickable(idClub: player.transferBids.last.idClub),
           formSpacer6,
           Text(
             player.transferPrice != null
