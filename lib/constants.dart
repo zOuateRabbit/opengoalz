@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:math';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Supabase client
@@ -100,7 +100,8 @@ const iconDead = Icons.sentiment_very_dissatisfied_outlined;
 /// Color for players or clubs belonging to the currently connected user
 const Color colorDefault = Colors.blueGrey;
 const Color colorIsMine = Colors.pink;
-const Color colorIsSelected = Colors.purple;
+// Readable on the dark theme and on the light one
+const Color colorIsSelected = Color(0xFFAB47BC);
 const Color colorGold = Color(0xFFFFD700); // Gold color
 const Color colorSilver = Color(0xFFC0C0C0); // Silver color
 const Color colorBronze = Color(0xFFCD7F32); // Bronze color
@@ -120,14 +121,6 @@ const TextStyle styleItalicBlueGrey = TextStyle(
   color: Colors.blueGrey,
 );
 
-// const Row persoCancelRow() = Row(
-//   children: [
-//     Icon(iconCancel, color: Colors.red),
-//     formSpacer3,
-//     Text('Cancel'),
-//   ],
-// );
-
 Row persoCancelRow({String text = 'Cancel'}) {
   return persoRowWithIcon(
     iconCancel,
@@ -146,23 +139,49 @@ Row persoValidRow(String text) {
 
 Row persoRowWithIcon(IconData icon, String text, {Color? color}) {
   return Row(
+    mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: iconSizeMedium, color: color ?? Colors.blueGrey),
+      Icon(icon, size: iconSizeSmall, color: color ?? Colors.blueGrey),
       formSpacer3,
-      Text(text, style: TextStyle(fontSize: fontSizeMedium)),
+      Flexible(child: Text(text, style: TextStyle(fontSize: fontSizeMedium))),
     ],
   );
 }
 
-RoundedRectangleBorder shapePersoRoundedBorder(
-    [Color? borderColor, double borderWidth = 2]) {
-  return RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(12), // Adjust border radius as needed
+/// The border of a tile, with a space around it so that tiles do not touch
+ShapeBorder shapePersoRoundedBorder(
+    [Color? borderColor, double borderWidth = 1.5]) {
+  return _SpacedBorder(
+    borderRadius: BorderRadius.circular(12),
     side: BorderSide(
-      color: borderColor ?? Colors.blueGrey, // Border color
-      width: borderWidth, // Border width
+      color: borderColor ?? Colors.blueGrey,
+      width: borderWidth,
     ),
   );
+}
+
+class _SpacedBorder extends RoundedRectangleBorder {
+  const _SpacedBorder({super.side, super.borderRadius});
+
+  static Rect _space(Rect rect) => rect.deflate(2);
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
+      super.getInnerPath(_space(rect), textDirection: textDirection);
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
+      super.getOuterPath(_space(rect), textDirection: textDirection);
+
+  @override
+  void paintInterior(Canvas canvas, Rect rect, Paint paint,
+          {TextDirection? textDirection}) =>
+      super.paintInterior(canvas, _space(rect), paint,
+          textDirection: textDirection);
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) =>
+      super.paint(canvas, _space(rect), textDirection: textDirection);
 }
 
 String persoFormatCurrency(int amount) {
@@ -176,6 +195,9 @@ String persoFormatCurrency(int amount) {
 String formatDate(DateTime date) {
   return DateFormat(persoDateFormat).format(date);
 }
+
+/// A day without the time, for the dates far away
+String formatDay(DateTime date) => DateFormat('d MMM yyyy').format(date);
 
 String persoDateFormat = 'EEE dd MMM HH:mm';
 

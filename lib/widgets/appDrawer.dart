@@ -1,311 +1,231 @@
 import 'package:flutter/material.dart';
-import 'package:opengoalz/models/club/class/club.dart';
-import 'package:opengoalz/models/club/class/club_widgets.dart';
 import 'package:opengoalz/constants.dart';
+import 'package:opengoalz/models/club/class/club.dart';
+import 'package:opengoalz/functions/stringFunctions.dart';
+import 'package:opengoalz/models/club/page/club_page.dart';
+import 'package:opengoalz/models/league/page/league_page.dart';
+import 'package:opengoalz/models/mails/mailsWidget.dart';
+import 'package:opengoalz/models/player/pages/players_page.dart';
 import 'package:opengoalz/models/playerSearchCriterias.dart';
 import 'package:opengoalz/models/profile.dart';
 import 'package:opengoalz/pages/calendar_page.dart';
+import 'package:opengoalz/pages/chat_page.dart';
 import 'package:opengoalz/pages/country/country_page.dart';
+import 'package:opengoalz/pages/finances_page.dart';
+import 'package:opengoalz/pages/games_page.dart';
 import 'package:opengoalz/pages/mails_page.dart';
 import 'package:opengoalz/pages/multiverse_page.dart';
 import 'package:opengoalz/pages/scouts_page/scouts_page.dart';
 import 'package:opengoalz/pages/staff_page.dart';
 import 'package:opengoalz/pages/teamCompsPage.dart';
-import 'package:opengoalz/provider_user.dart';
-import 'package:opengoalz/pages/chat_page.dart';
-import 'package:opengoalz/pages/finances_page.dart';
-import 'package:opengoalz/pages/games_page.dart';
-import 'package:opengoalz/pages/user_page/user_page.dart';
 import 'package:opengoalz/pages/transfer_page.dart';
-import 'package:opengoalz/models/player/pages/players_page.dart';
-import 'package:opengoalz/models/league/page/league_page.dart';
-import 'package:opengoalz/widgets/custom_list_tile.dart';
-import 'package:opengoalz/models/mails/mailsWidget.dart';
+import 'package:opengoalz/pages/user_page/user_page.dart';
+import 'package:opengoalz/provider_user.dart';
 import 'package:provider/provider.dart';
 
-class AppDrawer extends StatefulWidget {
+/// Menu of the app: every page of the selected club, then of the world
+class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
 
   @override
-  _AppDrawerState createState() => _AppDrawerState();
+  Widget build(BuildContext context) {
+    final Profile user = Provider.of<UserSessionProvider>(context).user;
+    final Club? club = user.selectedClub;
+
+    return Drawer(
+      child: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 12),
+          children: [
+            _DrawerTile(
+              icon: iconUser,
+              color: user.isConnectedUser ? Colors.green : Colors.blue,
+              title: user.username,
+              subtitle: user.isConnectedUser ? null : 'You are visiting them',
+              page: () => const UserPage(),
+            ),
+            if (club != null) ...[
+              _DrawerTile(
+                icon: iconClub,
+                title: club.name,
+                subtitle: '${positionWithIndex(club.clubData.posLeague)} with '
+                    '${club.clubData.leaguePoints} points',
+                page: () => ClubPage(idClub: club.id),
+              ),
+              const _DrawerSection('Club'),
+              _DrawerTile(
+                icon: iconCalendar,
+                title: 'Calendar',
+                page: () => CalendarPage(idClub: club.id),
+              ),
+            ] else
+              const _DrawerSection('No club selected'),
+            _DrawerTile(
+              icon: iconMails,
+              title: 'Mails',
+              unread: countUnreadMails(user),
+              // The page needs a club
+              page: club == null ? null : () => const MailsPage(),
+            ),
+            if (club != null) ...[
+              _DrawerTile(
+                icon: iconCash,
+                title: 'Finances',
+                trailing: Text(
+                  persoFormatCurrency(club.clubData.cash),
+                  style: TextStyle(
+                    fontSize: fontSizeSmall,
+                    fontWeight: FontWeight.bold,
+                    color: club.clubData.cash >= 0 ? Colors.green : Colors.red,
+                  ),
+                ),
+                page: () => FinancesPage(club: club),
+              ),
+              _DrawerTile(
+                icon: iconStaff,
+                title: 'Staff',
+                page: () => StaffPage(idClub: club.id),
+              ),
+              _DrawerTile(
+                icon: iconScouts,
+                title: 'Scouts',
+                page: () => const ScoutsPage(),
+              ),
+              _DrawerTile(
+                icon: iconTransfers,
+                title: 'Transfers',
+                page: () => TransferPage(idClub: club.id),
+              ),
+              const _DrawerSection('Team'),
+              _DrawerTile(
+                icon: iconPlayers,
+                title: 'Players',
+                page: () => PlayersPage(
+                  playerSearchCriterias:
+                      PlayerSearchCriterias(idClub: [club.id], retired: false),
+                ),
+              ),
+              _DrawerTile(
+                icon: iconGames,
+                title: 'Games',
+                page: () => GamesPage(idClub: club.id),
+              ),
+              _DrawerTile(
+                icon: iconTeamComp,
+                title: 'Line-ups',
+                page: () => TeamCompsPage(
+                    idClub: club.id, seasonNumber: club.seasonNumber ?? 1),
+              ),
+              _DrawerTile(
+                icon: iconLeague,
+                title: 'League',
+                page: () => LeaguePage(
+                    idLeague: club.idLeague, idSelectedClub: club.id),
+              ),
+            ],
+            const _DrawerSection('World'),
+            _DrawerTile(
+              icon: iconChat,
+              title: 'Chat',
+              page: () => const ChatPage(),
+            ),
+            _DrawerTile(
+              icon: iconMultiverseSpeed,
+              title: 'Multiverses',
+              page: () => MultiversePage(idMultiverse: club?.idMultiverse),
+            ),
+            if (club != null)
+              _DrawerTile(
+                icon: iconCountries,
+                title: 'Countries',
+                page: () => CountryPage(
+                    idCountry: club.idCountry, idMultiverse: club.idMultiverse),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _AppDrawerState extends State<AppDrawer> {
-  String? _expandedTile;
+class _DrawerSection extends StatelessWidget {
+  const _DrawerSection(this.title);
 
-  @override
-  void initState() {
-    super.initState();
-    _expandedTile = 'Desktop'; // Initialize the expanded tile
-  }
+  final String title;
 
   @override
   Widget build(BuildContext context) {
-    // Get the selected club
-    Profile currentUser =
-        Provider.of<UserSessionProvider>(context, listen: true).user;
-    Club? selectedClub = currentUser.selectedClub;
-
-    if (selectedClub == null) {
-      return Drawer(
-        child: Center(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Divider(),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: Text(
-            'No club selected',
-            style: TextStyle(fontSize: fontSizeLarge),
+            title,
+            style: TextStyle(
+              fontSize: fontSizeSmall,
+              fontWeight: FontWeight.bold,
+              color: Theme.of(context).colorScheme.primary,
+            ),
           ),
         ),
-      );
-    }
+      ],
+    );
+  }
+}
 
-    return Drawer(
-      child: ListView(
-        children: [
-          /// User Tile
-          CustomListTile(
-            title: currentUser.getUserName(context),
-            subtitle: !currentUser.isConnectedUser
-                ? Text('Currently visiting this profile',
-                    style: TextStyle(fontSize: fontSizeSmall))
-                : null,
-            page: const UserPage(),
-          ),
+class _DrawerTile extends StatelessWidget {
+  const _DrawerTile({
+    required this.icon,
+    required this.title,
+    required this.page,
+    this.subtitle,
+    this.trailing,
+    this.color = Colors.green,
+    this.unread = 0,
+  });
 
-          /// Add the club name and ranking
-          CustomListTile(
-            leadingIcon: iconClub,
-            leadingIconSize: iconSizeLarge,
-            title: getClubNameClickable(context, selectedClub),
-            subtitle: getClubRankingRow(context, selectedClub),
-            shape: shapePersoRoundedBorder(Colors.green, 3),
-          ),
+  final IconData icon;
+  final String title;
 
-          /// Expansion Tile for various sections
-          ExpansionTile(
-            key: Key('Desktop_${_expandedTile == 'Desktop'}'),
-            leading:
-                Icon(Icons.event_seat, size: iconSizeLarge, color: Colors.blue),
-            title: Text('Desktop', style: TextStyle(fontSize: fontSizeLarge)),
-            subtitle: Text('Main club actions',
-                style: styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall)),
-            shape: shapePersoRoundedBorder(Colors.blue),
-            initiallyExpanded: _expandedTile == 'Desktop',
-            onExpansionChanged: (bool expanded) {
-              setState(() {
-                _expandedTile = expanded ? 'Desktop' : null;
-              });
-            },
-            children: [
-              /// Calendar Tile
-              CustomListTile(
-                leadingIcon: iconCalendar,
-                leadingIconSize: iconSizeMedium,
-                title: Text('Calendar',
-                    style: TextStyle(
-                        fontSize: fontSizeMedium, fontWeight: FontWeight.bold)),
-                // shape: shapePersoRoundedBorder(),
-                page: CalendarPage(idClub: selectedClub.id),
-              ),
+  /// Null when the page can not be opened
+  final Widget Function()? page;
+  final String? subtitle;
+  final Widget? trailing;
+  final Color color;
+  final int unread;
 
-              /// Mails Tile
-              CustomListTile(
-                leadingWidget: mailToolTip(context, currentUser),
-                leadingIconSize: iconSizeMedium,
-                title: Text('Mails',
-                    style: TextStyle(
-                        fontSize: fontSizeMedium, fontWeight: FontWeight.bold)),
-                page: MailsPage(),
-              ),
-
-              /// Finances Tile
-              CustomListTile(
-                leadingIcon: iconCash,
-                leadingIconSize: iconSizeMedium,
-                title: Text('Finances',
-                    style: TextStyle(
-                        fontSize: fontSizeMedium, fontWeight: FontWeight.bold)),
-                subtitle: Row(
-                  children: [
-                    Icon(iconMoney,
-                        color: selectedClub.clubData.cash >= 0
-                            ? Colors.green
-                            : Colors.red),
-                    formSpacer6,
-                    Text(
-                      persoFormatCurrency(selectedClub.clubData.cash),
-                      style: TextStyle(
-                        color: selectedClub.clubData.cash >= 0
-                            ? Colors.green
-                            : Colors.red,
-                        fontWeight: FontWeight.bold,
-                        fontSize: fontSizeSmall,
-                      ),
-                    ),
-                  ],
-                ),
-                // shape: shapePersoRoundedBorder(),
-                page: FinancesPage(club: selectedClub),
-              ),
-
-              /// Staff Tile
-              CustomListTile(
-                leadingIcon: iconStaff,
-                leadingIconSize: iconSizeMedium,
-                title: Text('Staff',
-                    style: TextStyle(
-                        fontSize: fontSizeMedium, fontWeight: FontWeight.bold)),
-                // shape: shapePersoRoundedBorder(),
-                page: StaffPage(idClub: selectedClub.id),
-              ),
-
-              /// Scouts Tile
-              CustomListTile(
-                leadingIcon: iconScouts,
-                leadingIconSize: iconSizeMedium,
-                title: Text('Scouts',
-                    style: TextStyle(
-                        fontSize: fontSizeMedium, fontWeight: FontWeight.bold)),
-                // shape: shapePersoRoundedBorder(),
-                page: ScoutsPage(), // Pass the updated user here
-              ),
-
-              /// Transfers Tile
-              CustomListTile(
-                leadingIcon: iconTransfers,
-                leadingIconSize: iconSizeMedium,
-                title: Text('Transfers',
-                    style: TextStyle(
-                        fontSize: fontSizeMedium, fontWeight: FontWeight.bold)),
-                page: TransferPage(idClub: selectedClub.id),
-                // shape: shapePersoRoundedBorder(),
-              ),
-            ],
-          ),
-
-          /// Expansion Tile for Main Team
-          ExpansionTile(
-            key: Key('MainTeam_${_expandedTile == 'Main Team'}'),
-            leading: Icon(Icons.group, size: iconSizeLarge, color: Colors.blue),
-            title: Text('Main Team', style: TextStyle(fontSize: fontSizeLarge)),
-            subtitle: Text('Team management',
-                style: styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall)),
-            shape: shapePersoRoundedBorder(Colors.blue),
-            initiallyExpanded: _expandedTile == 'Main Team',
-            onExpansionChanged: (bool expanded) {
-              setState(() {
-                _expandedTile = expanded ? 'Main Team' : null;
-              });
-            },
-            children: [
-              /// Players Tile
-              CustomListTile(
-                leadingIcon: iconPlayers,
-                leadingIconSize: iconSizeMedium,
-                title: Text('Players',
-                    style: TextStyle(
-                        fontSize: fontSizeMedium, fontWeight: FontWeight.bold)),
-                // shape: shapePersoRoundedBorder(),
-                page: PlayersPage(
-                  playerSearchCriterias: PlayerSearchCriterias(
-                      idClub: [selectedClub.id], retired: false),
-                ),
-              ),
-
-              /// Games Tile
-              CustomListTile(
-                leadingIcon: iconGames,
-                leadingIconSize: iconSizeMedium,
-                title: Text('Games',
-                    style: TextStyle(
-                        fontSize: fontSizeMedium, fontWeight: FontWeight.bold)),
-                // shape: shapePersoRoundedBorder(),
-                page: GamesPage(idClub: selectedClub.id),
-              ),
-
-              /// TeamComps Tile
-              CustomListTile(
-                leadingIcon: iconTeamComp,
-                leadingIconSize: iconSizeMedium,
-                title: Text('TeamComps',
-                    style: TextStyle(
-                        fontSize: fontSizeMedium, fontWeight: FontWeight.bold)),
-                // shape: shapePersoRoundedBorder(),
-                page: TeamCompsPage(
-                    idClub: selectedClub.id,
-                    seasonNumber: selectedClub.seasonNumber ?? 1),
-              ),
-
-              /// League Tile
-              CustomListTile(
-                leadingIcon: iconLeague,
-                leadingIconSize: iconSizeMedium,
-                title: Text('League',
-                    style: TextStyle(
-                        fontSize: fontSizeMedium, fontWeight: FontWeight.bold)),
-                // shape: shapePersoRoundedBorder(),
-                page: LeaguePage(
-                  idLeague: selectedClub.idLeague,
-                  idSelectedClub: selectedClub.id,
-                ),
-                subtitle: getClubRankingRow(context, selectedClub),
-              ),
-            ],
-          ),
-
-          /// Other Title
-          /// Expansion Tile for Main Team
-          ExpansionTile(
-            key: Key('Other_${_expandedTile == 'Other'}'),
-            leading: Icon(Icons.playlist_add_outlined,
-                size: iconSizeLarge, color: Colors.blue),
-            title: Text('Other', style: TextStyle(fontSize: fontSizeLarge)),
-            subtitle: Text('Other',
-                style: styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall)),
-            shape: shapePersoRoundedBorder(Colors.blue),
-            initiallyExpanded: _expandedTile == 'Other',
-            onExpansionChanged: (bool expanded) {
-              setState(() {
-                _expandedTile = expanded ? 'Other' : null;
-              });
-            },
-            children: [
-              /// Chat Tile
-              CustomListTile(
-                leadingIcon: iconChat,
-                title: Text('Chat',
-                    style: TextStyle(
-                        fontSize: fontSizeMedium, fontWeight: FontWeight.bold)),
-                // shape: shapePersoRoundedBorder(),
-                page: const ChatPage(),
-              ),
-
-              /// Multiverse Tile
-              CustomListTile(
-                leadingIcon: iconMultiverseSpeed,
-                title: Text('Multiverses',
-                    style: TextStyle(
-                        fontSize: fontSizeMedium, fontWeight: FontWeight.bold)),
-                // shape: shapePersoRoundedBorder(),
-                page: MultiversePage(
-                    idMultiverse: currentUser.selectedClub!.idMultiverse),
-              ),
-
-              /// Countries Tile
-              CustomListTile(
-                leadingIcon: iconCountries,
-                title: Text('Countries',
-                    style: TextStyle(
-                        fontSize: fontSizeMedium, fontWeight: FontWeight.bold)),
-                // shape: shapePersoRoundedBorder(),
-                page: CountryPage(
-                    idCountry: currentUser.selectedClub!.idCountry,
-                    idMultiverse: currentUser.selectedClub!.idMultiverse),
-              ),
-            ],
-          ),
-
-          /// Chat Tile
-        ],
+  @override
+  Widget build(BuildContext context) {
+    final openPage = page;
+    return ListTile(
+      dense: true,
+      enabled: openPage != null,
+      leading: Badge.count(
+        count: unread,
+        isLabelVisible: unread > 0,
+        child: Icon(icon,
+            size: iconSizeSmall, color: openPage == null ? Colors.grey : color),
       ),
+      title: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontSize: fontSizeMedium),
+      ),
+      subtitle: subtitle == null
+          ? null
+          : Text(subtitle!, style: TextStyle(fontSize: fontSizeSmall)),
+      trailing: trailing,
+      onTap: openPage == null
+          ? null
+          : () {
+              // Closes the menu, so that it is not open when coming back
+              Navigator.of(context)
+                ..pop()
+                ..push(MaterialPageRoute(builder: (_) => openPage()));
+            },
     );
   }
 }

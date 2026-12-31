@@ -49,10 +49,10 @@ Future<List<num>?> fetchDataHistory(
     return values;
   } on PostgrestException catch (error) {
     if (!context.mounted) return null;
-    context.showSnackBarPostgreSQLError('PostgreSQL ERROR: ${error.message}');
+    context.showSnackBarPostgreSQLError(error.message);
   } catch (error) {
     if (!context.mounted) return null;
-    context.showSnackBarError('Unknown ERROR: $error');
+    context.showSnackBarError('Unable to reach the server: $error');
   }
   return null;
 }

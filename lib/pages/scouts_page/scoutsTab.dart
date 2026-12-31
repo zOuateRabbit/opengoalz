@@ -20,7 +20,8 @@ class ScoutsMainTab extends StatelessWidget {
       children: [
         ListTile(
           leading: Icon(iconScouts, size: iconSizeMedium, color: Colors.green),
-          title: Row(
+          title: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text('Scouting Network expenses: ',
                   style: TextStyle(fontSize: fontSizeMedium)),
@@ -121,7 +122,8 @@ class ScoutsMainTab extends StatelessWidget {
         ListTile(
           leading:
               Icon(iconPoaching, size: iconSizeMedium, color: Colors.green),
-          title: Row(
+          title: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text('Poaching expenses: ',
                   style: TextStyle(fontSize: fontSizeMedium)),
@@ -139,7 +141,7 @@ class ScoutsMainTab extends StatelessWidget {
             ],
           ),
           subtitle: Text(
-            'Weekly scouting network investment due to poaching ${club.playersPoached.length} players',
+            'Weekly scouting network investment due to poaching ${club.playersPoached.length} player${club.playersPoached.length == 1 ? '' : 's'}',
             style: styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall),
           ),
           shape: shapePersoRoundedBorder(),
@@ -150,7 +152,8 @@ class ScoutsMainTab extends StatelessWidget {
         ListTile(
           leading:
               Icon(Icons.thermostat, size: iconSizeMedium, color: Colors.green),
-          title: Row(
+          title: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text('Scouting Network Strength: ',
                   style: TextStyle(fontSize: fontSizeMedium)),

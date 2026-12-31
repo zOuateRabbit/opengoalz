@@ -1,12 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/extensionBuildContext.dart';
 import 'package:opengoalz/functions/isValidEmail.dart';
 import 'package:opengoalz/functions/password_errors.dart';
+import 'package:opengoalz/pages/login_page.dart';
+import 'package:opengoalz/widgets/form_widgets.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-
-import 'login_page.dart';
-import '../constants.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key, required this.isRegistering});
@@ -24,372 +27,262 @@ class RegisterPage extends StatefulWidget {
 }
 
 class _RegisterPageState extends State<RegisterPage> {
-  bool _isLoading = false;
+  static final _forbiddenChars =
+      RegExp(r'[!@#$%^&*()+=\-`~\[\]{}|\\;:",<.>/?]');
 
-  final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  String? _emailError;
-  String? _usernameError;
-  String? _passwordError;
-  String? _confirmPasswordError;
+
+  bool _isLoading = false;
+  bool _isPasswordHidden = true;
+
+  /// Waits for the end of the typing before asking the server
+  Timer? _usernameTimer;
+
+  /// The last username that the server knows
+  String? _takenUsername;
 
   @override
   void initState() {
     super.initState();
-    _passwordController.addListener(_validatePasswords);
-    _confirmPasswordController.addListener(_validatePasswords);
-    _emailController.addListener(_validateEmail);
-    _usernameController.addListener(_validateUsername);
-  }
-
-  void _validateEmail() {
-    setState(() {
-      _emailError = isValidEmail(_emailController.text.trim())
-          ? null
-          : 'Please enter a valid email address';
-    });
-  }
-
-  void _validateUsername() async {
-    final username = _usernameController.text;
-    String? usernameError;
-
-    if (username.isEmpty) {
-      usernameError = 'Username is required';
-    } else if (username.length < 3) {
-      usernameError = 'Username must be at least 3 characters';
-    } else if (username.length > 24) {
-      usernameError = 'Username cannot exceed 24 characters';
-    } else {
-      const forbiddenChars = [
-        '!',
-        '@',
-        '#',
-        '\$',
-        '%',
-        '^',
-        '&',
-        '*',
-        '(',
-        ')',
-        '+',
-        '=',
-        '-',
-        '`',
-        '~',
-        '[',
-        ']',
-        '{',
-        '}',
-        '|',
-        '\\',
-        ';',
-        ':',
-        '"',
-        ',',
-        '<',
-        '.',
-        '>',
-        '/',
-        '?'
-      ];
-      final foundChar = forbiddenChars.firstWhere(
-          (char) => username.contains(char),
-          orElse: () => ''); // Use firstWhere with orElse
-      if (foundChar.isNotEmpty) {
-        usernameError = '[$foundChar] is invalid in usernames';
-      } else {
-        // Check if username exists in the database
-        final response = await supabase
-            .from('profiles')
-            .select('username')
-            .ilike('username', username.replaceAll('_', r'\_'))
-            .maybeSingle();
-
-        if (response != null) {
-          usernameError = 'Username already exists';
-        } else {
-          usernameError = null;
-        }
-      }
+    for (final controller in [
+      _emailController,
+      _passwordController,
+      _confirmPasswordController,
+    ]) {
+      controller.addListener(_refresh);
     }
-
-    setState(() {
-      _usernameError = usernameError;
-    });
-  }
-
-  void _validatePasswords() {
-    setState(() {
-      final password = _passwordController.text;
-      _passwordError = newPasswordError(password);
-      _confirmPasswordError =
-          confirmPasswordError(password, _confirmPasswordController.text);
-    });
-  }
-
-  Future<void> _signUp() async {
-    // Check if the form is valid before proceeding
-    if (_isLoading) return; // Prevent multiple submissions
-    /// Redundant validation calls
-    _validateUsername();
-    _validateEmail();
-    _validatePasswords();
-    if (!_validateFormFields()) return;
-
-    setState(() {
-      _isLoading = true;
-    });
-    final isValid = _formKey.currentState!.validate();
-    if (!isValid) {
-      setState(() {
-        _isLoading = false;
-      });
-      return;
-    }
-    final email = _emailController.text.trim();
-    final password = _passwordController.text;
-    final username = _usernameController.text;
-    try {
-      final response = await supabase.auth.signUp(
-          email: email, password: password, data: {'username': username});
-
-      // No identity: the server does not create a second account for an email
-      if (response.user?.identities?.isEmpty ?? false) {
-        if (!mounted) return;
-        context.showSnackBarError('This email already has an account');
-        setState(() {
-          _isLoading = false;
-        });
-        return;
-      }
-      if (!mounted) return;
-      await context.showInfoDialog(
-          'Please check your email to verify your account and start playing !');
-      if (!mounted) return;
-      // Navigate back to the login page
-      Navigator.of(context)
-          .pushAndRemoveUntil(LoginPage.route(email: email), (route) => false);
-    } on AuthException catch (error) {
-      if (!mounted) return;
-      debugPrint('AuthException: ${error.message}');
-      if (error.message.contains('Error sending confirmation email')) {
-        context.showSnackBarError(
-            'There was an issue sending the confirmation email. Please check email address or try again later.');
-      } else {
-        context.showSnackBarError(error.message);
-      }
-    } catch (error) {
-      if (!mounted) return;
-      context.showSnackBarError(error.toString());
-    }
-    setState(() {
-      _isLoading = false;
-    });
-  }
-
-  bool _validateFormFields() {
-    final errors = [
-      _emailError,
-      _usernameError,
-      _passwordError,
-      _confirmPasswordError
-    ];
-
-    if (errors.any((error) => error != null)) {
-      context.showSnackBarError(errors.firstWhere((error) => error != null)!);
-      return false;
-    }
-    return true;
+    _usernameController.addListener(_onUsernameChanged);
   }
 
   @override
   void dispose() {
+    _usernameTimer?.cancel();
     _emailController.dispose();
+    _usernameController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
-    _usernameController.dispose();
     super.dispose();
+  }
+
+  void _refresh() => setState(() {});
+
+  void _onUsernameChanged() {
+    _refresh();
+    _usernameTimer?.cancel();
+    _usernameTimer = Timer(const Duration(milliseconds: 400), () async {
+      try {
+        await _checkUsernameIsFree();
+      } catch (error) {
+        // Checked again when the form is sent
+        debugPrint('Username not checked: $error');
+      }
+    });
+  }
+
+  String? get _emailError => isValidEmail(_emailController.text.trim())
+      ? null
+      : 'Please enter a valid email address';
+
+  String? get _usernameError {
+    final username = _usernameController.text.trim();
+    if (username.isEmpty) return 'Username is required';
+    if (username.length < 3) return 'Username must be at least 3 characters';
+    if (username.length > 24) return 'Username cannot exceed 24 characters';
+    final forbidden = _forbiddenChars.stringMatch(username);
+    if (forbidden != null) return '[$forbidden] is invalid in usernames';
+    if (username == _takenUsername) return 'Username already exists';
+    return null;
+  }
+
+  String? get _passwordError => newPasswordError(_passwordController.text);
+
+  String? get _confirmPasswordError => confirmPasswordError(
+      _passwordController.text, _confirmPasswordController.text);
+
+  String? get _firstError =>
+      _emailError ?? _usernameError ?? _passwordError ?? _confirmPasswordError;
+
+  /// Asks the server if the username is taken, whatever the capitals
+  Future<void> _checkUsernameIsFree() async {
+    if (_usernameError != null) return;
+    final username = _usernameController.text.trim();
+    final existing = await supabase
+        .from('profiles')
+        .select('username')
+        .ilike('username', username.replaceAll('_', r'\_'))
+        .limit(1);
+    if (!mounted || existing.isEmpty) return;
+    setState(() => _takenUsername = username);
+  }
+
+  Future<void> _signUp() async {
+    if (_isLoading) return;
+    if (_firstError != null) {
+      context.showSnackBarError(_firstError!);
+      return;
+    }
+    setState(() => _isLoading = true);
+    try {
+      await _createAccount();
+    } on AuthRetryableFetchException catch (error) {
+      if (!mounted) return;
+      context.showSnackBarError(error.message
+              .contains('Error sending confirmation email')
+          ? 'The confirmation email could not be sent. Please check the address or try again later.'
+          : 'Unable to connect to the server. Check your internet connection.');
+    } on AuthException catch (error) {
+      if (!mounted) return;
+      context.showSnackBarError(error.message
+              .contains('Error sending confirmation email')
+          ? 'The confirmation email could not be sent. Please check the address or try again later.'
+          : error.message);
+    } catch (error) {
+      if (!mounted) return;
+      context.showSnackBarError('Unable to create the account: $error');
+    }
+    if (mounted) setState(() => _isLoading = false);
+  }
+
+  Future<void> _createAccount() async {
+    await _checkUsernameIsFree();
+    if (!mounted) return;
+    if (_usernameError != null) {
+      context.showSnackBarError(_usernameError!);
+      return;
+    }
+
+    final email = _emailController.text.trim();
+    final response = await supabase.auth.signUp(
+      email: email,
+      password: _passwordController.text,
+      data: {'username': _usernameController.text.trim()},
+    );
+    if (!mounted) return;
+
+    // No identity: the server does not create a second account for an email
+    if (response.user?.identities?.isEmpty ?? false) {
+      context.showSnackBarError('This email already has an account');
+      return;
+    }
+    TextInput.finishAutofillContext();
+    await context.showInfoDialog(
+        'Please check your email to verify your account and start playing!');
+    if (!mounted) return;
+    Navigator.of(context)
+        .pushAndRemoveUntil(LoginPage.route(email: email), (route) => false);
   }
 
   @override
   Widget build(BuildContext context) {
+    final showPassword = ShowPasswordButton(
+      isHidden: _isPasswordHidden,
+      onPressed: () => setState(() => _isPasswordHidden = !_isPasswordHidden),
+    );
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Please register to get your team !',
-          style:
-              TextStyle(fontSize: fontSizeLarge, fontWeight: FontWeight.bold),
-        ),
-      ),
+      appBar: AppBar(title: const Text('Create your account')),
       body: MaxWidthContainer(
-        child: Form(
-          key: _formKey,
+        child: AutofillGroup(
           child: ListView(
             padding: formPadding,
             children: [
-              /// Email
-              TextFormField(
-                controller: _emailController,
-                decoration: InputDecoration(
-                  labelText: 'Email',
-                  labelStyle: TextStyle(fontSize: fontSizeMedium),
-                  hintText: 'Enter your email address',
-                  hintStyle: TextStyle(fontSize: fontSizeSmall),
-                  prefixIcon: Icon(Icons.email,
-                      size: iconSizeMedium,
-                      color: _emailError == null ? Colors.green : Colors.red),
-                  errorText: _emailController.text.isEmpty ? null : _emailError,
-                  errorStyle:
-                      TextStyle(color: Colors.red, fontSize: fontSizeSmall),
-                  contentPadding:
-                      EdgeInsets.symmetric(vertical: 6, horizontal: 12),
-                ),
-                style: TextStyle(fontSize: fontSizeMedium),
+              _field(
+                _emailController,
+                label: 'Email',
+                icon: Icons.email,
+                error: _emailError,
                 keyboardType: TextInputType.emailAddress,
+                autofillHint: AutofillHints.email,
               ),
               formSpacer6,
-
-              /// Username
-              TextFormField(
-                controller: _usernameController,
-                decoration: InputDecoration(
-                  labelText: 'Username',
-                  labelStyle: TextStyle(fontSize: fontSizeMedium),
-                  prefixIcon: Icon(iconUser,
-                      size: iconSizeMedium,
-                      color:
-                          _usernameError == null ? Colors.green : Colors.red),
-                  hintText: 'Enter your username',
-                  hintStyle: TextStyle(fontSize: fontSizeSmall),
-                  errorText:
-                      _usernameController.text.isEmpty ? null : _usernameError,
-                  errorStyle:
-                      TextStyle(color: Colors.red, fontSize: fontSizeSmall),
-                  contentPadding:
-                      EdgeInsets.symmetric(vertical: 6, horizontal: 12),
-                ),
-                style: TextStyle(fontSize: fontSizeMedium),
+              _field(
+                _usernameController,
+                label: 'Username',
+                icon: iconUser,
+                error: _usernameError,
+                autofillHint: AutofillHints.newUsername,
               ),
               formSpacer6,
-
-              /// Password
-              TextFormField(
-                controller: _passwordController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  labelStyle: TextStyle(fontSize: fontSizeMedium),
-                  hintText: 'Enter your password',
-                  hintStyle: TextStyle(fontSize: fontSizeSmall),
-                  prefixIcon: Icon(Icons.lock,
-                      size: iconSizeMedium,
-                      color:
-                          _passwordError == null ? Colors.green : Colors.red),
-                  errorText:
-                      _passwordController.text.isEmpty ? null : _passwordError,
-                  errorStyle:
-                      TextStyle(color: Colors.red, fontSize: fontSizeSmall),
-                  contentPadding:
-                      EdgeInsets.symmetric(vertical: 6, horizontal: 12),
-                ),
-                style: TextStyle(fontSize: fontSizeMedium),
-                validator: (val) {
-                  return null;
-                },
+              _field(
+                _passwordController,
+                label: 'Password',
+                icon: Icons.lock,
+                error: _passwordError,
+                isHidden: _isPasswordHidden,
+                suffix: showPassword,
+                autofillHint: AutofillHints.newPassword,
               ),
               formSpacer6,
-
-              /// Confirm Password
-              TextFormField(
-                controller: _confirmPasswordController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  labelText: 'Confirm Password',
-                  labelStyle: TextStyle(fontSize: fontSizeMedium),
-                  hintText: 'Re-enter your password',
-                  hintStyle: TextStyle(fontSize: fontSizeSmall),
-                  prefixIcon: Icon(Icons.lock,
-                      size: iconSizeMedium,
-                      color: _confirmPasswordError == null
-                          ? Colors.green
-                          : Colors.red),
-                  errorText: _confirmPasswordController.text.isEmpty
-                      ? null
-                      : _confirmPasswordError,
-                  errorStyle:
-                      TextStyle(color: Colors.red, fontSize: fontSizeSmall),
-                  contentPadding:
-                      EdgeInsets.symmetric(vertical: 6, horizontal: 12),
-                ),
-                style: TextStyle(fontSize: fontSizeMedium),
-                validator: (val) {
-                  return null;
-                },
-                onFieldSubmitted: (value) {
-                  if (!_isLoading) {
-                    _signUp();
-                  }
-                },
+              _field(
+                _confirmPasswordController,
+                label: 'Confirm the password',
+                icon: Icons.lock,
+                error: _confirmPasswordError,
+                isHidden: _isPasswordHidden,
+                autofillHint: AutofillHints.newPassword,
+                onSubmitted: _signUp,
               ),
               formSpacer12,
-              if (_isLoading)
-                ElevatedButton(
-                  onPressed: null,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      CircularProgressIndicator(),
-                      formSpacer6,
-                      Text(
-                        'Creating account, please wait a few seconds...',
-                        style: TextStyle(fontSize: fontSizeSmall),
-                      ),
-                    ],
-                  ),
-                ),
-              if (!_isLoading)
-                ElevatedButton(
-                  onPressed: (_isLoading ||
-                          _emailError != null ||
-                          _usernameError != null ||
-                          _passwordError != null ||
-                          _confirmPasswordError != null)
-                      ? null
-                      : _signUp,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.login,
-                          color: Colors.green, size: iconSizeSmall),
-                      formSpacer3,
-                      Text('Register',
-                          style: TextStyle(fontSize: fontSizeMedium)),
-                    ],
-                  ),
-                ),
+              LoadingButton(
+                icon: Icons.person_add,
+                text: 'Register',
+                isLoading: _isLoading,
+                onPressed: _firstError == null ? _signUp : null,
+              ),
               formSpacer6,
               TextButton(
-                onPressed: () {
-                  Navigator.of(context).push(LoginPage.route());
-                },
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.arrow_back_rounded,
-                        size: iconSizeSmall, color: Colors.orange),
-                    formSpacer3,
-                    Text('I already have an account',
-                        style: TextStyle(fontSize: fontSizeSmall)),
-                  ],
-                ),
-              )
+                onPressed: () => Navigator.of(context).canPop()
+                    ? Navigator.of(context).pop()
+                    : Navigator.of(context).pushReplacement(LoginPage.route()),
+                child: Text('I already have an account',
+                    style: TextStyle(fontSize: fontSizeSmall)),
+              ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// The error is only shown once something is typed
+  Widget _field(
+    TextEditingController controller, {
+    required String label,
+    required IconData icon,
+    required String? error,
+    required String autofillHint,
+    TextInputType? keyboardType,
+    bool isHidden = false,
+    Widget? suffix,
+    VoidCallback? onSubmitted,
+  }) {
+    final isEmpty = controller.text.isEmpty;
+    return TextField(
+      controller: controller,
+      obscureText: isHidden,
+      autocorrect: false,
+      keyboardType: keyboardType,
+      textInputAction:
+          onSubmitted == null ? TextInputAction.next : TextInputAction.done,
+      autofillHints: [autofillHint],
+      onSubmitted: onSubmitted == null ? null : (_) => onSubmitted(),
+      style: TextStyle(fontSize: fontSizeMedium),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: TextStyle(fontSize: fontSizeMedium),
+        prefixIcon: Icon(icon,
+            size: iconSizeSmall,
+            color: isEmpty
+                ? null
+                : error == null
+                    ? Colors.green
+                    : Theme.of(context).colorScheme.error),
+        suffixIcon: suffix,
+        errorText: isEmpty ? null : error,
+        errorStyle: TextStyle(fontSize: fontSizeSmall),
       ),
     );
   }

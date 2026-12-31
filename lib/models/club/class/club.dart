@@ -13,10 +13,10 @@ import 'package:opengoalz/models/teamcomp/teamComp.dart';
 import 'package:opengoalz/models/player/class/player.dart';
 
 class Club {
-  List<TeamComp> teamComps = []; // List of the teamcomps of the club
-  List<TeamComp> defaultTeamComps = []; // List of the teamcomps of the club
+  List<TeamComp> teamComps = []; // List of the line-ups of the club
+  List<TeamComp> defaultTeamComps = []; // List of the line-ups of the club
   List<ClubDataHistory> lisClubDataHistory = []; // History of the club data
-  TeamComp? selectedTeamComp; // List of the teamcomps of the club
+  TeamComp? selectedTeamComp; // List of the line-ups of the club
   List<Game> games = []; // Games of this club
   List<Player> players = []; // List of players of the club
   Player? coach; // Coach of the club

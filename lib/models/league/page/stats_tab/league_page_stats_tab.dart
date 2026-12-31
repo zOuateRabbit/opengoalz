@@ -141,8 +141,9 @@ class LeaguePageStatsTab extends StatelessWidget {
               const Text('Unknown player'),
 
           /// Display club name and username
-          subtitle: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          subtitle: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
             children: [
               player?.idClub == null
                   ? const Text('No club')

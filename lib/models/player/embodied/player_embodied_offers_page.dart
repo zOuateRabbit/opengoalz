@@ -5,7 +5,9 @@ import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/models/player/dialogs/playerEmbodiedOfferDialogBox.dart';
 import 'package:opengoalz/models/player/embodied/transfers_embodied_players_offer.dart';
 import 'package:opengoalz/models/player/embodied/transfers_embodied_players_offer_tile.dart';
+import 'package:opengoalz/widgets/error_with_back_button.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
+import 'package:opengoalz/widgets/page_title.dart';
 import 'package:provider/provider.dart';
 import 'package:opengoalz/provider_user.dart';
 import 'package:opengoalz/models/player/services/player_service.dart';
@@ -43,15 +45,9 @@ class _PlayerEmbodiedOffersPageState extends State<PlayerEmbodiedOffersPage>
         if (snapshot.connectionState == ConnectionState.waiting) {
           return loadingCircularAndText('Loading offers...');
         } else if (snapshot.hasError) {
-          return Scaffold(
-            appBar: AppBar(title: Text('Offers for this player')),
-            body: Center(child: Text('ERROR: ${snapshot.error}')),
-          );
+          return ErrorWithBackButton(errorMessage: snapshot.error.toString());
         } else if (!snapshot.hasData) {
-          return Scaffold(
-            appBar: AppBar(title: Text('Offers for this player')),
-            body: Center(child: Text('No player data available')),
-          );
+          return ErrorWithBackButton(errorMessage: 'Player not found');
         }
 
         final Player player = snapshot.data!;
@@ -76,12 +72,8 @@ class _PlayerEmbodiedOffersPageState extends State<PlayerEmbodiedOffersPage>
 
         return Scaffold(
           appBar: AppBar(
-            title: Row(
-              children: [
-                Text('Offers for ', style: TextStyle(fontSize: fontSizeLarge)),
-                player.getPlayerNameClickable(context),
-              ],
-            ),
+            title: PageTitle('Offers',
+                about: player.getPlayerNameClickable(context)),
             actions: [
               /// Order offers button
               PopupMenuButton<String>(

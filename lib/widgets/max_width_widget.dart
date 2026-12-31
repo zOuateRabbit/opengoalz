@@ -8,8 +8,9 @@ class MaxWidthContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Container(
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: maxWidth),
         child: child,
       ),

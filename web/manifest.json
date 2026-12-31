@@ -1,11 +1,11 @@
 {
-    "name": "opengoalz",
-    "short_name": "opengoalz",
+    "name": "OpenGoalZ",
+    "short_name": "OpenGoalZ",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#hexcode",
-    "theme_color": "#hexcode",
-    "description": "A new Flutter project.",
+    "background_color": "#0f140f",
+    "theme_color": "#0f140f",
+    "description": "A free and open source football management game",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -55,7 +55,7 @@ class TeamCompService {
         .maybeSingle();
     // The server hides the line-up of the others until the game starts
     if (row == null) {
-      throw 'Only the team manager can see the teamcomp before the game is played';
+      throw 'Only the team manager can see the line-up before the game is played';
     }
     return Club.fromMap(row['clubs'], user)
       ..selectedTeamComp = (await _withPlayers([row], user)).single;

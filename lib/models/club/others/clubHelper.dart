@@ -43,6 +43,7 @@ Widget clubEloRow(BuildContext context, int? idClub, int? eloValue) {
             context, idClub, 'elo_points', 'Elo Points Evolution');
       },
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
             iconRankingPoints,

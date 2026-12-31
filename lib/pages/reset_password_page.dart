@@ -5,6 +5,7 @@ import 'package:opengoalz/functions/isValidEmail.dart';
 import 'package:opengoalz/functions/password_errors.dart';
 import 'package:opengoalz/pages/register_page.dart';
 import 'package:opengoalz/pages/splash_page.dart';
+import 'package:opengoalz/widgets/form_widgets.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -37,6 +38,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   final _confirmPasswordController = TextEditingController();
 
   bool _isLoading = false;
+  bool _isPasswordHidden = true;
 
   /// The email the code was sent to, null in step 1
   String? _sentTo;
@@ -154,8 +156,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Forgotten password',
-            style: TextStyle(fontSize: fontSizeLarge)),
+        title: const Text('Forgotten password'),
       ),
       body: MaxWidthContainer(
         child: ListView(
@@ -172,7 +173,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           style: TextStyle(fontSize: fontSizeMedium)),
       formSpacer6,
       _field(_emailController, 'Email', Icons.email,
-          keyboardType: TextInputType.emailAddress, onSubmitted: _sendCode),
+          keyboardType: TextInputType.emailAddress,
+          autofillHint: AutofillHints.email,
+          onSubmitted: _sendCode),
       formSpacer12,
       _button('Send the code', Icons.send, _sendCode),
     ];
@@ -184,12 +187,17 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
           style: TextStyle(fontSize: fontSizeMedium)),
       formSpacer6,
       _field(_codeController, 'Code', Icons.pin,
-          keyboardType: TextInputType.number, enabled: !_isCodeAccepted),
+          keyboardType: TextInputType.number,
+          autofillHint: AutofillHints.oneTimeCode,
+          enabled: !_isCodeAccepted),
       formSpacer6,
-      _field(_passwordController, 'New password', Icons.lock, obscure: true),
+      _field(_passwordController, 'New password', Icons.lock,
+          obscure: true, autofillHint: AutofillHints.newPassword),
       formSpacer6,
       _field(_confirmPasswordController, 'Confirm the new password', Icons.lock,
-          obscure: true, onSubmitted: _changePassword),
+          obscure: true,
+          autofillHint: AutofillHints.newPassword,
+          onSubmitted: _changePassword),
       formSpacer12,
       _button('Change the password', iconSuccessfulOperation, _changePassword),
       formSpacer6,
@@ -223,37 +231,43 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   }
 
   Widget _field(TextEditingController controller, String label, IconData icon,
-      {bool obscure = false,
+      {required String autofillHint,
+      bool obscure = false,
       bool enabled = true,
       TextInputType? keyboardType,
       VoidCallback? onSubmitted}) {
     return TextFormField(
       controller: controller,
-      obscureText: obscure,
+      obscureText: obscure && _isPasswordHidden,
+      autocorrect: false,
+      autofillHints: [autofillHint],
+      textInputAction:
+          onSubmitted == null ? TextInputAction.next : TextInputAction.done,
       enabled: enabled,
       keyboardType: keyboardType,
       style: TextStyle(fontSize: fontSizeMedium),
       decoration: InputDecoration(
         labelText: label,
         labelStyle: TextStyle(fontSize: fontSizeMedium),
-        prefixIcon: Icon(icon, size: iconSizeMedium),
+        prefixIcon: Icon(icon, size: iconSizeSmall),
+        suffixIcon: obscure
+            ? ShowPasswordButton(
+                isHidden: _isPasswordHidden,
+                onPressed: () =>
+                    setState(() => _isPasswordHidden = !_isPasswordHidden),
+              )
+            : null,
       ),
       onFieldSubmitted: (_) => onSubmitted?.call(),
     );
   }
 
   Widget _button(String text, IconData icon, VoidCallback onPressed) {
-    if (_isLoading) return const LinearProgressIndicator();
-    return ElevatedButton(
+    return LoadingButton(
+      icon: icon,
+      text: text,
+      isLoading: _isLoading,
       onPressed: onPressed,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: Colors.green, size: iconSizeSmall),
-          formSpacer3,
-          Text(text, style: TextStyle(fontSize: fontSizeMedium)),
-        ],
-      ),
     );
   }
 }

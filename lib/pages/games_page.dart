@@ -5,7 +5,9 @@ import 'package:opengoalz/models/game/game_card.dart';
 import 'package:opengoalz/pages/game_page.dart';
 import 'package:opengoalz/pages/teamCompPage.dart';
 import 'package:opengoalz/provider_user.dart';
+import 'package:opengoalz/widgets/error_with_back_button.dart';
 import 'package:opengoalz/widgets/goBack_tool_tip.dart';
+import 'package:opengoalz/widgets/page_title.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
 import 'package:provider/provider.dart';
 import 'package:opengoalz/models/game/game_service.dart';
@@ -52,7 +54,10 @@ class _HomePageState extends State<GamesPage> {
             Provider.of<UserSessionProvider>(context, listen: false).user,
             season: season)
         .map((club) {
-      _seasonNumberDisplayed = season ?? club.games.first.seasonNumber;
+      _seasonNumberDisplayed = season ??
+          club.games.firstOrNull?.seasonNumber ??
+          club.seasonNumber ??
+          1;
       return club;
     });
   }
@@ -65,9 +70,7 @@ class _HomePageState extends State<GamesPage> {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return loadingCircularAndText('Loading games...');
           } else if (snapshot.hasError) {
-            return Center(
-              child: Text('Error: ${snapshot.error}'),
-            );
+            return ErrorWithBackButton(errorMessage: snapshot.error.toString());
           } else {
             Club club = snapshot.data!;
 
@@ -95,24 +98,16 @@ class _HomePageState extends State<GamesPage> {
             gamesPlayed.sort((a, b) => b.dateStart.compareTo(a.dateStart));
             return Scaffold(
               appBar: AppBar(
-                title: Row(
-                  children: [
-                    Row(
-                      children: [
-                        getClubNameClickable(context, club),
-                        Text(' Games for season $_seasonNumberDisplayed',
-                            style: TextStyle(fontSize: fontSizeLarge)),
-                      ],
-                    ),
-                  ],
-                ),
+                title: PageTitle('Games S$_seasonNumberDisplayed',
+                    about: getClubNameClickable(context, club)),
                 leading: goBackIconButton(context),
                 actions: [
                   if (_seasonNumberDisplayed > 1)
                     IconButton(
+                      visualDensity: VisualDensity.compact,
                       tooltip: 'Previous season',
-                      icon: Icon(Icons.remove,
-                          size: iconSizeLarge, color: Colors.green),
+                      icon: Icon(Icons.chevron_left,
+                          size: iconSizeMedium, color: Colors.green),
                       onPressed: () {
                         setState(() {
                           _seasonNumberForStream = _seasonNumberDisplayed - 1;
@@ -121,9 +116,10 @@ class _HomePageState extends State<GamesPage> {
                       },
                     ),
                   IconButton(
-                    tooltip: 'Reset to current season',
-                    icon: Icon(Icons.refresh,
-                        size: iconSizeLarge, color: Colors.green),
+                    visualDensity: VisualDensity.compact,
+                    tooltip: 'Back to the current season',
+                    icon: Icon(Icons.today,
+                        size: iconSizeMedium, color: Colors.green),
                     onPressed: () {
                       setState(() {
                         _seasonNumberForStream = null;
@@ -132,9 +128,10 @@ class _HomePageState extends State<GamesPage> {
                     },
                   ),
                   IconButton(
+                    visualDensity: VisualDensity.compact,
                     tooltip: 'Next season',
-                    icon: Icon(Icons.add,
-                        size: iconSizeLarge, color: Colors.green),
+                    icon: Icon(Icons.chevron_right,
+                        size: iconSizeMedium, color: Colors.green),
                     onPressed: () {
                       setState(() {
                         _seasonNumberForStream = _seasonNumberDisplayed + 1;

@@ -10,6 +10,7 @@ import 'package:opengoalz/models/profile.dart';
 import 'package:opengoalz/models/teamcomp/teamCompMainTab.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/provider_user.dart';
+import 'package:opengoalz/widgets/error_with_back_button.dart';
 import 'package:opengoalz/widgets/goBack_tool_tip.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
 import 'package:provider/provider.dart';
@@ -54,13 +55,9 @@ class _HomePageState extends State<GamePage> {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return loadingCircularAndText('Loading game...');
           } else if (snapshot.hasError) {
-            return Center(
-              child: Text('ERROR: ${snapshot.error}'),
-            );
+            return ErrorWithBackButton(errorMessage: snapshot.error.toString());
           } else if (!snapshot.hasData || snapshot.data == null) {
-            return const Center(
-              child: Text('No data available'),
-            );
+            return ErrorWithBackButton(errorMessage: 'No data available');
           } else {
             final Game game = snapshot.data!;
 
@@ -179,7 +176,7 @@ class _HomePageState extends State<GamePage> {
                         children: [
                           Icon(Icons.lock, size: 50, color: Colors.grey),
                           Text(
-                              'Only the team manager can see the teamcomp before the game is played'),
+                              'Only the team manager can see the line-up before the game is played'),
                         ],
                       ),
                     )

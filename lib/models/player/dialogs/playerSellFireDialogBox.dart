@@ -163,7 +163,8 @@ class _SellFirePlayerDialogBoxState extends State<SellFirePlayerDialogBox> {
     return LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
       return AlertDialog(
-        title: Row(
+        title: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             PopupMenuButton<String>(
               onSelected: (String result) {
@@ -313,62 +314,58 @@ class _SellFirePlayerDialogBoxState extends State<SellFirePlayerDialogBox> {
           ),
         ),
         actions: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              /// Cancel button
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                },
-                child: persoCancelRow(),
-              ),
+          /// Cancel button
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+            },
+            child: persoCancelRow(),
+          ),
 
-              /// Confirm button
-              TextButton(
-                onPressed: (_isDateValid && _isPriceValid)
-                    ? () async {
-                        int? minimumPrice = int.tryParse(_priceController.text);
-                        if (minimumPrice == null || minimumPrice < 100) {
-                          context.showSnackBarError(
-                              'Please enter a valid number for minimum price (should be a positive integer)');
-                          return;
-                        }
-                        if (_firePlayer) {
-                          minimumPrice = 100;
-                        }
+          /// Confirm button
+          TextButton(
+            onPressed: (_isDateValid && _isPriceValid)
+                ? () async {
+                    int? minimumPrice = int.tryParse(_priceController.text);
+                    if (minimumPrice == null || minimumPrice < 100) {
+                      context.showSnackBarError(
+                          'Please enter a valid number for minimum price (should be a positive integer)');
+                      return;
+                    }
+                    if (_firePlayer) {
+                      minimumPrice = 100;
+                    }
 
-                        bool isOk = await operationInDB(
-                            context, 'UPDATE', 'players',
-                            data: {
-                              'date_bid_end':
-                                  _selectedDateTime.toUtc().toIso8601String(),
-                              'transfer_price': minimumPrice,
-                              'transfer_status':
-                                  _firePlayer ? 'Fired' : 'Transfered',
-                            },
-                            matchCriteria: {'id': player.id},
-                            messageSuccess: _firePlayer
-                                ? '${player.getPlayerNameString()} has been put to transfer list and will be fired if no bids are received'
-                                : '${player.getPlayerNameString()} has been put to transfer list');
+                    bool isOk = await operationInDB(
+                        context, 'UPDATE', 'players',
+                        data: {
+                          'date_bid_end':
+                              _selectedDateTime.toUtc().toIso8601String(),
+                          'transfer_price': minimumPrice,
+                          'transfer_status':
+                              _firePlayer ? 'Fired' : 'Transfered',
+                        },
+                        matchCriteria: {'id': player.id},
+                        messageSuccess: _firePlayer
+                            ? '${player.getPlayerNameString()} has been put to transfer list and will be fired if no bids are received'
+                            : '${player.getPlayerNameString()} has been put to transfer list');
 
-                        if (isOk) {
-                          if (!context.mounted) return;
-                          Navigator.of(context).pop(); // Close the dialog
-                        }
-                      }
-                    : null,
-                child: Row(
-                  children: [
-                    _firePlayer
-                        ? rowFirePlayer
-                        : rowSellPlayer, // Display the correct icon
-                    Text(player.getPlayerNameString()),
-                  ],
-                ),
-              ),
-            ],
-          )
+                    if (isOk) {
+                      if (!context.mounted) return;
+                      Navigator.of(context).pop(); // Close the dialog
+                    }
+                  }
+                : null,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _firePlayer
+                    ? rowFirePlayer
+                    : rowSellPlayer, // Display the correct icon
+                Text(player.getPlayerNameString()),
+              ],
+            ),
+          ),
         ],
       );
     });

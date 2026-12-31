@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:opengoalz/constants.dart';
@@ -10,6 +12,7 @@ import 'package:opengoalz/pages/games_page.dart';
 import 'package:opengoalz/pages/scouts_page/scouts_page.dart';
 import 'package:opengoalz/pages/transfer_page.dart';
 import 'package:opengoalz/provider_user.dart';
+import 'package:opengoalz/widgets/small_icon_button.dart';
 import 'package:provider/provider.dart';
 import 'package:opengoalz/models/player/pages/players_page.dart';
 import 'package:opengoalz/models/club/page/club_page.dart';
@@ -50,6 +53,7 @@ Widget getClubName(BuildContext context, Club club,
   );
 
   Icon icon = Icon(
+      size: iconSizeSmall,
       isDefault
           ? iconDefaultClub
           : isMine
@@ -100,6 +104,7 @@ Widget getClubNameClickable(BuildContext context, Club club,
 
 Widget getCreationWidget(Club club) {
   return Row(
+    mainAxisSize: MainAxisSize.min,
     children: [
       Icon(iconHistory),
       SizedBox(width: 3),
@@ -158,8 +163,9 @@ Widget getLastResultsWidget(BuildContext context, Club club) {
             ),
           )
         : Tooltip(
-            message: 'Last results (time from left to right)',
+            message: 'Last results (the most recent on the right)',
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: club.lisLastResults
                   .sublist(club.lisLastResults.length - 5 >= 0
                       ? club.lisLastResults.length - 5
@@ -183,7 +189,8 @@ Widget getClubResultsVDLRow(Club club) {
   int draws = 0;
   int losses = 0;
 
-  for (final result in club.lisLastResults.take(10)) {
+  final List<int> results = club.lisLastResults;
+  for (final result in results.skip(max(0, results.length - 10))) {
     switch (result) {
       case 3:
         victories++;
@@ -203,11 +210,12 @@ Widget getClubResultsVDLRow(Club club) {
     message:
         'Last 10 results: $victories victories / $draws draws / $losses losses',
     child: Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Icon(
           Icons.emoji_events,
           size: iconSizeSmall,
-          color: Colors.yellow,
+          color: Colors.amber,
         ),
         formSpacer3,
         Text(
@@ -249,6 +257,7 @@ Widget getClubGoalsForAndAgainstRow(Club club) {
   return Tooltip(
     message: 'Goal Difference (Goals For / Against)',
     child: Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           '${goalDifference > 0 ? '+' : ''}$goalDifference',
@@ -287,197 +296,132 @@ Widget getClubGoalsForAndAgainstRow(Club club) {
   );
 }
 
+/// Links to the pages of the selected club
 Widget getQuickAccessWidget(BuildContext context, Club club, Profile user) {
-  double containerWidth = iconSizeLarge * 2.6;
-  double containerImgRadius = iconSizeMedium * 0.8;
-  return Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-    /// Players box
-    Container(
-      width: containerWidth,
-      height: containerWidth,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: Colors.green),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          InkWell(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => PlayersPage(
-                    playerSearchCriterias: PlayerSearchCriterias(
-                        idClub: [club.id], retired: false),
-                  ),
-                ),
-              );
-            },
+  final Club selectedClub = user.selectedClub!;
+  void open(Widget page) =>
+      Navigator.push(context, MaterialPageRoute(builder: (context) => page));
+
+  return Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 3),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        /// Players box, with the favorite and poached players under it
+        _QuickAccessBox(
+          title: '${selectedClub.numberPlayers} Players',
+          tooltip: 'Open the Players page',
+          onTap: () => open(PlayersPage(
+            playerSearchCriterias:
+                PlayerSearchCriterias(idClub: [club.id], retired: false),
+          )),
+          child: FittedBox(
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  user.selectedClub!.numberPlayers.toString(),
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: fontSizeSmall,
-                  ),
+                SmallIconButton(
+                  icon: iconFavorite,
+                  color: Colors.red,
+                  tooltip:
+                      'Favorite players: ${selectedClub.playersFavorite.length}',
+                  onPressed: () => open(const ScoutsPage(
+                      initialTab: ScoutsPageTab.followedPlayers)),
                 ),
-                Text(
-                  ' Players',
-                  style: TextStyle(fontSize: fontSizeSmall),
+                SmallIconButton(
+                  icon: iconPoaching,
+                  color: Colors.orange,
+                  tooltip:
+                      'Poached players: ${selectedClub.playersPoached.length}',
+                  onPressed: () => open(const ScoutsPage(
+                      initialTab: ScoutsPageTab.poachedPlayers)),
                 ),
               ],
             ),
           ),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-            IconButton(
-              tooltip:
-                  '${user.selectedClub!.playersFavorite.length} Favorite Players',
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) =>
-                        ScoutsPage(initialTab: ScoutsPageTab.followedPlayers),
+        ),
+        _QuickAccessBox(
+          title: 'Transfers',
+          tooltip: 'Open the Transfers page',
+          onTap: () => open(TransferPage(idClub: club.id)),
+          child: const _QuickAccessIcon(iconTransfers),
+        ),
+        _QuickAccessBox(
+          title: 'Games',
+          tooltip: 'Open the Games page',
+          onTap: () => open(GamesPage(idClub: club.id)),
+          child: const _QuickAccessIcon(iconGames),
+        ),
+        _QuickAccessBox(
+          title: 'League',
+          tooltip: 'Open the League page',
+          onTap: () => open(LeaguePage(
+            idLeague: club.idLeague,
+            idSelectedClub: selectedClub.id,
+          )),
+          child: const _QuickAccessIcon(iconLeague),
+        ),
+      ],
+    ),
+  );
+}
+
+class _QuickAccessIcon extends StatelessWidget {
+  final IconData icon;
+
+  const _QuickAccessIcon(this.icon);
+
+  @override
+  Widget build(BuildContext context) => CircleAvatar(
+        radius: iconSizeMedium * 0.8,
+        child: Icon(icon, size: iconSizeMedium),
+      );
+}
+
+class _QuickAccessBox extends StatelessWidget {
+  final String title;
+  final String tooltip;
+  final VoidCallback onTap;
+  final Widget child;
+
+  const _QuickAccessBox({
+    required this.title,
+    required this.tooltip,
+    required this.onTap,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final borderRadius = BorderRadius.circular(8);
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 3),
+        child: Tooltip(
+          message: tooltip,
+          child: InkWell(
+            borderRadius: borderRadius,
+            onTap: onTap,
+            child: Container(
+              height: 92,
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
+              decoration: BoxDecoration(
+                borderRadius: borderRadius,
+                border: Border.all(color: Colors.green),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  FittedBox(
+                    child:
+                        Text(title, style: TextStyle(fontSize: fontSizeSmall)),
                   ),
-                );
-              },
-              icon: Icon(iconFavorite, color: Colors.red, size: iconSizeSmall),
-            ),
-            IconButton(
-              tooltip:
-                  '${user.selectedClub!.playersPoached.length} Poached Players',
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) =>
-                        ScoutsPage(initialTab: ScoutsPageTab.poachedPlayers),
-                  ),
-                );
-              },
-              icon: Icon(iconPoaching, color: Colors.red, size: iconSizeSmall),
-            ),
-          ]),
-        ],
-      ),
-    ),
-
-    /// Transfers box
-    Tooltip(
-      message: 'Open the Transfers page',
-      child: InkWell(
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => TransferPage(
-                idClub: club.id,
+                  child,
+                ],
               ),
             ),
-          );
-        },
-        child: Container(
-          width: containerWidth,
-          height: containerWidth,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: Colors.green),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text('Transfers', style: TextStyle(fontSize: fontSizeSmall)),
-              CircleAvatar(
-                radius: containerImgRadius,
-                child: Icon(
-                  iconTransfers,
-                  size: iconSizeMedium,
-                ),
-              ),
-            ],
           ),
         ),
       ),
-    ),
-
-    /// Games box
-    Tooltip(
-      message: 'Open the Games page',
-      child: InkWell(
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => GamesPage(
-                idClub: club.id,
-              ),
-            ),
-          );
-        },
-        child: Container(
-          width: containerWidth,
-          height: containerWidth,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: Colors.green),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text('Games', style: TextStyle(fontSize: fontSizeSmall)),
-              CircleAvatar(
-                radius: containerImgRadius,
-                child: Icon(
-                  iconGames,
-                  size: iconSizeMedium,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-
-    /// League box
-    Tooltip(
-      message: 'Open the League page',
-      child: InkWell(
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => LeaguePage(
-                idLeague: club.idLeague,
-                idSelectedClub: user.selectedClub!.id,
-              ),
-            ),
-          );
-        },
-        child: Container(
-          width: containerWidth,
-          height: containerWidth,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: Colors.green),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text('League', style: TextStyle(fontSize: fontSizeSmall)),
-              CircleAvatar(
-                radius: containerImgRadius,
-                child: Icon(
-                  iconLeague,
-                  size: iconSizeMedium,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  ]);
+    );
+  }
 }

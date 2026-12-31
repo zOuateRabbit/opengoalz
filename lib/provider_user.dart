@@ -42,6 +42,10 @@ class UserSessionProvider extends ChangeNotifier {
   Profile? _user;
   Profile get user => _user!;
 
+  /// Name of the user who is logged in, also while visiting another one
+  String? _connectedUsername;
+  String? get connectedUsername => _connectedUsername;
+
   StreamSubscription<Rows>? _profileSubscription;
   final List<StreamSubscription<Rows>> _userSubscriptions = [];
   final List<StreamSubscription<Rows>> _clubSubscriptions = [];
@@ -172,6 +176,7 @@ class UserSessionProvider extends ChangeNotifier {
         ..mails = previous.mails;
     }
     _user = newUser;
+    if (newUser.isConnectedUser) _connectedUsername = newUser.username;
     _selectClub();
   }
 

@@ -15,6 +15,7 @@ class ContinentRowWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Icon(Icons.public, size: iconSizeSmall, color: Colors.green),
         formSpacer3,

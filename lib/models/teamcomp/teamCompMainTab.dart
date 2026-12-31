@@ -9,7 +9,7 @@ Widget TeamCompMainTab(
     BuildContext context, Profile currentUser, TeamComp? teamcomp) {
   if (teamcomp == null) {
     return Center(
-      child: Text('No teamcomp found'),
+      child: Text('No line-up found'),
     );
   }
   return DefaultTabController(
@@ -23,7 +23,7 @@ Widget TeamCompMainTab(
             buildTabWithIcon(
               icon: iconTeamComp,
               iconColor: teamcomp.errors == null ? Colors.green : Colors.red,
-              text: 'TeamComp',
+              text: 'Line-up',
             ),
 
             /// Orders tab

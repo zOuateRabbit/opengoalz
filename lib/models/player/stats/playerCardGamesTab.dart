@@ -47,6 +47,8 @@ class _PlayerGamesTabState extends State<PlayerGamesTab> {
                   style: TextStyle(fontSize: fontSizeMedium)));
         } else {
           List<Game> games = snapshot.data!;
+          final int minSeasonNumber =
+              games.map((game) => game.seasonNumber).reduce(min);
           final int maxSeasonNumber =
               games.map((game) => game.seasonNumber).reduce(max);
           _selectedSeasonNumber ??= maxSeasonNumber;
@@ -66,12 +68,14 @@ class _PlayerGamesTabState extends State<PlayerGamesTab> {
               ListTile(
                 leading: Icon(Icons.calendar_today,
                     color: Colors.green, size: iconSizeMedium),
-                title: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                title: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  alignment: WrapAlignment.spaceBetween,
                   children: [
                     Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('Season Number: ',
+                        Text('Season ',
                             style: TextStyle(fontSize: fontSizeMedium)),
                         Text(
                           _selectedSeasonNumber.toString(),
@@ -83,13 +87,15 @@ class _PlayerGamesTabState extends State<PlayerGamesTab> {
                       ],
                     ),
                     Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
+                          tooltip: 'Previous season',
                           icon: Icon(Icons.remove,
-                              color: _selectedSeasonNumber == 0
-                                  ? Colors.red
+                              color: _selectedSeasonNumber! <= minSeasonNumber
+                                  ? Colors.grey
                                   : Colors.green),
-                          onPressed: _selectedSeasonNumber == 0
+                          onPressed: _selectedSeasonNumber! <= minSeasonNumber
                               ? null
                               : () {
                                   _selectedSeasonNumber =
@@ -98,9 +104,10 @@ class _PlayerGamesTabState extends State<PlayerGamesTab> {
                                 },
                         ),
                         IconButton(
+                          tooltip: 'Next season',
                           icon: Icon(Icons.add,
                               color: _selectedSeasonNumber == maxSeasonNumber
-                                  ? Colors.red
+                                  ? Colors.grey
                                   : Colors.green),
                           onPressed: _selectedSeasonNumber == maxSeasonNumber
                               ? null
@@ -114,10 +121,12 @@ class _PlayerGamesTabState extends State<PlayerGamesTab> {
                     ),
                   ],
                 ),
-                subtitle: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                subtitle: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  alignment: WrapAlignment.spaceBetween,
                   children: [
                     Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(Icons.sports_soccer,
                             color: Colors.green, size: iconSizeSmall),
@@ -134,6 +143,7 @@ class _PlayerGamesTabState extends State<PlayerGamesTab> {
                         ? Text('No Games played this season',
                             style: TextStyle(fontSize: fontSizeSmall))
                         : Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(' Best season game: ',
                                   style: TextStyle(fontSize: fontSizeSmall)),
@@ -170,6 +180,7 @@ class _PlayerGamesTabState extends State<PlayerGamesTab> {
                               ),
                               InkWell(
                                 child: Row(
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(Icons.stars,
                                         color: Colors.yellow,
@@ -216,8 +227,9 @@ class _PlayerGamesTabState extends State<PlayerGamesTab> {
               ),
               Expanded(
                 child: filteredGames.isEmpty
-                    ? ErrorWithBackButton(
-                        errorMessage: 'No games available for this season')
+                    ? Center(
+                        child: Text('No games this season',
+                            style: TextStyle(fontSize: fontSizeMedium)))
                     : ListView.builder(
                         itemCount: filteredGames.length,
                         itemBuilder: (context, index) {

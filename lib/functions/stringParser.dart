@@ -14,7 +14,8 @@ import 'package:provider/provider.dart';
 import 'package:opengoalz/pages/continent_page.dart';
 
 TextSpan stringParser(BuildContext context, String description,
-    {Color colorDefaultText = Colors.white}) {
+    {Color? colorDefaultText}) {
+  colorDefaultText ??= Theme.of(context).colorScheme.onSurface;
   final RegExp regex = RegExp(
       r'\{(idPlayer|idClub|idLeague|idGame|idTeamcomp|idCountry|uuidUser|Continent):([a-fA-F0-9\-]+),([^}]+)\}');
   final List<TextSpan> spans = [];

@@ -12,7 +12,8 @@ Future<void> handleFatalError(BuildContext context, String message) async {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: Row(
+          title: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Icon(iconError, color: Colors.red),
               Text('Fatal Error'),

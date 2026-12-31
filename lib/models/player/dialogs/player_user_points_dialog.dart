@@ -64,7 +64,8 @@ class _PlayerUserPointsDialogState extends State<PlayerUserPointsDialog> {
               size: iconSizeMedium,
               color: Colors.blue,
             ),
-            title: Row(
+            title: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
                   userPointsAvailable.toString(),
@@ -104,10 +105,12 @@ class _PlayerUserPointsDialogState extends State<PlayerUserPointsDialog> {
                 size: iconSizeMedium,
                 color: Colors.green,
               ),
-              title: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              title: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.spaceBetween,
                 children: [
                   Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         '$statName: ',
@@ -133,6 +136,7 @@ class _PlayerUserPointsDialogState extends State<PlayerUserPointsDialog> {
                     ],
                   ),
                   Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       /// Decrease button
                       IconButton(
@@ -182,7 +186,8 @@ class _PlayerUserPointsDialogState extends State<PlayerUserPointsDialog> {
                   /// Display the increased bar
                   LinearProgressIndicator(
                     value: (value + increase) / 100,
-                    backgroundColor: Colors.grey[300],
+                    backgroundColor:
+                        Theme.of(context).colorScheme.surfaceContainerHighest,
                     valueColor:
                         const AlwaysStoppedAnimation<Color>(Colors.green),
                   ),
@@ -202,70 +207,65 @@ class _PlayerUserPointsDialogState extends State<PlayerUserPointsDialog> {
         ],
       ),
       actions: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            /// Cancel button
-            TextButton(
-              child: persoCancelRow(),
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-            ),
-
-            /// Reset button
-            if (userPointsUsed > 0)
-              TextButton(
-                onPressed: userPointsUsed > 0
-                    ? () {
-                        setState(() {
-                          _initializeStats(); // Reset stats to initial values
-                        });
-                      }
-                    : null,
-                child: persoRowWithIcon(
-                  Icons.refresh,
-                  'Reset',
-                  color: Colors.orange,
-                ),
-              ),
-
-            /// Confirm button
-            if (userPointsUsed > 0)
-              TextButton(
-                onPressed: userPointsUsed > 0
-                    ? () async {
-                        // Prepare the array of increases in the correct order
-                        final List<int> increases = [
-                          playerStats['Keeper']!['increase']!.toInt(),
-                          playerStats['Defense']!['increase']!.toInt(),
-                          playerStats['Passes']!['increase']!.toInt(),
-                          playerStats['Playmaking']!['increase']!.toInt(),
-                          playerStats['Winger']!['increase']!.toInt(),
-                          playerStats['Scoring']!['increase']!.toInt(),
-                          playerStats['Freekick']!['increase']!.toInt(),
-                        ];
-
-                        bool isOk = await operationInDB(
-                          context,
-                          'FUNCTION',
-                          'players_increase_stats_from_training_points',
-                          data: {
-                            'inp_id_player': widget.player.id,
-                            'inp_increase_points': increases,
-                            'inp_user_uuid': supabase.auth.currentUser!.id,
-                          },
-                          messageSuccess:
-                              'Successfully used $userPointsUsed training points for ${widget.player.getFullName()}',
-                        );
-                        if (!context.mounted) return;
-                        if (isOk) Navigator.of(context).pop();
-                      }
-                    : null,
-                child: persoValidRow('Confirm using $userPointsUsed points'),
-              )
-          ],
+        /// Cancel button
+        TextButton(
+          child: persoCancelRow(),
+          onPressed: () {
+            Navigator.of(context).pop();
+          },
         ),
+
+        /// Reset button
+        if (userPointsUsed > 0)
+          TextButton(
+            onPressed: userPointsUsed > 0
+                ? () {
+                    setState(() {
+                      _initializeStats(); // Reset stats to initial values
+                    });
+                  }
+                : null,
+            child: persoRowWithIcon(
+              Icons.refresh,
+              'Reset',
+              color: Colors.orange,
+            ),
+          ),
+
+        /// Confirm button
+        if (userPointsUsed > 0)
+          TextButton(
+            onPressed: userPointsUsed > 0
+                ? () async {
+                    // Prepare the array of increases in the correct order
+                    final List<int> increases = [
+                      playerStats['Keeper']!['increase']!.toInt(),
+                      playerStats['Defense']!['increase']!.toInt(),
+                      playerStats['Passes']!['increase']!.toInt(),
+                      playerStats['Playmaking']!['increase']!.toInt(),
+                      playerStats['Winger']!['increase']!.toInt(),
+                      playerStats['Scoring']!['increase']!.toInt(),
+                      playerStats['Freekick']!['increase']!.toInt(),
+                    ];
+
+                    bool isOk = await operationInDB(
+                      context,
+                      'FUNCTION',
+                      'players_increase_stats_from_training_points',
+                      data: {
+                        'inp_id_player': widget.player.id,
+                        'inp_increase_points': increases,
+                        'inp_user_uuid': supabase.auth.currentUser!.id,
+                      },
+                      messageSuccess:
+                          'Successfully used $userPointsUsed training points for ${widget.player.getFullName()}',
+                    );
+                    if (!context.mounted) return;
+                    if (isOk) Navigator.of(context).pop();
+                  }
+                : null,
+            child: persoValidRow('Confirm using $userPointsUsed points'),
+          ),
       ],
     );
   }

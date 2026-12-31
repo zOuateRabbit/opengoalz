@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:opengoalz/constants.dart';
-import 'package:opengoalz/extensionBuildContext.dart';
 import 'package:opengoalz/models/club/others/getClubNameWidget.dart';
 import 'package:opengoalz/models/player/class/player.dart';
 import 'package:opengoalz/models/player/dialogs/transfers_embodied_players_offer_dialog_column.dart';
@@ -9,198 +7,77 @@ import 'package:opengoalz/models/player/embodied/transfers_embodied_players_offe
 import 'package:opengoalz/postgresql_requests.dart';
 import 'package:opengoalz/widgets/perso_alert_dialog_box.dart';
 
+String _offerDate(TransfersEmbodiedPlayersOffer offer) {
+  if (offer.isAccepted == null) return 'Made on ${formatDate(offer.createdAt)}';
+  final date = offer.dateHandled;
+  return '${offer.isAccepted! ? 'Accepted' : 'Refused'}'
+      '${date == null ? '' : ' on ${formatDate(date)}'}';
+}
+
 Widget transfersEmbodiedPlayersOfferTile(BuildContext context, Player player,
     TransfersEmbodiedPlayersOffer offer, bool isHandled) {
   return ListTile(
     leading: Icon(Icons.account_balance_wallet,
         color: isHandled ? Colors.grey : Colors.green, size: iconSizeMedium),
-    title: Row(
-      children: [
-        ClubNameClickable(idClub: offer.idClub),
-        Text(' offers weekly expenses of ',
-            style: TextStyle(fontSize: fontSizeMedium)),
-        Text(
-          offer.expensesOffered.toString(),
-          style: TextStyle(
-            fontSize: fontSizeMedium,
-            fontWeight: FontWeight.bold,
-            color: Colors.green,
-          ),
+    title: ClubNameClickable(idClub: offer.idClub),
+    subtitle: Text.rich(
+      TextSpan(children: [
+        const TextSpan(text: 'Offers '),
+        TextSpan(
+          text: persoFormatCurrency(offer.expensesOffered),
+          style:
+              const TextStyle(fontWeight: FontWeight.bold, color: Colors.green),
         ),
-      ],
+        const TextSpan(text: ' per week\n'),
+        TextSpan(text: _offerDate(offer), style: styleItalicBlueGrey),
+      ]),
+      style: TextStyle(
+          fontSize: fontSizeSmall,
+          color: Theme.of(context).colorScheme.onSurface),
     ),
-    subtitle: offer.isAccepted == null
-        ? Row(
-            children: [
-              Text('Creation date: ',
-                  style: TextStyle(fontSize: fontSizeSmall)),
-              Text(
-                DateFormat(persoDateFormat).format(offer.createdAt),
-                style: styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall),
-              ),
-            ],
-          )
-        : offer.isAccepted == true
-            ? Row(
-                children: [
-                  Icon(iconCalendar, color: Colors.green),
-                  Text('Accepted on ',
-                      style: TextStyle(fontSize: fontSizeSmall)),
-                  Text(
-                    offer.dateHandled != null
-                        ? DateFormat(persoDateFormat).format(offer.dateHandled!)
-                        : 'Unknown date',
-                    style:
-                        styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall),
-                  ),
-                ],
-              )
-            : Row(
-                children: [
-                  Icon(iconCalendar, color: Colors.red),
-                  Text('Refused on ',
-                      style: TextStyle(fontSize: fontSizeSmall)),
-                  Text(
-                    offer.dateHandled != null
-                        ? DateFormat(persoDateFormat).format(offer.dateHandled!)
-                        : 'Unknown date',
-                    style:
-                        styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall),
-                  ),
-                ],
-              ),
-
-    // Row(
-    //   children: [
-    //     Text('Comment: '),
-    //     Text(
-    //       offer.commentForPlayer ?? 'None',
-    //       style: styleItalicBlueGrey,
-    //     ),
-    //   ],
-    // ),
     shape: shapePersoRoundedBorder(),
-    onTap: () {
-      showDialog(
-        context: context,
-        builder: (BuildContext context) {
-          return persoAlertDialogWithConstrainedContent(
-            title: Row(
-              children: [
-                Text(
-                  'Offer from ',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: fontSizeMedium,
-                  ),
-                ),
-                ClubNameClickable(idClub: offer.idClub),
-              ],
+    onTap: () => showDialog(
+      context: context,
+      builder: (context) => persoAlertDialogWithConstrainedContent(
+        title: Wrap(
+          spacing: 6,
+          children: [
+            const Text('Offer from'),
+            ClubNameClickable(idClub: offer.idClub),
+          ],
+        ),
+        content: TransfersEmbodiedPlayersOfferColumn(
+          player: player,
+          offer: offer,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: isHandled
+                ? persoRowWithIcon(Icons.close, 'Close')
+                : persoRowWithIcon(Icons.share_arrival_time, 'Decide later'),
+          ),
+          if (!isHandled) ...[
+            TextButton(
+              onPressed: () => _answerOffer(context, offer, isAccepted: false),
+              child:
+                  persoRowWithIcon(Icons.cancel, 'Refuse', color: Colors.red),
             ),
-            content: TransfersEmbodiedPlayersOfferColumn(
-              player: player,
-              offer: offer,
+            Tooltip(
+              message: player.idClub == null
+                  ? ''
+                  : 'You have to leave your current club before accepting an offer',
+              child: TextButton(
+                onPressed: player.idClub == null
+                    ? () => _answerOffer(context, offer, isAccepted: true)
+                    : null,
+                child: persoValidRow('Accept'),
+              ),
             ),
-            actions: [
-              if (!isHandled)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                      },
-                      child: Row(
-                        children: [
-                          Icon(Icons.share_arrival_time,
-                              color: Colors.green, size: iconSizeSmall),
-                          Text(' Decide Later',
-                              style: TextStyle(fontSize: fontSizeSmall)),
-                        ],
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        bool isOK = await operationInDB(context, 'UPDATE',
-                            'transfers_embodied_players_offers',
-                            data: {
-                              'is_accepted': false,
-                            },
-                            matchCriteria: {
-                              'id': offer.id
-                            });
-
-                        if (isOK) {
-                          if (!context.mounted) return;
-                          Navigator.of(context).pop();
-                          context.showSnackBarSuccess(
-                            'Offer successfully refused',
-                          );
-                        } else {
-                          if (!context.mounted) return;
-                          context.showSnackBarError(
-                            'Error refusing the offer, please contact the support',
-                          );
-                        }
-                      },
-                      child: Row(
-                        children: [
-                          Icon(Icons.cancel,
-                              color: Colors.red, size: iconSizeSmall),
-                          Text(' Refuse',
-                              style: TextStyle(fontSize: fontSizeSmall)),
-                        ],
-                      ),
-                    ),
-                    Tooltip(
-                      message: player.idClub == null
-                          ? ''
-                          : 'You have to leave your current club before accepting an offer',
-                      child: TextButton(
-                        onPressed: player.idClub == null
-                            ? () async {
-                                bool isOK = await operationInDB(
-                                    context,
-                                    'UPDATE',
-                                    'transfers_embodied_players_offers',
-                                    data: {
-                                      'is_accepted': true,
-                                    },
-                                    matchCriteria: {
-                                      'id': offer.id
-                                    });
-
-                                if (isOK) {
-                                  if (!context.mounted) return;
-                                  Navigator.of(context).pop();
-                                  context.showSnackBarSuccess(
-                                    'Offer successfully accepted, the paperwork is in progress !',
-                                  );
-                                } else {
-                                  if (!context.mounted) return;
-                                  context.showSnackBarError(
-                                    'Error accepting the offer, please contact the support',
-                                  );
-                                }
-                              }
-                            : null, // Disabled if player has a club
-                        child: Row(
-                          children: [
-                            Icon(iconSuccessfulOperation,
-                                color: Colors.green, size: iconSizeMedium),
-                            Text(' Accept',
-                                style: TextStyle(fontSize: fontSizeMedium)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-            ],
-          );
-        },
-      );
-    },
+          ],
+        ],
+      ),
+    ),
     trailing: Tooltip(
       message: isHandled
           ? (offer.isAccepted == true ? 'Offer accepted' : 'Offer refused')
@@ -216,4 +93,22 @@ Widget transfersEmbodiedPlayersOfferTile(BuildContext context, Player player,
       ),
     ),
   );
+}
+
+/// Accepts or refuses an offer, then closes its dialog.
+/// [operationInDB] already shows the errors
+Future<void> _answerOffer(
+    BuildContext context, TransfersEmbodiedPlayersOffer offer,
+    {required bool isAccepted}) async {
+  final bool isOK = await operationInDB(
+    context,
+    'UPDATE',
+    'transfers_embodied_players_offers',
+    data: {'is_accepted': isAccepted},
+    matchCriteria: {'id': offer.id},
+    messageSuccess: isAccepted
+        ? 'Offer accepted, the paperwork is in progress!'
+        : 'Offer refused',
+  );
+  if (isOK && context.mounted) Navigator.of(context).pop();
 }

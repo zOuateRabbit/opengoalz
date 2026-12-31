@@ -5,6 +5,7 @@ import 'package:opengoalz/models/country.dart';
 import 'package:opengoalz/models/country_service.dart';
 import 'package:opengoalz/pages/country/country_page.dart';
 import 'package:opengoalz/widgets/continent_display_widget.dart';
+import 'package:opengoalz/widgets/error_text_widget.dart';
 import 'package:opengoalz/widgets/live_builder.dart';
 
 /// Widget that displays a country ListTile by loading country data from ID
@@ -24,7 +25,7 @@ class CountryTileFromId extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (idCountry == null) {
-      return const Text('ERROR: No country !');
+      return ErrorTextWidget('No country');
     }
 
     return LiveBuilder<Country>(
@@ -34,7 +35,7 @@ class CountryTileFromId extends StatelessWidget {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const _CountryLoadingWidget();
         } else if (snapshot.hasError) {
-          return Text('ERROR: ${snapshot.error}');
+          return ErrorTextWidget(snapshot.error.toString());
         } else {
           return CountryTile(
             country: snapshot.data!,
@@ -183,10 +184,11 @@ class _CountryLoadingWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
-      children: [
-        Expanded(child: LinearProgressIndicator()),
-      ],
+    // Looks like the loaded tile, so that nothing moves when it arrives
+    return ListTile(
+      title: const LinearProgressIndicator(),
+      subtitle: Text('', style: TextStyle(fontSize: fontSizeMedium)),
+      shape: shapePersoRoundedBorder(),
     );
   }
 }

@@ -26,6 +26,7 @@ Widget tickingTimeWidget(DateTime endDate) {
       return Tooltip(
         message: 'Deadline: ${DateFormat('EEE d MMM HH:mm').format(endDate)}',
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               Icons.timer_outlined,

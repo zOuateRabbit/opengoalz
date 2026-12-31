@@ -74,12 +74,14 @@ class _ScoutsDialogState extends State<ScoutsDialog> {
                   /// Distributed points in the stats
                   ..._playerWeigths.keys.map((key) {
                     return ListTile(
-                      title: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      title: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        alignment: WrapAlignment.spaceBetween,
                         children: [
                           Text('$key: ${_playerWeigths[key]['value']}',
                               style: TextStyle(fontSize: fontSizeMedium)),
                           Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               IconButton(
                                 icon: Icon(Icons.remove),
@@ -119,7 +121,9 @@ class _ScoutsDialogState extends State<ScoutsDialog> {
                             height: 3,
                             width: 120,
                             decoration: BoxDecoration(
-                              color: Colors.grey[300],
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(1),
                             ),
                           ),
@@ -146,104 +150,97 @@ class _ScoutsDialogState extends State<ScoutsDialog> {
             ),
           ),
           actions: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                    },
-                    child: persoCancelRow()),
-                if (_pointsToDistribute == 0)
-                  TextButton(
-                    onPressed: _isLoading
-                        ? null
-                        : () async {
-                            setState(() {
-                              _isLoading = true;
-                            });
+            TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                },
+                child: persoCancelRow()),
+            if (_pointsToDistribute == 0)
+              TextButton(
+                onPressed: _isLoading
+                    ? null
+                    : () async {
+                        setState(() {
+                          _isLoading = true;
+                        });
 
-                            if (await context.showConfirmationDialog(
-                                    'Are you sure you want to call the scouts for a young player ?') !=
-                                true) {
-                              if (!context.mounted) return;
-                              context
-                                  .showSnackBarError('Player creation aborted');
-                              setState(() {
-                                _isLoading = false;
-                              });
-                              return;
-                            }
-                            int? idNewPlayer;
-                            try {
-                              if (!context.mounted) return;
-                              bool isOK = await operationInDB(
+                        if (await context.showConfirmationDialog(
+                                'Are you sure you want to call the scouts for a young player ?') !=
+                            true) {
+                          if (!context.mounted) return;
+                          context.showSnackBarError('Player creation aborted');
+                          setState(() {
+                            _isLoading = false;
+                          });
+                          return;
+                        }
+                        int? idNewPlayer;
+                        try {
+                          if (!context.mounted) return;
+                          bool isOK = await operationInDB(
+                            context,
+                            'FUNCTION',
+                            'players_create_player',
+                            data: {
+                              'inp_id_multiverse': widget.club.idMultiverse,
+                              'inp_id_club': widget.club.id,
+                              'inp_id_country': widget.club.idCountry,
+                              'inp_stats': [
+                                _playerWeigths['Keeper']['value'],
+                                _playerWeigths['Defense']['value'],
+                                _playerWeigths['Passing']['value'],
+                                _playerWeigths['Midfield']['value'],
+                                _playerWeigths['Winger']['value'],
+                                _playerWeigths['Scoring']['value'],
+                                _playerWeigths['Freekick']['value']
+                              ],
+                              'inp_age': 15,
+                              'inp_notes': 'Young Scouted'
+                            },
+                            onResult: (result) => idNewPlayer = result as int?,
+                          );
+
+                          if (isOK) {
+                            if (!context.mounted) return;
+                            context.showSnackBarSuccess(
+                                'You now have a new player in the squad !');
+                            Navigator.of(context).pop();
+                            if (idNewPlayer == null) return;
+                            Navigator.push(
                                 context,
-                                'FUNCTION',
-                                'players_create_player',
-                                data: {
-                                  'inp_id_multiverse': widget.club.idMultiverse,
-                                  'inp_id_club': widget.club.id,
-                                  'inp_id_country': widget.club.idCountry,
-                                  'inp_stats': [
-                                    _playerWeigths['Keeper']['value'],
-                                    _playerWeigths['Defense']['value'],
-                                    _playerWeigths['Passing']['value'],
-                                    _playerWeigths['Midfield']['value'],
-                                    _playerWeigths['Winger']['value'],
-                                    _playerWeigths['Scoring']['value'],
-                                    _playerWeigths['Freekick']['value']
-                                  ],
-                                  'inp_age': 15,
-                                  'inp_notes': 'Young Scouted'
-                                },
-                                onResult: (result) =>
-                                    idNewPlayer = result as int?,
-                              );
+                                MaterialPageRoute(
+                                  builder: (context) => PlayersPage(
+                                    playerSearchCriterias:
+                                        PlayerSearchCriterias(
+                                            idPlayer: [idNewPlayer!]),
+                                  ),
+                                ));
+                          }
+                        } catch (error) {
+                          if (!context.mounted) return;
+                          context.showSnackBarError(
+                              'Unable to reach the server: $error');
+                        }
 
-                              if (isOK) {
-                                if (!context.mounted) return;
-                                context.showSnackBarSuccess(
-                                    'You now have a new player in the squad !');
-                                Navigator.of(context).pop();
-                                if (idNewPlayer == null) return;
-                                Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => PlayersPage(
-                                        playerSearchCriterias:
-                                            PlayerSearchCriterias(
-                                                idPlayer: [idNewPlayer!]),
-                                      ),
-                                    ));
-                              }
-                            } catch (error) {
-                              if (!context.mounted) return;
-                              context
-                                  .showSnackBarError('Unknown ERROR: $error');
-                            }
-
-                            if (!mounted) return;
-                            setState(() {
-                              _isLoading = false;
-                            });
-                          },
-                    child: _isLoading
-                        ? CircularProgressIndicator()
-                        : Row(
-                            children: [
-                              Icon(
-                                iconSuccessfulOperation,
-                                color: Colors.green,
-                              ),
-                              formSpacer3,
-                              Text('Call the scouts',
-                                  style: TextStyle(fontSize: fontSizeMedium)),
-                            ],
+                        if (!mounted) return;
+                        setState(() {
+                          _isLoading = false;
+                        });
+                      },
+                child: _isLoading
+                    ? CircularProgressIndicator()
+                    : Row(
+                        children: [
+                          Icon(
+                            iconSuccessfulOperation,
+                            color: Colors.green,
                           ),
-                  ),
-              ],
-            ),
+                          formSpacer3,
+                          Text('Call the scouts',
+                              style: TextStyle(fontSize: fontSizeMedium)),
+                        ],
+                      ),
+              ),
           ],
         );
       },

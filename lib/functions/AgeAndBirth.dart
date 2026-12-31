@@ -21,7 +21,7 @@ String getAgeString(double age) {
 Widget getAgeStringRow(double age) {
   final style = TextStyle(fontSize: fontSizeMedium);
   final boldStyle = style.copyWith(fontWeight: FontWeight.bold);
-  return Row(children: [
+  return Row(mainAxisSize: MainAxisSize.min, children: [
     Text(age.truncate().toString(), style: boldStyle),
     Text(' & ', style: style),
     Text(((age % 1) * 14 * 7).floor().toString(), style: boldStyle),

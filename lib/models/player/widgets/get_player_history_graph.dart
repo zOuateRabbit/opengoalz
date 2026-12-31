@@ -68,6 +68,11 @@ Widget getPlayerHistoryGraph(
 
       final chartData = ChartData(
         title: title,
+        // expenses_target -> Expenses target
+        labels: [
+          for (final field in fieldsToPlot)
+            field[0].toUpperCase() + field.substring(1).replaceAll('_', ' ')
+        ],
         yValues: fieldsToPlot.map((field) {
           return historyData
               .map((item) => (item[field] as num).toDouble())

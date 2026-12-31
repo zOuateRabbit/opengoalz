@@ -15,3 +15,7 @@ Future<bool> updateMails(
     inFilterMatchCriteria: {'id': mails.map((mail) => mail.id).toList()},
   );
 }
+
+/// When a mail thrown away now is really deleted, for the database
+String trashDate() =>
+    DateTime.now().add(const Duration(days: 7)).toUtc().toIso8601String();

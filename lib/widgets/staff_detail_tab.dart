@@ -104,10 +104,12 @@ class StaffDetailTab extends StatelessWidget {
             ListTile(
               leading: CircleAvatar(child: PlayerIcon(player: player)),
               shape: shapePersoRoundedBorder(),
-              title: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              title: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.spaceBetween,
                 children: [
                   Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       player.getPlayerNameClickable(context),
                       PlayerStatusRow(player: player),
@@ -115,8 +117,9 @@ class StaffDetailTab extends StatelessWidget {
                   ),
                 ],
               ),
-              subtitle: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              subtitle: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.spaceBetween,
                 children: [
                   getClubNameClickable(context, club),
                   PlayerSmallNotesIcon(player: player),

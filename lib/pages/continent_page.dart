@@ -167,7 +167,8 @@ class _ContinentPageState extends State<ContinentPage>
               },
               child: Text(country.name,
                   style: TextStyle(fontWeight: FontWeight.bold))),
-          subtitle: Row(
+          subtitle: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Icon(iconCountries, size: iconSizeSmall),
               formSpacer3,
@@ -193,15 +194,17 @@ class _ContinentPageState extends State<ContinentPage>
       itemBuilder: (context, index) {
         Club club = clubs[index];
         return ListTile(
-          title: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          title: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
             children: [
               getClubNameClickable(context, club),
               getLastResultsWidget(context, club),
             ],
           ),
-          subtitle: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          subtitle: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
             children: [
               clubEloRow(context, club.id, club.clubData.eloPoints),
               _selectedMultiverse == null

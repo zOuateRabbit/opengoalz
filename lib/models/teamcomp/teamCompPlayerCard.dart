@@ -98,8 +98,9 @@ class _PlayerTeamCompCardState extends State<TeamCompPlayerCard> {
               data: {widget.playerWithPosition.database: player.id},
               matchCriteria: {'id': widget.teamComp.id},
               messageSuccess:
-                  'Successfully added ${player.firstName} ${player.lastName} to the teamcomp',
+                  'Successfully added ${player.firstName} ${player.lastName} to the line-up',
             );
+            if (!mounted) return;
             setState(() {
               widget.playerWithPosition.player = player;
             });
@@ -107,7 +108,6 @@ class _PlayerTeamCompCardState extends State<TeamCompPlayerCard> {
         },
         child: Card(
           elevation: 5.0,
-          color: Colors.grey[850],
           child: Icon(
             Icons.add,
             color: Colors.green,
@@ -138,26 +138,28 @@ class _PlayerTeamCompCardState extends State<TeamCompPlayerCard> {
               actions: [
                 if (!widget.teamComp.isPlayed)
                   TextButton(
-                    child: Text('Replace during the game'),
+                    child: persoRowWithIcon(
+                        Icons.swap_horiz, 'Replace during the game'),
                     onPressed: () async {
                       Navigator.of(context).pop();
                       await _orderSubstitution(player);
                     },
                   ),
                 TextButton(
-                  child: Text('Remove'),
+                  child: persoRowWithIcon(Icons.person_remove, 'Remove',
+                      color: Colors.red),
                   onPressed: () async {
                     await operationInDB(context, 'UPDATE', 'games_teamcomp',
                         data: {widget.playerWithPosition.database: null},
                         matchCriteria: {'id': widget.teamComp.id},
                         messageSuccess:
-                            'Successfully removed ${player.getFullName()} from the teamcomp');
+                            'Successfully removed ${player.getFullName()} from the line-up');
                     if (!context.mounted) return;
                     Navigator.of(context).pop();
                   },
                 ),
                 TextButton(
-                  child: Text('Cancel'),
+                  child: persoCancelRow(text: 'Close'),
                   onPressed: () {
                     Navigator.of(context).pop();
                   },
@@ -171,41 +173,46 @@ class _PlayerTeamCompCardState extends State<TeamCompPlayerCard> {
         width: widget.width,
         height: widget.width * 1.2,
         child: Card(
-          color: Colors.grey[850],
+          margin: const EdgeInsets.all(2),
           elevation: 3.0,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  player.getAgeWidgetSmall(),
-                  PlayerShirtNumberIcon(player: player),
-                ],
-              ),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  player.gamePlayerStatsBest != null
-                      ? buildStarIcon(
-                          player.gamePlayerStatsBest!.stars, iconSizeLarge)
-                      : PlayerIcon(
-                          player: player,
-                          size: iconSizeLarge,
-                        ),
-                  PlayerNameTooltip(
-                    player: player,
-                    fontSize: fontSizeSmall,
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  PlayerSmallNotesIcon(player: player),
-                ],
-              ),
-            ],
-          ),
+          // Drawn at one size, then scaled to the size of the field
+          child: FittedBox(
+              child: SizedBox(
+                  width: 84,
+                  height: 101,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          player.getAgeWidgetSmall(),
+                          PlayerShirtNumberIcon(player: player),
+                        ],
+                      ),
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          player.gamePlayerStatsBest != null
+                              ? buildStarIcon(
+                                  player.gamePlayerStatsBest!.stars, 30)
+                              : PlayerIcon(
+                                  player: player,
+                                  size: 30,
+                                ),
+                          PlayerNameTooltip(
+                            player: player,
+                            fontSize: fontSizeSmall,
+                          ),
+                        ],
+                      ),
+                      Row(
+                        children: [
+                          PlayerSmallNotesIcon(player: player),
+                        ],
+                      ),
+                    ],
+                  ))),
         ),
       ),
     );

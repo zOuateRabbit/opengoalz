@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:opengoalz/functions/loadingCircularAndText.dart';
 import 'package:opengoalz/models/club/class/club.dart';
 import 'package:opengoalz/models/club/class/club_widgets.dart';
@@ -12,6 +11,7 @@ import 'package:opengoalz/models/playerSearchCriterias.dart';
 import 'package:opengoalz/models/profile.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/models/player/pages/players_page.dart';
+import 'package:opengoalz/pages/games_page.dart';
 import 'package:opengoalz/pages/user_page/user_page.dart';
 import 'package:opengoalz/postgresql_requests.dart';
 import 'package:opengoalz/provider_theme_app.dart';
@@ -48,6 +48,18 @@ class _ClubPageState extends State<ClubPage> {
         Provider.of<UserSessionProvider>(context, listen: false).user);
   }
 
+  Future<void> _showRenameDialog(Club club) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => _RenameClubDialog(name: club.name),
+    );
+    if (name == null || !mounted) return;
+    await operationInDB(context, 'UPDATE', 'clubs',
+        data: {'name': name},
+        matchCriteria: {'id': club.id},
+        messageSuccess: 'Your club is now called $name');
+  }
+
   void _showEditCoordinatesDialog(BuildContext context, Club club) {
     Navigator.push(
       context,
@@ -76,137 +88,62 @@ class _ClubPageState extends State<ClubPage> {
             body: MaxWidthContainer(
               child: SingleChildScrollView(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Tooltip(
-                      message: 'Tap to see the club\'s history',
-                      waitDuration: const Duration(seconds: 1),
-                      child: ListTile(
-                        leading: Icon(
-                          iconClub,
-                          size: iconSizeLarge,
-                          color: getClubColor(club),
-                        ), // Icon to indicate club
-                        title: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            /// Club name with possibility to change it
-                            club.isBelongingToConnectedUser
-                                // Club owner can change the name
-                                ? Tooltip(
-                                    message: 'Tap to change the club name',
-                                    child: InkWell(
-                                      onTap: () {
-                                        showDialog(
-                                          context: context,
-                                          builder: (BuildContext context) {
-                                            String inputText = '';
-                                            return AlertDialog(
-                                              title: const Text(
-                                                  'Change Club Name'),
-                                              content: TextField(
-                                                onChanged: (value) {
-                                                  inputText = value;
-                                                },
-                                                decoration: const InputDecoration(
-                                                    hintText:
-                                                        "Enter the new club name"),
-                                              ),
-                                              actions: <Widget>[
-                                                Row(
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment.end,
-                                                  children: [
-                                                    TextButton(
-                                                      child: persoCancelRow(),
-                                                      onPressed: () {
-                                                        Navigator.of(context)
-                                                            .pop();
-                                                      },
-                                                    ),
-                                                    TextButton(
-                                                      child: Row(
-                                                        children: [
-                                                          Icon(
-                                                              iconSuccessfulOperation,
-                                                              color:
-                                                                  Colors.green),
-                                                          formSpacer3,
-                                                          const Text('Submit'),
-                                                        ],
-                                                      ),
-                                                      onPressed: () async {
-                                                        await operationInDB(
-                                                            context,
-                                                            'UPDATE',
-                                                            'clubs',
-                                                            data: {
-                                                              'name': inputText
-                                                            },
-                                                            matchCriteria: {
-                                                              'id': club.id
-                                                            },
-                                                            messageSuccess:
-                                                                'Successfully changed the club name to $inputText');
-                                                        if (!context.mounted)
-                                                          return;
-                                                        Navigator.of(context)
-                                                            .pop();
-                                                      },
-                                                    ),
-                                                  ],
-                                                ),
-                                              ],
-                                            );
-                                          },
-                                        );
-                                      },
-                                      child: Text(
-                                        club.name,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: fontSizeLarge,
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                : Text(
-                                    club.name,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: fontSizeLarge,
-                                    ),
-                                  ),
+                    ListTile(
+                      leading: Icon(
+                        iconClub,
+                        size: iconSizeLarge,
+                        color: getClubColor(club),
+                      ),
+                      title: Text(
+                        club.name,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: fontSizeLarge,
+                        ),
+                      ),
+                      subtitle: Text(
+                        'Created on ${formatDay(club.createdAt)}',
+                        style: styleItalicBlueGrey.copyWith(
+                            fontSize: fontSizeSmall),
+                      ),
+                      trailing: club.isBelongingToConnectedUser
+                          ? IconButton(
+                              tooltip: 'Change the club name',
+                              icon: Icon(Icons.edit,
+                                  size: iconSizeSmall, color: Colors.green),
+                              onPressed: () => _showRenameDialog(club),
+                            )
+                          : null,
+                      shape: shapePersoRoundedBorder(),
+                    ),
 
-                            /// Get last results
-                            getLastResultsWidget(context, club),
-                          ],
-                        ),
-                        subtitle: Row(
-                          children: [
-                            Text(
-                              'Creation Date: ',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: fontSizeSmall,
-                              ),
-                            ),
-                            Text(
-                              formatDate(club.createdAt),
-                              style: TextStyle(fontSize: fontSizeSmall),
-                            ),
-                          ],
-                        ),
-                        shape: shapePersoRoundedBorder(),
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => ClubHistoryPage(club: club),
-                            ),
-                          );
-                        },
+                    /// Last results
+                    ListTile(
+                      leading: Icon(iconGames,
+                          size: iconSizeMedium, color: Colors.green),
+                      title: Text('Last results',
+                          style: TextStyle(fontSize: fontSizeMedium)),
+                      trailing: getLastResultsWidget(context, club),
+                      shape: shapePersoRoundedBorder(),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (context) => GamesPage(idClub: club.id)),
+                      ),
+                    ),
+
+                    /// History
+                    ListTile(
+                      leading: Icon(iconHistory,
+                          size: iconSizeMedium, color: Colors.green),
+                      title: Text('Club history',
+                          style: TextStyle(fontSize: fontSizeMedium)),
+                      shape: shapePersoRoundedBorder(),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (context) => ClubHistoryPage(club: club)),
                       ),
                     ),
 
@@ -216,8 +153,8 @@ class _ClubPageState extends State<ClubPage> {
                         title: getUserName(context, userName: club.userName),
                         subtitle: Text(
                             club.userSince == null
-                                ? 'This club doesn\'t have a human manager, invite a friend !'
-                                : 'Since: ${DateFormat.yMMMMd('en_US').format(club.userSince!)}',
+                                ? 'No human manager, invite a friend!'
+                                : 'Manager since ${formatDay(club.userSince!)}',
                             style: styleItalicBlueGrey.copyWith(
                                 fontSize: fontSizeSmall)),
                         onTap: club.userSince == null
@@ -270,9 +207,9 @@ class _ClubPageState extends State<ClubPage> {
                         );
                       },
                       shape: shapePersoRoundedBorder(),
-                      leading: const Icon(
+                      leading: Icon(
                         Icons.people,
-                        size: 30,
+                        size: iconSizeMedium,
                         color: Colors.green,
                       ), // Icon to indicate players
                       title: Text(
@@ -356,6 +293,59 @@ class _ClubPageState extends State<ClubPage> {
           );
         }
       },
+    );
+  }
+}
+
+/// Asks for a new name, returns null when nothing changes
+class _RenameClubDialog extends StatefulWidget {
+  const _RenameClubDialog({required this.name});
+
+  final String name;
+
+  @override
+  State<_RenameClubDialog> createState() => _RenameClubDialogState();
+}
+
+class _RenameClubDialogState extends State<_RenameClubDialog> {
+  late final _controller = TextEditingController(text: widget.name);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  bool get _isValid {
+    final name = _controller.text.trim();
+    return name.isNotEmpty && name != widget.name;
+  }
+
+  void _submit() {
+    if (_isValid) Navigator.of(context).pop(_controller.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Change the club name'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (_) => _submit(),
+        decoration: const InputDecoration(labelText: 'New name'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: persoCancelRow(),
+        ),
+        TextButton(
+          onPressed: _isValid ? _submit : null,
+          child: persoValidRow('Change'),
+        ),
+      ],
     );
   }
 }

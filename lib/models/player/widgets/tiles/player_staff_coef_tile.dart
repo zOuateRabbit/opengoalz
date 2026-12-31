@@ -45,8 +45,9 @@ class PlayerStaffCoefTile extends StatelessWidget {
                 : Colors.red,
         size: iconSizeMedium,
       ),
-      title: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      title: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.spaceBetween,
         children: [
           Text(
             value.toString(),

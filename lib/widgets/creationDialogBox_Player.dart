@@ -188,7 +188,6 @@ class _CreationDialogBox_Player extends State<CreationDialogBox_Player> {
                         'Selected Age: ${selectedAge.toStringAsFixed(1)}',
                         style: TextStyle(
                           fontSize: fontSizeSmall,
-                          color: Colors.grey[700],
                         ),
                       ),
                       if (dateBirth != null)
@@ -196,7 +195,6 @@ class _CreationDialogBox_Player extends State<CreationDialogBox_Player> {
                           'Birth Date: ${DateFormat('MMMM d, yyyy').format(dateBirth!)}',
                           style: TextStyle(
                             fontSize: fontSizeSmall,
-                            color: Colors.grey[700],
                           ),
                         ),
                     ],
@@ -206,124 +204,118 @@ class _CreationDialogBox_Player extends State<CreationDialogBox_Player> {
             ),
           ),
           actions: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                    },
-                    child: persoCancelRow()),
-                TextButton(
-                  onPressed: isLoading
-                      ? null
-                      : () async {
-                          setState(() {
-                            isLoading = true;
-                          });
-                          // Check if all the required fields are filled
-                          if (_selectedMultiverse == null) {
-                            context.showSnackBarError(
-                                'No multiverse selected, player creation aborted');
-                            setState(() {
-                              isLoading = false;
-                            });
-                            return;
-                          }
-                          if (_selectedCountry == null) {
-                            context.showSnackBarError(
-                                'No country selected, player creation aborted');
-                            setState(() {
-                              isLoading = false;
-                            });
-                            return;
-                          }
+            TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                },
+                child: persoCancelRow()),
+            TextButton(
+              onPressed: isLoading
+                  ? null
+                  : () async {
+                      setState(() {
+                        isLoading = true;
+                      });
+                      // Check if all the required fields are filled
+                      if (_selectedMultiverse == null) {
+                        context.showSnackBarError(
+                            'No multiverse selected, player creation aborted');
+                        setState(() {
+                          isLoading = false;
+                        });
+                        return;
+                      }
+                      if (_selectedCountry == null) {
+                        context.showSnackBarError(
+                            'No country selected, player creation aborted');
+                        setState(() {
+                          isLoading = false;
+                        });
+                        return;
+                      }
 
-                          if (_selectedCountry!.selectedContinent == null) {
-                            context.showSnackBarError(
-                                'ERROR: No continent selected, player creation aborted');
-                            setState(() {
-                              isLoading = false;
-                            });
-                            return;
-                          }
-                          if (_selectedCountry!.selectedContinent == 'Others') {
-                            context.showSnackBarError(
-                                'Cannot select country from continent "Others", player creation aborted');
-                            setState(() {
-                              isLoading = false;
-                            });
-                            return;
-                          }
-                          if (dateBirth == null) {
-                            context.showSnackBarError(
-                                'Cannot select date of birth, player creation aborted');
-                            setState(() {
-                              isLoading = false;
-                            });
-                            return;
-                          }
-                          if (await context.showConfirmationDialog(
-                                  'Are you sure you want to create a new player (${firstNameController.text} ${lastNameController.text}) from ${_selectedCountry!.name} ?') !=
-                              true) {
-                            if (!context.mounted) return;
-                            context
-                                .showSnackBarError('Player creation aborted');
-                            setState(() {
-                              isLoading = false;
-                            });
-                            return;
-                          }
+                      if (_selectedCountry!.selectedContinent == null) {
+                        context.showSnackBarError(
+                            'ERROR: No continent selected, player creation aborted');
+                        setState(() {
+                          isLoading = false;
+                        });
+                        return;
+                      }
+                      if (_selectedCountry!.selectedContinent == 'Others') {
+                        context.showSnackBarError(
+                            'Cannot select country from continent "Others", player creation aborted');
+                        setState(() {
+                          isLoading = false;
+                        });
+                        return;
+                      }
+                      if (dateBirth == null) {
+                        context.showSnackBarError(
+                            'Cannot select date of birth, player creation aborted');
+                        setState(() {
+                          isLoading = false;
+                        });
+                        return;
+                      }
+                      if (await context.showConfirmationDialog(
+                              'Are you sure you want to create a new player (${firstNameController.text} ${lastNameController.text}) from ${_selectedCountry!.name} ?') !=
+                          true) {
+                        if (!context.mounted) return;
+                        context.showSnackBarError('Player creation aborted');
+                        setState(() {
+                          isLoading = false;
+                        });
+                        return;
+                      }
 
-                          if (!context.mounted) return;
-                          bool isOK = await operationInDB(
-                            context,
-                            'FUNCTION',
-                            'players_create_player',
-                            data: {
-                              'inp_id_multiverse': _selectedMultiverse!.id,
-                              'inp_id_club': null,
-                              'inp_id_country': _selectedCountry!.id,
-                              'inp_age': 15,
-                              'inp_username': Provider.of<UserSessionProvider>(
-                                      context,
-                                      listen: false)
-                                  .user
-                                  .username,
-                              'inp_stats': [0, 0, 0, 0, 0, 0, 0],
-                              'inp_notes': 'New embodied player',
-                              'inp_first_name': firstNameController.text,
-                              'inp_last_name': lastNameController.text,
-                            },
-                            messageSuccess:
-                                'You now embody ${firstNameController.text} ${lastNameController.text}, let wish him good fortune in his career !',
-                          );
-
-                          if (isOK) {
-                            if (!context.mounted) return;
-                            Navigator.of(context).pop();
-                          }
-
-                          setState(() {
-                            isLoading = false;
-                          });
+                      if (!context.mounted) return;
+                      bool isOK = await operationInDB(
+                        context,
+                        'FUNCTION',
+                        'players_create_player',
+                        data: {
+                          'inp_id_multiverse': _selectedMultiverse!.id,
+                          'inp_id_club': null,
+                          'inp_id_country': _selectedCountry!.id,
+                          'inp_age': 15,
+                          'inp_username': Provider.of<UserSessionProvider>(
+                                  context,
+                                  listen: false)
+                              .user
+                              .username,
+                          'inp_stats': [0, 0, 0, 0, 0, 0, 0],
+                          'inp_notes': 'New embodied player',
+                          'inp_first_name': firstNameController.text,
+                          'inp_last_name': lastNameController.text,
                         },
-                  child: isLoading
-                      ? CircularProgressIndicator()
-                      : Row(
-                          children: [
-                            Icon(
-                              iconSuccessfulOperation,
-                              size: iconSizeMedium,
-                              color: Colors.green,
-                            ),
-                            formSpacer3,
-                            Text('Create Player',
-                                style: TextStyle(fontSize: fontSizeMedium)),
-                          ],
+                        messageSuccess:
+                            'You now embody ${firstNameController.text} ${lastNameController.text}, good luck with their career!',
+                      );
+
+                      if (isOK) {
+                        if (!context.mounted) return;
+                        Navigator.of(context).pop();
+                      }
+
+                      setState(() {
+                        isLoading = false;
+                      });
+                    },
+              child: isLoading
+                  ? CircularProgressIndicator()
+                  : Row(
+                      children: [
+                        Icon(
+                          iconSuccessfulOperation,
+                          size: iconSizeMedium,
+                          color: Colors.green,
                         ),
-                ),
-              ],
+                        formSpacer3,
+                        Text('Create Player',
+                            style: TextStyle(fontSize: fontSizeMedium)),
+                      ],
+                    ),
             ),
           ],
         );

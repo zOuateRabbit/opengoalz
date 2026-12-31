@@ -68,10 +68,9 @@ Future<bool> operationInDB(
     if (messageSuccess != null) messenger.showSuccess(messageSuccess);
     return true;
   } on PostgrestException catch (error) {
-    messenger.showError('PostgreSQL ERROR: ${error.message}',
-        icon: Icon(iconPostgreSQLError));
+    messenger.showError(error.message, icon: Icon(iconPostgreSQLError));
   } catch (error) {
-    messenger.showError('Unknown ERROR: $error');
+    messenger.showError('Unable to reach the server: $error');
   }
   return false;
 }

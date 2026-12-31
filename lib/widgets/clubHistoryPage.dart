@@ -5,6 +5,7 @@ import 'package:opengoalz/models/club/class/club.dart';
 import 'package:opengoalz/models/club/class/club_widgets.dart';
 import 'package:opengoalz/widgets/error_with_back_button.dart';
 import 'package:opengoalz/widgets/history_timeline_widget.dart';
+import 'package:opengoalz/widgets/page_title.dart';
 
 class ClubHistoryPage extends StatefulWidget {
   final Club club;
@@ -33,12 +34,8 @@ class _ClubHistoryPageState extends State<ClubHistoryPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          children: [
-            getClubName(context, widget.club),
-            Text(' History', style: TextStyle(fontSize: fontSizeLarge)),
-          ],
-        ),
+        title:
+            PageTitle('Club history', about: getClubName(context, widget.club)),
       ),
       body: FutureBuilder<List<Map>>(
         future: _clubHistory,

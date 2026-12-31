@@ -31,10 +31,12 @@ extension PlayerWidgetsHelper on Player {
   Widget getPlayerNameClickable(BuildContext context,
       {bool isRightClub = false, bool isSurname = false}) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       // mainAxisAlignment:
       //     isRightClub ? MainAxisAlignment.end : MainAxisAlignment.start,
       children: [
-        InkWell(
+        Flexible(
+            child: InkWell(
           onTap: () {
             Navigator.push(
               context,
@@ -46,7 +48,7 @@ extension PlayerWidgetsHelper on Player {
             );
           },
           child: PlayerNameTooltip(player: this, isSurname: isSurname),
-        ),
+        )),
       ],
     );
   }
@@ -57,6 +59,7 @@ extension PlayerWidgetsHelper on Player {
     return Tooltip(
       message: getAgeString(age),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(iconAge, size: iconSizeSmall, color: Colors.green),
           Text(

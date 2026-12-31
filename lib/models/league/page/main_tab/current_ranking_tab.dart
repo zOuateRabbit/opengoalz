@@ -46,10 +46,12 @@ class CurrentRankingTab extends StatelessWidget {
           ),
 
           /// Season number and continent
-          subtitle: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          subtitle: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
             children: [
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     Icons.calendar_month,
@@ -155,12 +157,14 @@ class CurrentRankingTab extends StatelessWidget {
                 title: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    getClubNameClickable(context, club),
+                    Expanded(child: getClubNameClickable(context, club)),
+                    formSpacer6,
                     getLastResultsWidget(context, club),
                   ],
                 ),
-                subtitle: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                subtitle: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  alignment: WrapAlignment.spaceBetween,
                   children: [
                     getClubResultsVDLRow(club),
                     getClubGoalsForAndAgainstRow(club)

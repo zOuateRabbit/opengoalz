@@ -26,7 +26,7 @@ class PlayerNameTooltip extends StatelessWidget {
                 ? colorIsSelected
                 : null,
       ),
-      overflow: TextOverflow.fade,
+      overflow: TextOverflow.ellipsis,
       maxLines: 1,
       softWrap: false,
     );
@@ -35,8 +35,7 @@ class PlayerNameTooltip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message:
-          '${player.firstName} ${player.lastName.toUpperCase()} (${player.id})',
+      message: '${player.firstName} ${player.lastName.toUpperCase()}',
       child: _getPlayerNameTextWidget(context, fontSize: fontSize),
     );
   }

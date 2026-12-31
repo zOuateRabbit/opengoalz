@@ -9,6 +9,7 @@ import 'package:opengoalz/models/profile.dart';
 import 'package:opengoalz/provider_user.dart';
 import 'package:opengoalz/widgets/error_with_back_button.dart';
 import 'package:opengoalz/widgets/goBack_tool_tip.dart';
+import 'package:opengoalz/widgets/page_title.dart';
 import 'package:opengoalz/widgets/live_builder.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
@@ -72,19 +73,8 @@ class _ScoutsPageState extends State<ScoutsPage> {
 
               return Scaffold(
                 appBar: AppBar(
-                  title: Row(
-                    children: [
-                      Text(
-                        'Scouting Network of ',
-                        style: TextStyle(fontSize: fontSizeLarge),
-                      ),
-                      DefaultTextStyle.merge(
-                        style: TextStyle(fontSize: fontSizeLarge),
-                        child:
-                            getClubNameClickable(context, user.selectedClub!),
-                      ),
-                    ],
-                  ),
+                  title: PageTitle('Scouting network',
+                      about: getClubNameClickable(context, user.selectedClub!)),
                   actions: [
                     Tooltip(
                       message: 'Help',

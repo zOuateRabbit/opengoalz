@@ -47,7 +47,7 @@ Widget getGameIcon(BuildContext context, Game game) {
             ? Icons.handshake
             : Icons.emoji_events_outlined,
     size: 2 * iconSizeLarge,
-    color: Colors.yellow,
+    color: Colors.amber,
   );
 
   // Text under the icon

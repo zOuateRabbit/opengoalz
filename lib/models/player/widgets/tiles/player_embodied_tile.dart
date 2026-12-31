@@ -40,7 +40,8 @@ class PlayerEmbodiedTile extends StatelessWidget {
         size: iconSizeMedium,
         color: Colors.blue,
       ),
-      title: Row(
+      title: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(
             'Embodied player',
@@ -51,7 +52,8 @@ class PlayerEmbodiedTile extends StatelessWidget {
           ),
         ],
       ),
-      subtitle: Row(
+      subtitle: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(
             'User: ',

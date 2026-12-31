@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:opengoalz/functions/loadingCircularAndText.dart';
 import 'package:opengoalz/models/club/class/club.dart';
 import 'package:opengoalz/models/profile.dart';
-import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/models/teamcomp/teamCompMainTab.dart';
 import 'package:opengoalz/provider_user.dart';
+import 'package:opengoalz/widgets/error_with_back_button.dart';
 import 'package:opengoalz/widgets/goBack_tool_tip.dart';
+import 'package:opengoalz/widgets/page_title.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:provider/provider.dart';
 import 'package:opengoalz/models/teamcomp/teamcomp_service.dart';
@@ -97,37 +98,23 @@ class _TeamCompPageState extends State<TeamCompPage> {
         stream: _clubStream,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return loadingCircularAndText('Loading team comp...');
+            return loadingCircularAndText('Loading line-up...');
           } else if (snapshot.hasError) {
-            return Center(
-              child: Text('ERROR: ${snapshot.error}',
-                  style: TextStyle(fontSize: fontSizeMedium)),
-            );
+            return ErrorWithBackButton(errorMessage: snapshot.error.toString());
           } else if (!snapshot.hasData || snapshot.data == null) {
-            return Center(
-              child: Text('No data available',
-                  style: TextStyle(fontSize: fontSizeMedium)),
-            );
+            return ErrorWithBackButton(errorMessage: 'No data available');
           } else {
             Club club = snapshot.data!;
 
             if (club.selectedTeamComp == null) {
-              return Center(
-                child: Text('No team comp found',
-                    style: TextStyle(fontSize: fontSizeMedium)),
-              );
+              return ErrorWithBackButton(errorMessage: 'No line-up found');
             }
 
             return Scaffold(
               appBar: AppBar(
-                title: Row(
-                  children: [
-                    getClubNameClickable(context, club),
-                    Text(
-                        ' TeamComp (Week ${club.selectedTeamComp!.weekNumber} of Season ${club.selectedTeamComp!.seasonNumber})',
-                        style: TextStyle(fontSize: fontSizeLarge)),
-                  ],
-                ),
+                title: PageTitle(
+                    'Line-up: season ${club.selectedTeamComp!.seasonNumber}, week ${club.selectedTeamComp!.weekNumber}',
+                    about: getClubNameClickable(context, club)),
                 leading: goBackIconButton(context),
               ),
               body: MaxWidthContainer(

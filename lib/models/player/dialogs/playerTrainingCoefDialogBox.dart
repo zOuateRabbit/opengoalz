@@ -218,60 +218,55 @@ class _PlayerTrainingDialogState extends State<PlayerTrainingDialog> {
         ),
       ),
       actions: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            /// Save button
-            TextButton(
-              onPressed: _isModified && _userCanModify
-                  ? () async {
-                      await operationInDB(context, 'UPDATE', 'players',
-                          data: {'training_coef': trainingCoefNew},
-                          matchCriteria: {'id': widget.player.id},
-                          messageSuccess:
-                              'Successfully updated the training coefficients for ${widget.player.getFullName()}');
+        /// Save button
+        TextButton(
+          onPressed: _isModified && _userCanModify
+              ? () async {
+                  await operationInDB(context, 'UPDATE', 'players',
+                      data: {'training_coef': trainingCoefNew},
+                      matchCriteria: {'id': widget.player.id},
+                      messageSuccess:
+                          'Successfully updated the training coefficients for ${widget.player.getFullName()}');
 
-                      if (!context.mounted) return;
-                      Navigator.of(context).pop();
+                  if (!context.mounted) return;
+                  Navigator.of(context).pop();
+                }
+              : null,
+          child: persoValidRow('Save'),
+        ),
+
+        /// Reset Button
+        TextButton(
+          onPressed: _isModified
+              ? () {
+                  setState(() {
+                    trainingCoefNew = List.from(widget.player.trainingCoef);
+                    trainingRatioNew = _calculateRatio(trainingCoefNew);
+                    for (int i = 0; i < controllers.length; i++) {
+                      controllers[i].text =
+                          trainingCoefNew[i].toStringAsFixed(1);
                     }
-                  : null,
-              child: persoValidRow('Save'),
-            ),
+                    _isModified = false;
+                  });
+                }
+              : null,
+          child: persoRowWithIcon(
+            Icons.refresh,
+            'Reset',
+            color: Colors.orange,
+          ),
+        ),
 
-            /// Reset Button
-            TextButton(
-              onPressed: _isModified
-                  ? () {
-                      setState(() {
-                        trainingCoefNew = List.from(widget.player.trainingCoef);
-                        trainingRatioNew = _calculateRatio(trainingCoefNew);
-                        for (int i = 0; i < controllers.length; i++) {
-                          controllers[i].text =
-                              trainingCoefNew[i].toStringAsFixed(1);
-                        }
-                        _isModified = false;
-                      });
-                    }
-                  : null,
-              child: persoRowWithIcon(
-                Icons.refresh,
-                'Reset',
-                color: Colors.orange,
-              ),
-            ),
-
-            /// Close Button
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: persoRowWithIcon(
-                Icons.close,
-                'Close',
-                color: Colors.red,
-              ),
-            ),
-          ],
+        /// Close Button
+        TextButton(
+          onPressed: () {
+            Navigator.of(context).pop();
+          },
+          child: persoRowWithIcon(
+            Icons.close,
+            'Close',
+            color: Colors.red,
+          ),
         ),
       ],
     );

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:opengoalz/models/player/class/player.dart';
 import 'package:opengoalz/models/player/pages/players_page.dart';
 import 'package:opengoalz/models/player/widgets/cards/player_card.dart';
 import 'package:opengoalz/models/playerSearchCriterias.dart';
@@ -13,41 +12,29 @@ class UserPagePlayersTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        /// Add player tile
-        UserPageAddPlayerTile(
-          user: user,
-        ),
+    final players = user.playersIncarnated;
+    final isAlone = players.length == 1;
 
-        /// List of players
-        Flexible(
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: user.playersIncarnated.length,
-            itemBuilder: (context, index) {
-              final Player player = user.playersIncarnated[index];
-              return InkWell(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => PlayersPage(
-                        playerSearchCriterias:
-                            PlayerSearchCriterias(idPlayer: [player.id]),
-                      ),
-                    ),
-                  );
-                },
-                child: PlayerCard(
-                  player: player,
-                  index: user.playersIncarnated.length == 1 ? 0 : index + 1,
-                  isExpanded: user.playersIncarnated.length == 1 ? true : false,
+    return ListView(
+      children: [
+        if (user.isConnectedUser) UserPageAddPlayerTile(user: user),
+        for (final (index, player) in players.indexed)
+          InkWell(
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => PlayersPage(
+                  playerSearchCriterias:
+                      PlayerSearchCriterias(idPlayer: [player.id]),
                 ),
-              );
-            },
+              ),
+            ),
+            child: PlayerCard(
+              player: player,
+              index: isAlone ? 0 : index + 1,
+              isExpanded: isAlone,
+            ),
           ),
-        ),
       ],
     );
   }

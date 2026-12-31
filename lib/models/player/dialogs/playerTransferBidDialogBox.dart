@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:opengoalz/functions/loadingCircularAndText.dart';
 import 'package:opengoalz/models/club/others/clubCashListTile.dart';
 import 'package:opengoalz/models/player/transfer/check_bid.dart';
@@ -97,7 +96,8 @@ class _PlayerTransferBidDialogBoxState
         return LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
             return AlertDialog(
-              title: Row(
+              title: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text('Transfer Bid for ',
                       style: TextStyle(fontSize: fontSizeLarge)),
@@ -173,9 +173,7 @@ class _PlayerTransferBidDialogBoxState
                                       ),
                                     ),
                                     Text(
-                                      NumberFormat('#,###')
-                                          .format(_bidMinimum)
-                                          .replaceAll(',', ' '),
+                                      persoFormatCurrency(_bidMinimum ?? 0),
                                       style: styleItalicBlueGrey.copyWith(
                                         fontSize: fontSizeSmall,
                                         color: Colors.blue,
@@ -194,58 +192,38 @@ class _PlayerTransferBidDialogBoxState
                 ),
               ),
               actions: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                      },
-                      child: persoCancelRow(),
-                    ),
-                    if (_bidAmount != null)
-                      TextButton(
-                        onPressed: () async {
-                          await operationInDB(
-                              context, 'FUNCTION', 'transfers_handle_new_bid',
-                              data: {
-                                'inp_id_player': player.id,
-                                'inp_id_club_bidder':
-                                    Provider.of<UserSessionProvider>(context,
-                                            listen: false)
-                                        .user
-                                        .selectedClub!
-                                        .id,
-                                'inp_amount': int.parse(_bidController.text)
-                              },
-                              messageSuccess:
-                                  'Successfully placed a bid of ${_bidController.text} on ${player.getPlayerNameString()}');
-
-                          if (!context.mounted) return;
-                          Navigator.of(context).pop();
-                        },
-                        child: Row(
-                          children: [
-                            Icon(Icons.gavel, color: Colors.green),
-                            formSpacer3,
-                            Text('Bid ',
-                                style: TextStyle(fontSize: fontSizeMedium)),
-                            Text(
-                              NumberFormat('#,###')
-                                  .format(_bidAmount)
-                                  .replaceAll(',', ' '),
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: fontSizeMedium),
-                            ),
-                            Text(' on ',
-                                style: TextStyle(fontSize: fontSizeMedium)),
-                            PlayerNameTooltip(player: player)
-                          ],
-                        ),
-                      ),
-                  ],
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                  child: persoCancelRow(),
                 ),
+                if (_bidAmount != null)
+                  TextButton(
+                    onPressed: () async {
+                      final bool isOK = await operationInDB(
+                          context, 'FUNCTION', 'transfers_handle_new_bid',
+                          data: {
+                            'inp_id_player': player.id,
+                            'inp_id_club_bidder':
+                                Provider.of<UserSessionProvider>(context,
+                                        listen: false)
+                                    .user
+                                    .selectedClub!
+                                    .id,
+                            'inp_amount': int.parse(_bidController.text)
+                          },
+                          messageSuccess:
+                              'Successfully placed a bid of ${_bidController.text} on ${player.getPlayerNameString()}');
+
+                      // Refused: the amount can still be changed
+                      if (!isOK || !context.mounted) return;
+                      Navigator.of(context).pop();
+                    },
+                    child: persoRowWithIcon(Icons.gavel,
+                        'Bid ${persoFormatCurrency(_bidAmount ?? 0)}',
+                        color: Colors.green),
+                  ),
               ],
             );
           },

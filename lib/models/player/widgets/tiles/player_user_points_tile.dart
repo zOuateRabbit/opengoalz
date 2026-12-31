@@ -42,7 +42,8 @@ class PlayerUserPointsTile extends StatelessWidget {
         size: iconSizeMedium,
         color: colorIsMine,
       ),
-      title: Row(
+      title: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text('User training points available: ',
               style: TextStyle(fontSize: fontSizeMedium)),
@@ -56,7 +57,8 @@ class PlayerUserPointsTile extends StatelessWidget {
           ),
         ],
       ),
-      subtitle: Row(
+      subtitle: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text('User training points used: ',
               style: styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall)),
@@ -130,7 +132,8 @@ class PlayerUserPointsTile extends StatelessWidget {
                       }
 
                       final chartData = ChartData(
-                        title: 'User Points History (Total, Available, Used)',
+                        title: 'User points',
+                        labels: const ['Total', 'Available', 'Used'],
                         yValues: [
                           historyData
                               .map((item) =>

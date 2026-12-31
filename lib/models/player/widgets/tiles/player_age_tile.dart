@@ -25,12 +25,13 @@ class PlayerAgeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: 'Click to see player history',
+      message: 'Tap to see the history of the player',
       waitDuration: const Duration(milliseconds: 500),
       child: ListTile(
         shape: shapePersoRoundedBorder(),
         leading: _buildLeadingIcon(),
-        title: Row(
+        title: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             getAgeStringRow(player.age),
           ],
@@ -68,21 +69,23 @@ class PlayerAgeTile extends StatelessWidget {
           color: Colors.green,
         ),
         formSpacer3,
-        Text(
+        Flexible(
+            child: Text(
           _getFormattedBirthDate(),
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: fontSizeSmall,
             fontStyle: FontStyle.italic,
             color: Colors.blueGrey,
           ),
-        ),
+        )),
       ],
     );
   }
 
   /// Returns formatted birth date string
   String _getFormattedBirthDate() {
-    return DateFormat(persoDateFormat).format(player.dateBirth);
+    return DateFormat('d MMM yyyy').format(player.dateBirth);
   }
 
   /// Navigates to the player history page

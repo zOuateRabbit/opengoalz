@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/models/player/class/player.dart';
 import 'package:opengoalz/models/player/pages/players_page.dart';
 import 'package:opengoalz/models/playerSearchCriterias.dart';
@@ -56,22 +57,6 @@ class GameEvent {
     );
   }
 
-  // Map<String, dynamic> toMap() {
-  //   return {
-  //     'id': id,
-  //     'created_at': createdAt.toIso8601String(),
-  //     'id_game': idGame,
-  //     'id_event_type': idEventType,
-  //     'id_player': idPlayer,
-  //     'id_club': idClub,
-  //     'game_minute': gameMinute,
-  //     'date_event': dateEvent?.toIso8601String(),
-  //     'game_period': gamePeriod,
-  //     'id_player_second': idPlayer2,
-  //     'id_player_opponent': idPlayer3,
-  //   };
-  // }
-
   Widget getMinuteIcon() {
     return Text(
       '${gameMinute.toString()}\'',
@@ -111,110 +96,67 @@ class GameEvent {
   }
 
   Widget getEventPresentation(BuildContext context) {
-    String playerName = player == null
-        ? 'Unknown player'
-        : '${player!.firstName} ${player!.lastName.toUpperCase()}';
-
-    Widget playerInkWell = InkWell(
-      onTap: () {
-        // Define your onTap action here, for example, navigate to the player's detail page
-        Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => PlayersPage(
-                playerSearchCriterias:
-                    PlayerSearchCriterias(idPlayer: [player!.id]),
-              ),
-            ));
-      },
-      child: Text(
-        playerName,
-        style: TextStyle(
-          color: Colors.blue, // Change color to indicate it's clickable
-        ),
-        overflow: TextOverflow.ellipsis,
-      ),
-    );
-
     switch (eventType.toUpperCase()) {
       case 'GOAL':
-        return Row(
-          children: [
-            Icon(Icons.sports_soccer_rounded, color: Colors.green),
-            playerInkWell,
-          ],
-        );
+        return _playerRow(context, Icons.sports_soccer_rounded, Colors.green);
       case 'INJURY':
-        return Row(
-          children: [
-            Icon(Icons.medical_services, color: Colors.red),
-            playerInkWell,
-          ],
-        );
-
+        return _playerRow(context, Icons.medical_services, Colors.red);
       case 'YELLOW CARD':
-        return Row(
-          children: [
-            Icon(Icons.turned_in, color: Colors.yellow),
-            playerInkWell,
-          ],
-        );
+        return _playerRow(context, Icons.turned_in, Colors.amber);
       case 'OPPORTUNITY':
-        return Row(
-          children: [
-            Icon(Icons.local_fire_department, color: Colors.red),
-            playerInkWell,
-          ],
-        );
-      case 'GAME START': // Game start
-        return Row(
-          children: [
-            Text(
-              'Referee blows his whistle, let the game begin !',
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        );
-      case 'HALF TIME': // Half time
-        return Row(
-          children: [
-            Text(
-              'Referee blows his whistle, first half is over !',
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        );
-      case 'GAME END': // Game end
-        return Row(
-          children: [
-            Text(
-              'Referee blows his whistle, game is over !',
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        );
-      case 'ORDER ERROR': // Order error
-        return Row(
-          children: [
-            Text(
-              'The manager got messed up, his order doesnt make sense and was scrapped',
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        );
-      case 'SUBSTITUTION': // Substitution order
-        return Row(
-          children: [
-            Icon(Icons.swap_horiz),
-            playerInkWell,
-          ],
-        );
+        return _playerRow(context, Icons.local_fire_department, Colors.red);
+      case 'SUBSTITUTION':
+        return _playerRow(context, Icons.swap_horiz, null);
+      case 'GAME START':
+        return _text('The referee blows the whistle, let the game begin !');
+      case 'HALF TIME':
+        return _text('The referee blows the whistle, first half is over !');
+      case 'GAME END':
+        return _text('The referee blows the whistle, game is over !');
+      case 'ORDER ERROR':
+        return _text(
+            'The order of the manager doesn\'t make sense and was ignored');
       default:
-        return Text(
-          'Unknown event type',
-          overflow: TextOverflow.ellipsis,
-        );
+        return _text('Unknown event');
     }
+  }
+
+  Widget _text(String text) => Text(text,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(fontSize: fontSizeSmall));
+
+  Widget _playerRow(BuildContext context, IconData icon, Color? color) {
+    final Player? player = this.player;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: color, size: iconSizeSmall),
+        formSpacer3,
+        Flexible(
+          child: player == null
+              ? _text('Unknown player')
+              : InkWell(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => PlayersPage(
+                        playerSearchCriterias:
+                            PlayerSearchCriterias(idPlayer: [player.id]),
+                      ),
+                    ),
+                  ),
+                  child: Text(
+                    '${player.firstName} ${player.lastName.toUpperCase()}',
+                    // Blue: it can be clicked
+                    style:
+                        TextStyle(color: Colors.blue, fontSize: fontSizeSmall),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+        ),
+      ],
+    );
   }
 
   String getEventDescription(BuildContext context) {

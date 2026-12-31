@@ -3,6 +3,7 @@ import 'package:opengoalz/models/club/class/club.dart';
 import 'package:opengoalz/models/mails/mail.dart';
 import 'package:opengoalz/models/player/class/player.dart';
 import 'package:opengoalz/constants.dart';
+import 'package:opengoalz/extensionBuildContext.dart';
 import 'package:opengoalz/pages/user_page/user_page.dart';
 import 'package:opengoalz/provider_theme_app.dart';
 import 'package:opengoalz/provider_user.dart';
@@ -68,11 +69,12 @@ class Profile {
 
   Widget getUserName(BuildContext context) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Icon(iconUser,
             color: isConnectedUser ? colorIsSelected : Colors.blue,
             size: iconSizeLarge),
-        // formSpacer3,
+        formSpacer3,
         Flexible(
           child: Tooltip(
             message: username,
@@ -84,19 +86,6 @@ class Profile {
             ),
           ),
         ),
-        // if (isConnectedUser)
-        // Icon(isConnectedUser ? Icons.check_circle : Icons.portable_wifi_off,
-        //     color: isConnectedUser ? Colors.green : Colors.red),
-        if (!isConnectedUser)
-          Tooltip(
-            message: 'Send Mail',
-            child: IconButton(
-              onPressed: () async {
-                sendMailDialog(context, username: username);
-              },
-              icon: Icon(Icons.quick_contacts_mail, size: iconSizeSmall),
-            ),
-          ),
       ],
     );
   }
@@ -116,64 +105,32 @@ class Profile {
         child: getUserName(context));
   }
 
-  Widget returnToConnectedUserIconButton(BuildContext context,
-      {EdgeInsets? actionPadding, BoxConstraints? actionConstraints}) {
-    return Tooltip(
-      message: 'Return to your profile',
-      child: IconButton(
-        padding: actionPadding,
-        constraints: actionConstraints,
-        visualDensity: VisualDensity.compact,
-        onPressed: () async {
-          bool switchConfirmed = await showDialog(
-            context: context,
-            builder: (BuildContext context) {
-              return AlertDialog(
-                title: Text("Confirm Switch Profiles"),
-                content: Text("Return to your profile ?"),
-                actions: <Widget>[
-                  TextButton(
-                    onPressed: () {
-                      // Dismiss the dialog and return false to indicate cancellation
-                      Navigator.of(context).pop(false);
-                    },
-                    child: Text("Cancel"),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      // Dismiss the dialog and return true to indicate confirmation
-                      Navigator.of(context).pop(true);
-                    },
-                    child: Text("Switch"),
-                  ),
-                ],
-              );
-            },
-          );
+  Widget returnToConnectedUserIconButton(BuildContext context) {
+    return IconButton(
+      tooltip: 'Return to your profile',
+      onPressed: () async {
+        final bool switchConfirmed =
+            await context.showConfirmationDialog('Return to your profile?');
+        if (switchConfirmed) {
+          if (!context.mounted) return;
+          final bool isLoaded =
+              await Provider.of<UserSessionProvider>(context, listen: false)
+                  .tryFetchUser(context, userId: supabase.auth.currentUser!.id);
+          if (!isLoaded || !context.mounted) return;
 
-          // If switch is confirmed, proceed with switching
-          if (switchConfirmed == true) {
-            if (!context.mounted) return;
-            final bool isLoaded =
-                await Provider.of<UserSessionProvider>(context, listen: false)
-                    .tryFetchUser(context,
-                        userId: supabase.auth.currentUser!.id);
-            if (!isLoaded || !context.mounted) return;
+          /// Modify the app theme if the user is not the connected user
+          Provider.of<ThemeProvider>(context, listen: false)
+              .setOtherThemeWhenSelectedUserIsNotConnectedUser(
+                  Provider.of<UserSessionProvider>(context, listen: false)
+                      .user
+                      .isConnectedUser);
 
-            /// Modify the app theme if the user is not the connected user
-            Provider.of<ThemeProvider>(context, listen: false)
-                .setOtherThemeWhenSelectedUserIsNotConnectedUser(
-                    Provider.of<UserSessionProvider>(context, listen: false)
-                        .user
-                        .isConnectedUser);
-
-            /// Launch UserPage Page
-            Navigator.of(context)
-                .pushAndRemoveUntil(UserPage.route(), (route) => false);
-          }
-        },
-        icon: Icon(Icons.keyboard_return, size: iconSizeSmall),
-      ),
+          /// Launch UserPage Page
+          Navigator.of(context)
+              .pushAndRemoveUntil(UserPage.route(), (route) => false);
+        }
+      },
+      icon: Icon(Icons.keyboard_return, size: iconSizeMedium),
     );
   }
 }
@@ -181,10 +138,11 @@ class Profile {
 Widget getUserName(BuildContext context, {String? userName, int? idClub}) {
   if (userName == null) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Icon(iconBot, size: iconSizeMedium, color: Colors.red),
         formSpacer3,
-        Text(' No User', style: TextStyle(fontSize: fontSizeMedium)),
+        Text('No user', style: TextStyle(fontSize: fontSizeMedium)),
       ],
     );
   }
@@ -193,6 +151,7 @@ Widget getUserName(BuildContext context, {String? userName, int? idClub}) {
       Provider.of<UserSessionProvider>(context, listen: false).user.username;
 
   return Row(
+    mainAxisSize: MainAxisSize.min,
     children: [
       Icon(
         iconUser,
@@ -200,7 +159,11 @@ Widget getUserName(BuildContext context, {String? userName, int? idClub}) {
         size: iconSizeSmall,
       ),
       formSpacer3,
-      Text(userName, style: TextStyle(fontSize: fontSizeSmall)),
+      Flexible(
+        child: Text(userName,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: fontSizeMedium)),
+      ),
       if (isSelected) // If the user is the connected user
         Icon(Icons.check_circle, color: Colors.green),
       if (!isSelected) // If the user is not the connected user

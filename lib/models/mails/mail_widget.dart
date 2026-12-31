@@ -1,196 +1,142 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:opengoalz/models/mails/mail.dart';
+import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/extensionBuildContext.dart';
 import 'package:opengoalz/functions/stringParser.dart';
-import 'package:opengoalz/constants.dart';
+import 'package:opengoalz/models/mails/mail.dart';
 import 'package:opengoalz/utils/mail_operations.dart';
+import 'package:opengoalz/widgets/small_icon_button.dart';
 
-class MailWidget extends StatelessWidget {
+/// A mail of the list: opens to show the message, which marks it as read
+class MailWidget extends StatefulWidget {
   final Mail mail;
-  final Function onStateChange;
 
-  const MailWidget(
-      {super.key, required this.mail, required this.onStateChange});
+  const MailWidget({super.key, required this.mail});
+
+  @override
+  State<MailWidget> createState() => _MailWidgetState();
+}
+
+class _MailWidgetState extends State<MailWidget> {
+  Mail get mail => widget.mail;
+
+  /// Writes [data] in the database, then shows the change
+  Future<bool> _update(Map<String, dynamic> data, VoidCallback change) async {
+    final updated = mail;
+    final isOk = await updateMails(context, [updated], data: data);
+    if (!isOk || !mounted) return false;
+    setState(change);
+    return true;
+  }
+
+  Future<void> _setRead(bool isRead) =>
+      _update({'is_read': isRead}, () => mail.isRead = isRead);
+
+  Future<void> _toggleFavorite() {
+    final isFavorite = !mail.isFavorite;
+    return _update(
+        {'is_favorite': isFavorite}, () => mail.isFavorite = isFavorite);
+  }
+
+  Future<void> _delete() => _update({'date_delete': trashDate()},
+      () => mail.dateDelete = DateTime.now().add(const Duration(days: 7)));
+
+  Future<void> _restore() async {
+    final isOk =
+        await _update({'date_delete': null}, () => mail.dateDelete = null);
+    if (!isOk || !mounted) return;
+    context.showSnackBar('The mail is back in your inbox',
+        icon: const Icon(Icons.mark_email_read, color: Colors.green));
+  }
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final sender = mail.userNameFrom ?? mail.senderRole ?? 'Deleted user';
+    final isThisYear = mail.createdAt.year == DateTime.now().year;
+    final date = DateFormat(isThisYear ? 'd MMM, HH:mm' : 'd MMM yyyy, HH:mm')
+        .format(mail.createdAt);
+
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 8.0),
+      margin: const EdgeInsets.symmetric(vertical: 3, horizontal: 6),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        border: Border.all(color: Colors.blueGrey),
-        borderRadius: BorderRadius.circular(8.0),
-        color: mail.isRead ? Colors.grey[800] : null,
+        border: Border.all(
+            color: mail.isRead ? colors.outlineVariant : colors.primary),
+        borderRadius: BorderRadius.circular(8),
+        color: mail.isRead ? null : colors.primary.withValues(alpha: 0.08),
       ),
-      child: ExpansionTile(
-        title: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                /// Mark as read button
-                IconButton(
-                  tooltip: mail.isRead ? 'Mark as unread' : 'Mark as read',
-                  icon: Icon(mail.isRead ? Icons.mark_email_read : Icons.mail,
-                      color: Colors.green),
-                  onPressed: () async {
-                    Map<String, dynamic> data = {'is_read': !mail.isRead};
-                    bool isOk = await updateMails(context, [mail], data: data);
-                    if (isOk) {
-                      onStateChange(() {
-                        mail.isRead = !mail.isRead;
-                      });
-                    }
-                  },
-                ),
-                Text('From', style: TextStyle(fontSize: fontSizeMedium)),
-                formSpacer3,
-                if (mail.userNameFrom == null)
-                  Row(
-                    children: [
-                      Icon(iconStaff, color: Colors.green),
-                      formSpacer3,
-                      Text(mail.senderRole ?? 'Deleted user',
-                          style: TextStyle(fontSize: fontSizeMedium)),
-                    ],
-                  )
-                else
-                  Row(
-                    children: [
-                      Icon(iconUser, color: Colors.blue),
-                      formSpacer3,
-                      Text(mail.userNameFrom!,
-                          style: TextStyle(fontSize: fontSizeMedium)),
-                    ],
-                  ),
-              ],
-            ),
-            Row(
-              children: [
-                // Favorite button
-                IconButton(
-                  icon: Icon(
-                    Icons.favorite,
-                    color: mail.isFavorite ? Colors.red : Colors.blueGrey,
-                  ),
-                  onPressed: () async {
-                    Map<String, dynamic> data = {
-                      'is_favorite': !mail.isFavorite
-                    };
-                    bool isOk = await updateMails(context, [mail], data: data);
-                    if (isOk) {
-                      onStateChange(() {
-                        mail.isFavorite = !mail.isFavorite;
-                      });
-                    }
-                  },
-                ),
-                // Delete button
-                if (mail.dateDelete == null)
-                  IconButton(
-                    icon: Icon(
-                      iconMailDelete,
-                      color: Colors.red,
-                    ),
-                    onPressed: () async {
-                      Map<String, dynamic> data = {
-                        'date_delete': DateTime.now()
-                            .add(Duration(days: 7))
-                            .toUtc()
-                            .toIso8601String()
-                      };
-                      bool isOk =
-                          await updateMails(context, [mail], data: data);
-                      if (isOk) {
-                        onStateChange(() {
-                          mail.dateDelete =
-                              DateTime.now().add(Duration(days: 7));
-                        });
-                      }
-                    },
-                  ),
-                // Restore button
-                if (mail.dateDelete != null)
-                  IconButton(
-                    icon: Icon(Icons.restore_from_trash, color: Colors.green),
-                    onPressed: () async {
-                      Map<String, dynamic> data = {'date_delete': null};
-                      bool isOk =
-                          await updateMails(context, [mail], data: data);
-                      if (isOk) {
-                        onStateChange(() {
-                          mail.dateDelete = null;
-                        });
-                        if (!context.mounted) return;
-                        context.showSnackBar(
-                            'The mail has been moved back to your inbox',
-                            icon: Icon(Icons.mark_email_read,
-                                color: Colors.green));
-                      }
-                    },
-                  ),
-              ],
-            ),
-          ],
-        ),
-        subtitle: Row(
-          children: [
-            _getMailIcon(mail),
-            Expanded(
-              child: Tooltip(
-                message: mail.title,
-                child: RichText(
-                  text: stringParser(context, mail.title),
-                ),
-              ),
-            ),
-            formSpacer6,
-            Icon(Icons.calendar_month, color: Colors.green),
-            SizedBox(width: 3),
-            Text(
-              mail.createdAt.year == DateTime.now().year
-                  ? DateFormat('MMM dd, kk:mm').format(mail.createdAt)
-                  : DateFormat('MMM dd, yyyy, kk:mm').format(mail.createdAt),
-              style: TextStyle(fontSize: fontSizeSmall),
-            ),
-          ],
-        ),
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: mail.message == null
-                  ? Text('Empty message',
-                      style: TextStyle(fontSize: fontSizeMedium))
-                  : RichText(
-                      text: stringParser(context, mail.message!),
-                    ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: ExpansionTile(
+          tilePadding: const EdgeInsets.only(left: 12, right: 4),
+          shape: const Border(),
+          controlAffinity: ListTileControlAffinity.leading,
+          leading: Icon(mail.type.icon,
+              color: mail.isRead ? Colors.blueGrey : Colors.green),
+          title: Text.rich(
+            stringParser(context, mail.title),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: fontSizeMedium,
+              fontWeight: mail.isRead ? FontWeight.normal : FontWeight.bold,
             ),
           ),
-        ],
-        onExpansionChanged: (isExpanded) async {
-          if (isExpanded && !mail.isRead) {
-            Map<String, dynamic> data = {'is_read': true};
-            bool isOk = await updateMails(context, [mail], data: data);
-            if (isOk) {
-              onStateChange(() {
-                mail.isRead = true;
-              });
-            }
-          }
-        },
+          subtitle: Text(
+            '$sender · $date',
+            style: TextStyle(
+                fontSize: fontSizeSmall, color: colors.onSurfaceVariant),
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SmallIconButton(
+                icon: mail.isFavorite ? Icons.favorite : Icons.favorite_border,
+                color: mail.isFavorite ? Colors.red : Colors.blueGrey,
+                tooltip: mail.isFavorite
+                    ? 'Remove from the favorites'
+                    : 'Add to the favorites',
+                onPressed: _toggleFavorite,
+              ),
+              if (mail.dateDelete == null)
+                SmallIconButton(
+                  icon: iconMailDelete,
+                  color: Colors.red,
+                  tooltip: 'Move to the trash',
+                  onPressed: _delete,
+                )
+              else
+                SmallIconButton(
+                  icon: Icons.restore_from_trash,
+                  color: Colors.green,
+                  tooltip: 'Move back to the inbox',
+                  onPressed: _restore,
+                ),
+            ],
+          ),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          onExpansionChanged: (isExpanded) {
+            if (isExpanded && !mail.isRead) _setRead(true);
+          },
+          children: [
+            Text.rich(
+              stringParser(context, mail.message ?? 'Empty message'),
+              style: TextStyle(fontSize: fontSizeMedium),
+            ),
+            if (mail.isRead)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  icon: Icon(Icons.markunread, size: iconSizeSmall),
+                  label: const Text('Mark as unread'),
+                  onPressed: () => _setRead(false),
+                ),
+              ),
+          ],
+        ),
       ),
     );
-  }
-
-  Icon _getMailIcon(Mail mail) {
-    if (mail.isTransferInfo) return Icon(iconTransfers, color: Colors.green);
-    if (mail.isGameResult) {
-      return Icon(Icons.sports_soccer, color: Colors.green);
-    }
-    if (mail.isSeasonInfo) return Icon(iconDetails, color: Colors.green);
-    if (mail.isClubInfo) return Icon(iconClub, color: Colors.green);
-    return Icon(Icons.label_important, color: Colors.green);
   }
 }

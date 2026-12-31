@@ -1,460 +1,103 @@
 import 'package:flutter/material.dart';
-import 'package:opengoalz/models/mails/mail.dart';
 import 'package:opengoalz/constants.dart';
+import 'package:opengoalz/extensionBuildContext.dart';
+import 'package:opengoalz/models/mails/mail.dart';
 import 'package:opengoalz/utils/mail_operations.dart';
+import 'package:opengoalz/widgets/small_icon_button.dart';
 
-Future<void> showMailFilterDialog(
-    BuildContext context, List<Mail> mails, Function setState) async {
-  bool filterGameResult = true;
-  bool filterTransferInfo = true;
-  bool filterSeasonInfo = true;
-  bool filterClubInfo = true;
-
-  List<Mail> mailsGameResult =
-      mails.where((mail) => mail.isGameResult).toList();
-  int mailsGameResultLength = mailsGameResult.length;
-  List<Mail> mailsTransferInfo =
-      mails.where((mail) => mail.isTransferInfo).toList();
-  int mailsTransferInfoLength = mailsTransferInfo.length;
-  List<Mail> mailsSeasonInfo =
-      mails.where((mail) => mail.isSeasonInfo).toList();
-  int mailsSeasonInfoLength = mailsSeasonInfo.length;
-  List<Mail> mailsClubInfo = mails.where((mail) => mail.isClubInfo).toList();
-  int mailsClubInfoLength = mailsClubInfo.length;
-
-  await showDialog(
+/// Lets the user choose the types of mails to show, and throw away all the
+/// mails of a type. Returns the chosen types, or null when cancelled
+Future<Set<MailType>?> showMailFilterDialog(
+    BuildContext context, List<Mail> mails, Set<MailType> shown) {
+  return showDialog<Set<MailType>>(
     context: context,
-    builder: (context) {
-      return StatefulBuilder(
-        builder: (context, setState) {
-          return AlertDialog(
-            title: Text('Filter Mails',
-                style: TextStyle(
-                    fontSize: fontSizeLarge, fontWeight: FontWeight.bold)),
-            content: SizedBox(
-              width: maxWidth * 0.8, // Set the desired width here
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  /// Game Result Mails
-                  ListTile(
-                    leading: Icon(Icons.sports_soccer,
-                        color: filterGameResult ? Colors.green : Colors.red),
-                    title: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              mailsGameResultLength.toString(),
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: filterGameResult
-                                    ? Colors.green
-                                    : Colors.red,
-                                fontSize: fontSizeMedium,
-                              ),
-                            ),
-                            formSpacer6,
-                            Text('Game Result',
-                                style: TextStyle(fontSize: fontSizeMedium)),
-                          ],
-                        ),
-                        Checkbox(
-                          value: filterGameResult,
-                          onChanged: (value) {
-                            setState(() {
-                              filterGameResult = value!;
-                            });
-                          },
-                        ),
-                      ],
-                    ),
-                    shape: shapePersoRoundedBorder(),
-                    trailing: IconButton(
-                      tooltip: 'Delete these mails',
-                      onPressed: mailsGameResultLength == 0
-                          ? null
-                          : () async {
-                              bool confirm = await showDialog(
-                                context: context,
-                                builder: (context) {
-                                  return AlertDialog(
-                                    title: Text('Confirm Deletion'),
-                                    content: Text(mailsGameResultLength == 1
-                                        ? 'Are you sure you want to delete the Game Result mail ?'
-                                        : 'Are you sure you want to delete the $mailsGameResultLength Game Result mails ?'),
-                                    actions: [
-                                      TextButton(
-                                          onPressed: () {
-                                            Navigator.of(context).pop(false);
-                                          },
-                                          child: persoCancelRow()),
-                                      TextButton(
-                                        onPressed: () {
-                                          Navigator.of(context).pop(true);
-                                        },
-                                        child: persoValidRow('Yes'),
-                                      ),
-                                    ],
-                                  );
-                                },
-                              );
-
-                              if (!confirm) return;
-                              Map<String, dynamic> data = {
-                                'date_delete': DateTime.now()
-                                    .add(Duration(days: 7))
-                                    .toUtc()
-                                    .toIso8601String()
-                              };
-                              if (!context.mounted) return;
-                              bool isOk = await updateMails(
-                                  context, mailsGameResult,
-                                  data: data);
-                              if (isOk) {
-                                setState(() {
-                                  for (var mail in mailsGameResult) {
-                                    mail.dateDelete =
-                                        DateTime.now().add(Duration(days: 7));
-                                  }
-                                });
-                              }
-                              if (!context.mounted) return;
-                              Navigator.of(context).pop();
-                            },
-                      icon: Icon(iconMailDelete,
-                          color: mailsGameResultLength == 0
-                              ? Colors.grey
-                              : Colors.red),
-                    ),
-                  ),
-
-                  /// Transfer Info Mails
-                  ListTile(
-                    leading: Icon(iconTransfers,
-                        color: filterTransferInfo ? Colors.green : Colors.red),
-                    title: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              mailsTransferInfoLength.toString(),
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: filterTransferInfo
-                                    ? Colors.green
-                                    : Colors.red,
-                                fontSize: fontSizeMedium,
-                              ),
-                            ),
-                            formSpacer6,
-                            Text('Transfer Info',
-                                style: TextStyle(fontSize: fontSizeMedium)),
-                          ],
-                        ),
-                        Checkbox(
-                          value: filterTransferInfo,
-                          onChanged: (value) {
-                            setState(() {
-                              filterTransferInfo = value!;
-                            });
-                          },
-                        ),
-                      ],
-                    ),
-                    shape: shapePersoRoundedBorder(),
-                    trailing: IconButton(
-                      tooltip: 'Delete these mails',
-                      onPressed: mailsTransferInfoLength == 0
-                          ? null
-                          : () async {
-                              bool confirm = await showDialog(
-                                context: context,
-                                builder: (context) {
-                                  return AlertDialog(
-                                    title: Text('Confirm Deletion'),
-                                    content: Text(mailsTransferInfoLength == 1
-                                        ? 'Are you sure you want to delete the Transfer Info mail ?'
-                                        : 'Are you sure you want to delete the $mailsTransferInfoLength Transfer Info mails ?'),
-                                    actions: [
-                                      TextButton(
-                                          onPressed: () {
-                                            Navigator.of(context).pop(false);
-                                          },
-                                          child: persoCancelRow()),
-                                      TextButton(
-                                        onPressed: () {
-                                          Navigator.of(context).pop(true);
-                                        },
-                                        child: persoValidRow('Yes'),
-                                      ),
-                                    ],
-                                  );
-                                },
-                              );
-
-                              if (!confirm) return;
-                              Map<String, dynamic> data = {
-                                'date_delete': DateTime.now()
-                                    .add(Duration(days: 7))
-                                    .toUtc()
-                                    .toIso8601String()
-                              };
-                              if (!context.mounted) return;
-                              bool isOk = await updateMails(
-                                  context, mailsTransferInfo,
-                                  data: data);
-                              if (isOk) {
-                                setState(() {
-                                  for (var mail in mailsTransferInfo) {
-                                    mail.dateDelete =
-                                        DateTime.now().add(Duration(days: 7));
-                                  }
-                                });
-                              }
-                              if (!context.mounted) return;
-                              Navigator.of(context).pop();
-                            },
-                      icon: Icon(iconMailDelete,
-                          color: mailsTransferInfoLength == 0
-                              ? Colors.grey
-                              : Colors.red),
-                    ),
-                  ),
-
-                  /// Season Info Mails
-                  ListTile(
-                    leading: Icon(iconDetails,
-                        color: filterSeasonInfo ? Colors.green : Colors.red),
-                    title: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              mailsSeasonInfoLength.toString(),
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: filterSeasonInfo
-                                    ? Colors.green
-                                    : Colors.red,
-                                fontSize: fontSizeMedium,
-                              ),
-                            ),
-                            formSpacer6,
-                            Text('Season Info',
-                                style: TextStyle(fontSize: fontSizeMedium)),
-                          ],
-                        ),
-                        Checkbox(
-                          value: filterSeasonInfo,
-                          onChanged: (value) {
-                            setState(() {
-                              filterSeasonInfo = value!;
-                            });
-                          },
-                        ),
-                      ],
-                    ),
-                    shape: shapePersoRoundedBorder(),
-                    trailing: IconButton(
-                      tooltip: 'Delete these mails',
-                      onPressed: mailsSeasonInfoLength == 0
-                          ? null
-                          : () async {
-                              bool confirm = await showDialog(
-                                context: context,
-                                builder: (context) {
-                                  return AlertDialog(
-                                    title: Text('Confirm Deletion'),
-                                    content: Text(mailsSeasonInfoLength == 1
-                                        ? 'Are you sure you want to delete the Season Info mail ?'
-                                        : 'Are you sure you want to delete the $mailsSeasonInfoLength Season Info mails ?'),
-                                    actions: [
-                                      TextButton(
-                                          onPressed: () {
-                                            Navigator.of(context).pop(false);
-                                          },
-                                          child: persoCancelRow()),
-                                      TextButton(
-                                        onPressed: () {
-                                          Navigator.of(context).pop(true);
-                                        },
-                                        child: persoValidRow('Yes'),
-                                      ),
-                                    ],
-                                  );
-                                },
-                              );
-
-                              if (!confirm) return;
-                              Map<String, dynamic> data = {
-                                'date_delete': DateTime.now()
-                                    .add(Duration(days: 7))
-                                    .toUtc()
-                                    .toIso8601String()
-                              };
-                              if (!context.mounted) return;
-                              bool isOk = await updateMails(
-                                  context, mailsSeasonInfo,
-                                  data: data);
-                              if (isOk) {
-                                setState(() {
-                                  for (var mail in mailsSeasonInfo) {
-                                    mail.dateDelete =
-                                        DateTime.now().add(Duration(days: 7));
-                                  }
-                                });
-                              }
-                              if (!context.mounted) return;
-                              Navigator.of(context).pop();
-                            },
-                      icon: Icon(iconMailDelete,
-                          color: mailsSeasonInfoLength == 0
-                              ? Colors.grey
-                              : Colors.red),
-                    ),
-                  ),
-
-                  /// Club Info Mails
-                  ListTile(
-                    leading: Icon(iconClub,
-                        color: filterClubInfo ? Colors.green : Colors.red),
-                    title: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              mailsClubInfoLength.toString(),
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color:
-                                    filterClubInfo ? Colors.green : Colors.red,
-                                fontSize: fontSizeMedium,
-                              ),
-                            ),
-                            formSpacer6,
-                            Text('Club Info',
-                                style: TextStyle(fontSize: fontSizeMedium)),
-                          ],
-                        ),
-                        Checkbox(
-                          value: filterClubInfo,
-                          onChanged: (value) {
-                            setState(() {
-                              filterClubInfo = value!;
-                            });
-                          },
-                        ),
-                      ],
-                    ),
-                    shape: shapePersoRoundedBorder(),
-                    trailing: IconButton(
-                      tooltip: 'Delete these mails',
-                      onPressed: mailsClubInfoLength == 0
-                          ? null
-                          : () async {
-                              bool confirm = await showDialog(
-                                context: context,
-                                builder: (context) {
-                                  return AlertDialog(
-                                    title: Text('Confirm Deletion'),
-                                    content: Text(mailsClubInfoLength == 1
-                                        ? 'Are you sure you want to delete the Club Info mail ?'
-                                        : 'Are you sure you want to delete the $mailsClubInfoLength Club Info mails ?'),
-                                    actions: [
-                                      TextButton(
-                                          onPressed: () {
-                                            Navigator.of(context).pop(false);
-                                          },
-                                          child: persoCancelRow()),
-                                      TextButton(
-                                        onPressed: () {
-                                          Navigator.of(context).pop(true);
-                                        },
-                                        child: persoValidRow('Yes'),
-                                      ),
-                                    ],
-                                  );
-                                },
-                              );
-
-                              if (!confirm) return;
-                              Map<String, dynamic> data = {
-                                'date_delete': DateTime.now()
-                                    .add(Duration(days: 7))
-                                    .toUtc()
-                                    .toIso8601String()
-                              };
-                              if (!context.mounted) return;
-                              bool isOk = await updateMails(
-                                  context, mailsClubInfo,
-                                  data: data);
-                              if (isOk) {
-                                setState(() {
-                                  for (var mail in mailsClubInfo) {
-                                    mail.dateDelete =
-                                        DateTime.now().add(Duration(days: 7));
-                                  }
-                                });
-                              }
-                              if (!context.mounted) return;
-                              Navigator.of(context).pop();
-                            },
-                      icon: Icon(iconMailDelete,
-                          color: mailsClubInfoLength == 0
-                              ? Colors.grey
-                              : Colors.red),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () {
-                      setState(() {
-                        filterGameResult = true;
-                        filterTransferInfo = true;
-                        filterSeasonInfo = true;
-                        filterClubInfo = true;
-                      });
-                      Navigator.of(context).pop();
-                    },
-                    child: Row(
-                      children: [
-                        Icon(Icons.done_all, color: Colors.green),
-                        formSpacer3,
-                        Text('Set all filters',
-                            style: TextStyle(fontSize: fontSizeMedium)),
-                      ],
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                    },
-                    child: Row(
-                      children: [
-                        Icon(iconSuccessfulOperation, color: Colors.green),
-                        formSpacer3,
-                        Text('Apply',
-                            style: TextStyle(fontSize: fontSizeMedium)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          );
-        },
-      );
-    },
+    builder: (context) => _MailFilterDialog(mails: mails, shown: shown),
   );
+}
+
+class _MailFilterDialog extends StatefulWidget {
+  const _MailFilterDialog({required this.mails, required this.shown});
+
+  final List<Mail> mails;
+  final Set<MailType> shown;
+
+  @override
+  State<_MailFilterDialog> createState() => _MailFilterDialogState();
+}
+
+class _MailFilterDialogState extends State<_MailFilterDialog> {
+  late final Set<MailType> _shown = {...widget.shown};
+  late final List<Mail> _mails = [...widget.mails];
+
+  Future<void> _delete(MailType type, List<Mail> mails) async {
+    final isConfirmed = await context.showConfirmationDialog(
+        'Move the ${mails.length} mail${mails.length == 1 ? '' : 's'} '
+        'of "${type.label}" to the trash?');
+    if (!isConfirmed || !mounted) return;
+    final isOk =
+        await updateMails(context, mails, data: {'date_delete': trashDate()});
+    if (isOk && mounted) setState(() => mails.forEach(_mails.remove));
+  }
+
+  Widget _tile(MailType type) {
+    final mails = _mails.where((mail) => mail.type == type).toList();
+    final isShown = _shown.contains(type);
+    return CheckboxListTile(
+      contentPadding: EdgeInsets.zero,
+      controlAffinity: ListTileControlAffinity.leading,
+      value: isShown,
+      onChanged: (value) => setState(
+          () => value == true ? _shown.add(type) : _shown.remove(type)),
+      title: Row(
+        children: [
+          Icon(type.icon,
+              size: iconSizeSmall,
+              color: isShown ? Colors.green : Colors.blueGrey),
+          formSpacer6,
+          Expanded(
+            child: Text('${type.label} (${mails.length})',
+                style: TextStyle(fontSize: fontSizeMedium)),
+          ),
+        ],
+      ),
+      secondary: SmallIconButton(
+        icon: iconMailDelete,
+        color: mails.isEmpty ? Colors.grey : Colors.red,
+        tooltip: 'Move these mails to the trash',
+        onPressed: mails.isEmpty ? null : () => _delete(type, mails),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isAll = _shown.length == MailType.values.length;
+    return AlertDialog(
+      title: const Text('Mails to show'),
+      scrollable: true,
+      content: SizedBox(
+        width: maxWidth * 0.8,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: MailType.values.map(_tile).toList(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: isAll
+              ? null
+              : () => setState(() => _shown.addAll(MailType.values)),
+          child: const Text('Show all'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: persoCancelRow(),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(_shown),
+          child: persoValidRow('Apply'),
+        ),
+      ],
+    );
+  }
 }

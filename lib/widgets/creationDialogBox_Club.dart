@@ -200,89 +200,84 @@ class _CreationDialogBox_Club extends State<CreationDialogBox_Club> {
             ),
           ),
           actions: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                    onPressed: () {
-                      Navigator.of(context).pop();
+            TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                },
+                child: persoCancelRow()),
+            TextButton(
+              onPressed: isLoading
+                  ? null
+                  : () async {
+                      setState(() {
+                        isLoading = true;
+                      });
+                      // Check if all the required fields are filled
+                      if (_selectedMultiverse == null) {
+                        context.showSnackBarError(
+                            'No multiverse selected, club assignement aborted');
+                        setState(() {
+                          isLoading = false;
+                        });
+                        return;
+                      }
+                      if (_selectedCountry == null) {
+                        context.showSnackBarError(
+                            'No country selected, club assignement aborted');
+                        setState(() {
+                          isLoading = false;
+                        });
+                        return;
+                      }
+
+                      if (_selectedClub == null) {
+                        context.showSnackBarError(
+                            'No club selected, club assignement aborted');
+                        setState(() {
+                          isLoading = false;
+                        });
+                        return;
+                      }
+                      // // Update the club in the database
+                      bool isOK = await operationInDB(
+                          context, 'UPDATE', 'clubs',
+                          data: {
+                            'username': Provider.of<UserSessionProvider>(
+                                    context,
+                                    listen: false)
+                                .user
+                                .username,
+                            'id_country': _selectedCountry!.id,
+                          },
+                          matchCriteria: {
+                            'id': _selectedClub!.id,
+                          },
+                          messageSuccess:
+                              'Successfully assigned the club ${_selectedClub!.name} to the country ${_selectedCountry!.name}');
+
+                      if (isOK) {
+                        if (!context.mounted) return;
+                        Navigator.of(context).pop();
+                      }
+
+                      setState(() {
+                        isLoading = false;
+                      });
                     },
-                    child: persoCancelRow()),
-                TextButton(
-                  onPressed: isLoading
-                      ? null
-                      : () async {
-                          setState(() {
-                            isLoading = true;
-                          });
-                          // Check if all the required fields are filled
-                          if (_selectedMultiverse == null) {
-                            context.showSnackBarError(
-                                'No multiverse selected, club assignement aborted');
-                            setState(() {
-                              isLoading = false;
-                            });
-                            return;
-                          }
-                          if (_selectedCountry == null) {
-                            context.showSnackBarError(
-                                'No country selected, club assignement aborted');
-                            setState(() {
-                              isLoading = false;
-                            });
-                            return;
-                          }
-
-                          if (_selectedClub == null) {
-                            context.showSnackBarError(
-                                'No club selected, club assignement aborted');
-                            setState(() {
-                              isLoading = false;
-                            });
-                            return;
-                          }
-                          // // Update the club in the database
-                          bool isOK = await operationInDB(
-                              context, 'UPDATE', 'clubs',
-                              data: {
-                                'username': Provider.of<UserSessionProvider>(
-                                        context,
-                                        listen: false)
-                                    .user
-                                    .username,
-                                'id_country': _selectedCountry!.id,
-                              },
-                              matchCriteria: {
-                                'id': _selectedClub!.id,
-                              },
-                              messageSuccess:
-                                  'Successfully assigned the club ${_selectedClub!.name} to the country ${_selectedCountry!.name}');
-
-                          if (isOK) {
-                            if (!context.mounted) return;
-                            Navigator.of(context).pop();
-                          }
-
-                          setState(() {
-                            isLoading = false;
-                          });
-                        },
-                  child: isLoading
-                      ? CircularProgressIndicator()
-                      : Row(
-                          children: [
-                            Icon(
-                              iconSuccessfulOperation,
-                              size: iconSizeMedium,
-                              color: Colors.green,
-                            ),
-                            formSpacer3,
-                            Text('Assign Club',
-                                style: TextStyle(fontSize: fontSizeMedium))
-                          ],
+              child: isLoading
+                  ? CircularProgressIndicator()
+                  : Row(
+                      children: [
+                        Icon(
+                          iconSuccessfulOperation,
+                          size: iconSizeMedium,
+                          color: Colors.green,
                         ),
-                ),
-              ],
+                        formSpacer3,
+                        Text('Assign Club',
+                            style: TextStyle(fontSize: fontSizeMedium))
+                      ],
+                    ),
             ),
           ],
         );

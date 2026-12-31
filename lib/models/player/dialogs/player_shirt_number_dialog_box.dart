@@ -107,7 +107,8 @@ class _PlayerShirtNumberDialogBoxState
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         return AlertDialog(
-          title: Row(
+          title: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text('Shirt Number for '),
               PlayerNameTooltip(player: widget.player),
@@ -166,30 +167,26 @@ class _PlayerShirtNumberDialogBoxState
             ),
           ),
           actions: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                  },
-                  child: persoCancelRow(),
-                ),
-                if (_isShirtNumberValid)
-                  TextButton(
-                    onPressed: _onEnterPressed,
-                    child: Row(
-                      children: [
-                        Icon(iconSuccessfulOperation, color: Colors.green),
-                        formSpacer3,
-                        Text(
-                            'Update shirt number to ${_shirtNumberController.text.isEmpty ? 'NULL' : _shirtNumber}'),
-                        // PlayerNameTooltip(player: widget.player)
-                      ],
-                    ),
-                  ),
-              ],
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: persoCancelRow(),
             ),
+            if (_isShirtNumberValid)
+              TextButton(
+                onPressed: _onEnterPressed,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(iconSuccessfulOperation, color: Colors.green),
+                    formSpacer3,
+                    Text(
+                        'Update shirt number to ${_shirtNumberController.text.isEmpty ? 'NULL' : _shirtNumber}'),
+                    // PlayerNameTooltip(player: widget.player)
+                  ],
+                ),
+              ),
           ],
         );
       },

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:opengoalz/constants.dart';
@@ -28,6 +30,7 @@ class PlayerStatusRow extends StatelessWidget {
     final DateTime currentDate = DateTime.now().toLocal();
 
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         // Transfer list status
         if (player.dateBidEnd != null) ...[
@@ -57,31 +60,14 @@ class PlayerStatusRow extends StatelessWidget {
     final difference = player.dateBidEnd!.difference(currentDate);
     final countdownText = difference.inDays >= 1
         ? '${difference.inDays}d'
-        : '${difference.inHours}h';
+        : difference.inHours >= 1
+            ? '${difference.inHours}h'
+            : '${max(0, difference.inMinutes)}m';
 
     return Tooltip(
       message:
           'Auction deadline: ${DateFormat('EEE d \'at\' H:mm').format(player.dateBidEnd!)}',
-      child: Stack(
-        children: [
-          Icon(
-            _getTransferIcon(),
-            color: Colors.red,
-            size: 30.0, // iconSizeMedium
-          ),
-          Positioned(
-            top: 0,
-            right: 0,
-            child: Text(
-              countdownText,
-              style: const TextStyle(
-                color: Colors.white70,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
+      child: _StatusWithText(_getTransferIcon(), countdownText),
     );
   }
 
@@ -90,27 +76,9 @@ class PlayerStatusRow extends StatelessWidget {
     final daysRemaining = player.dateEndInjury!.difference(currentDate).inDays;
 
     return Tooltip(
-      message: 'Injured for $daysRemaining more days',
-      child: Stack(
-        children: [
-          const Icon(
-            Icons.local_hospital,
-            color: Colors.red,
-            size: 30.0, // iconSizeMedium
-          ),
-          Positioned(
-            top: 0,
-            right: 0,
-            child: Text(
-              daysRemaining.toString(),
-              style: const TextStyle(
-                color: Colors.white70,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
+      message:
+          'Injured for $daysRemaining more day${daysRemaining == 1 ? '' : 's'}',
+      child: _StatusWithText(Icons.local_hospital, '${daysRemaining}d'),
     );
   }
 
@@ -122,7 +90,7 @@ class PlayerStatusRow extends StatelessWidget {
       child: Icon(
         iconRetired,
         color: Colors.red,
-        size: 30.0, // iconSizeMedium
+        size: iconSizeSmall,
       ),
     );
   }
@@ -135,7 +103,7 @@ class PlayerStatusRow extends StatelessWidget {
       child: Icon(
         iconDead,
         color: Colors.red,
-        size: 30.0, // iconSizeMedium
+        size: iconSizeSmall,
       ),
     );
   }
@@ -147,13 +115,13 @@ class PlayerStatusRow extends StatelessWidget {
     }
     return Tooltip(
       message: 'Currently playing a game',
-      child: IconButton(
-        icon: Icon(
+      child: InkWell(
+        child: Icon(
           Icons.directions_run_outlined,
           color: Colors.green,
-          size: 30.0, // iconSizeMedium
+          size: iconSizeSmall,
         ),
-        onPressed: () {
+        onTap: () {
           // Navigate to the game details page
           Navigator.of(context).push(
               GamePage.route(player.idGameCurrentlyPlaying!, player.idClub));
@@ -169,7 +137,7 @@ class PlayerStatusRow extends StatelessWidget {
       child: Icon(
         iconStaff,
         color: Colors.green,
-        size: 30.0, // iconSizeMedium
+        size: iconSizeSmall,
       ),
     );
   }
@@ -185,4 +153,28 @@ class PlayerStatusRow extends StatelessWidget {
       return iconTransfers;
     }
   }
+}
+
+/// Icon with a short text (time left) next to it
+class _StatusWithText extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _StatusWithText(this.icon, this.text);
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: Colors.red, size: iconSizeSmall),
+          Text(
+            text,
+            style: TextStyle(
+              color: Colors.red,
+              fontSize: fontSizeSmall,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      );
 }

@@ -11,7 +11,8 @@ Widget getClubCashListTile(BuildContext context, Club club) {
     leading: Icon(iconCash,
         color: club.clubData.cash >= 0 ? Colors.green : Colors.red,
         size: iconSizeMedium),
-    title: Row(
+    title: Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Icon(iconMoney),
         formSpacer3,

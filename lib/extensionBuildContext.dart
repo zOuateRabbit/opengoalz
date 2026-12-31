@@ -83,6 +83,7 @@ extension ConfirmationDialog on BuildContext {
               actions: <Widget>[
                 TextButton(
                   child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         iconSuccessfulOperation,
@@ -124,6 +125,7 @@ extension ConfirmationDialogWith2Options on BuildContext {
               actions: <Widget>[
                 TextButton(
                   child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         iconSuccessfulOperation,
@@ -139,6 +141,7 @@ extension ConfirmationDialogWith2Options on BuildContext {
                 ),
                 TextButton(
                   child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         iconSuccessfulOperation,

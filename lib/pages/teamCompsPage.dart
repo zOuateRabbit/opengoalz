@@ -5,6 +5,7 @@ import 'package:opengoalz/models/profile.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/models/teamcomp/teamCompMainTab.dart';
 import 'package:opengoalz/provider_user.dart';
+import 'package:opengoalz/widgets/error_with_back_button.dart';
 import 'package:opengoalz/widgets/goBack_tool_tip.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
@@ -59,22 +60,18 @@ class _TeamCompsPageState extends State<TeamCompsPage> {
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting &&
               !snapshot.hasData) {
-            return loadingCircularAndText('Loading teamcomps...');
+            return loadingCircularAndText('Loading line-ups...');
           } else if (snapshot.hasError) {
-            return Center(
-              child: Text('ERROR: ${snapshot.error}'),
-            );
+            return ErrorWithBackButton(errorMessage: snapshot.error.toString());
           } else if (!snapshot.hasData || snapshot.data == null) {
-            return const Center(
-              child: Text('No data available'),
-            );
+            return ErrorWithBackButton(errorMessage: 'No data available');
           } else {
             Club club = snapshot.data!;
             return Scaffold(
               appBar: AppBar(
                 // title: Text('TeamComps for season ${_seasonNumber}',
-                title: Text('TeamComps',
-                    style: TextStyle(fontSize: fontSizeLarge)),
+                title:
+                    Text('Line-ups', style: TextStyle(fontSize: fontSizeLarge)),
                 leading: goBackIconButton(context),
                 actions: [
                   if (_seasonNumber > 1)
@@ -121,8 +118,7 @@ class _TeamCompsPageState extends State<TeamCompsPage> {
                             /// Default teamcomps
                             club.defaultTeamComps.isEmpty
                                 ? Center(
-                                    child:
-                                        Text('No default teamcomps found...'))
+                                    child: Text('No default line-ups found'))
                                 : DefaultTabController(
                                     length: club.defaultTeamComps
                                         .length, // Number of tabs for the outer TabController
@@ -169,7 +165,7 @@ class _TeamCompsPageState extends State<TeamCompsPage> {
                             club.teamComps.isEmpty
                                 ? Center(
                                     child: Text(
-                                      'No teamcomps found for season $_seasonNumber...',
+                                      'No line-ups for season $_seasonNumber',
                                       style:
                                           TextStyle(fontSize: fontSizeMedium),
                                     ),
@@ -206,7 +202,7 @@ class _TeamCompsPageState extends State<TeamCompsPage> {
                                         Expanded(
                                           child: TabBarView(
                                             children: List<Widget>.generate(
-                                                14,
+                                                club.teamComps.length,
                                                 (index) => TeamCompMainTab(
                                                     context,
                                                     currentUser,

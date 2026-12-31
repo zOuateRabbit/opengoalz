@@ -7,6 +7,7 @@ import 'package:opengoalz/models/club/class/club_history.dart';
 import 'package:opengoalz/models/league/league.dart';
 import 'package:opengoalz/widgets/error_with_back_button.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:intl/intl.dart';
 
 import '../../../club/class/club_widgets.dart';
 
@@ -31,7 +32,6 @@ class _EvolutionRankingTabState extends State<EvolutionRankingTab> {
   bool zoomGraph = false;
   late League league;
 
-  // // Add this static map for curve types
   static const Map<String, String> curveTypes = {
     'pos_league': 'Ranking',
     'league_points': 'League Points',
@@ -59,6 +59,7 @@ class _EvolutionRankingTabState extends State<EvolutionRankingTab> {
   };
 
   String _selectedCurveType = 'pos_league';
+  bool get _isRanking => _selectedCurveType == 'pos_league';
 
   @override
   void initState() {
@@ -77,11 +78,12 @@ class _EvolutionRankingTabState extends State<EvolutionRankingTab> {
       final List<ClubDataHistory> allClubDataHistory =
           (data).map((map) => ClubDataHistory.fromMap(map)).toList();
 
-      for (ClubDataHistory ClubDataHistoryData in allClubDataHistory) {
-        league.clubsLeague
-            .firstWhere((club) => club.id == ClubDataHistoryData.idClub)
-            .lisClubDataHistory
-            .add(ClubDataHistoryData);
+      if (!mounted) return;
+      // Replaced: the tab may already have been opened
+      for (final club in league.clubsLeague) {
+        club.lisClubDataHistory = allClubDataHistory
+            .where((history) => history.idClub == club.id)
+            .toList();
       }
 
       setState(() {
@@ -89,6 +91,7 @@ class _EvolutionRankingTabState extends State<EvolutionRankingTab> {
         // _clubsHistoryData = data;
       });
     }).catchError((error) {
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
         _errorMessage = 'Error loading ranking data: $error';
@@ -119,7 +122,7 @@ class _EvolutionRankingTabState extends State<EvolutionRankingTab> {
       final spots = sortedHistory.map((history) {
         final week = history.numberWeak;
         num value = history.clubData[_selectedCurveType];
-        double y = _selectedCurveType == 'pos_league'
+        double y = _isRanking
             ? (league.clubsLeague.length + 1) - value.toDouble()
             : value.toDouble();
         return FlSpot(week.toDouble(), y);
@@ -128,8 +131,6 @@ class _EvolutionRankingTabState extends State<EvolutionRankingTab> {
       lines.add(LineChartBarData(
         spots: spots,
         isCurved: false,
-        dotData: FlDotData(show: true),
-        aboveBarData: BarAreaData(show: false),
         color: color,
         barWidth: 3,
       ));
@@ -153,7 +154,11 @@ class _EvolutionRankingTabState extends State<EvolutionRankingTab> {
     }
 
     // Apply the flag to control minY
-    if (zoomGraph == false) {
+    if (_isRanking) {
+      // From the last one to the first one
+      minY = 1;
+      maxY = league.clubsLeague.length.toDouble();
+    } else if (zoomGraph == false) {
       minY = math.min(minY, 0);
     }
 
@@ -162,8 +167,9 @@ class _EvolutionRankingTabState extends State<EvolutionRankingTab> {
       child: Column(
         children: [
           ListTile(
-            title: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            title: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.spaceBetween,
               children: [
                 Text(
                   curveTypes[_selectedCurveType] != null
@@ -173,18 +179,19 @@ class _EvolutionRankingTabState extends State<EvolutionRankingTab> {
                     fontSize: fontSizeMedium,
                   ),
                 ),
-                Tooltip(
-                  message: 'Zoom Graph',
-                  child: Switch(
-                    value: zoomGraph,
-                    onChanged: (value) {
-                      setState(() {
-                        zoomGraph = value;
-                      });
-                    },
-                    activeThumbColor: Colors.green,
+                if (!_isRanking)
+                  Tooltip(
+                    message: 'Zoom on the values',
+                    child: Switch(
+                      value: zoomGraph,
+                      onChanged: (value) {
+                        setState(() {
+                          zoomGraph = value;
+                        });
+                      },
+                      activeThumbColor: Colors.green,
+                    ),
                   ),
-                ),
               ],
             ),
             trailing: PopupMenuButton<String>(
@@ -218,23 +225,23 @@ class _EvolutionRankingTabState extends State<EvolutionRankingTab> {
                     leftTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
-                        getTitlesWidget: (value, meta) {
-                          return Transform.rotate(
-                            angle: -20 *
-                                (math.pi /
-                                    180), // Rotate text by -30 degrees for better readability
-                            child: Text(
-                              value.toInt().toString(),
-                              style: TextStyle(fontSize: 12),
-                            ),
-                          );
-                        },
+                        interval: _isRanking ? 1 : null,
+                        getTitlesWidget: (value, meta) => SideTitleWidget(
+                          meta: meta,
+                          child: Text(
+                            _isRanking
+                                ? '${league.clubsLeague.length + 1 - value.toInt()}'
+                                : NumberFormat.compact().format(value),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
                         reservedSize: 40,
                       ),
                     ),
                     bottomTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
+                        interval: 1,
                         getTitlesWidget: (value, meta) {
                           if (value % 1 == 0) {
                             return Text('W${value.toInt()}');
@@ -250,9 +257,23 @@ class _EvolutionRankingTabState extends State<EvolutionRankingTab> {
                     topTitles:
                         AxisTitles(sideTitles: SideTitles(showTitles: false)),
                   ),
-                  gridData: FlGridData(show: true),
-                  borderData: FlBorderData(show: true),
-                  lineTouchData: LineTouchData(enabled: true),
+                  borderData: FlBorderData(show: false),
+                  lineTouchData: LineTouchData(
+                    touchTooltipData: LineTouchTooltipData(
+                      fitInsideHorizontally: true,
+                      fitInsideVertically: true,
+                      getTooltipItems: (spots) => [
+                        for (final spot in spots)
+                          LineTooltipItem(
+                            '${league.clubsLeague[spot.barIndex].name}: '
+                            '${_isRanking ? league.clubsLeague.length + 1 - spot.y.toInt() : NumberFormat.compact().format(spot.y)}',
+                            TextStyle(
+                                fontSize: 12,
+                                color: rankingColors[spot.barIndex]),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),

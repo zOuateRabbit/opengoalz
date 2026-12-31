@@ -39,7 +39,8 @@ class PlayerCardContractDurationTile extends StatelessWidget {
         size: iconSizeMedium,
         color: Colors.green,
       ),
-      title: Row(
+      title: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(
             'Contract: ',
@@ -61,8 +62,9 @@ class PlayerCardContractDurationTile extends StatelessWidget {
           Text(' seasons left', style: TextStyle(fontSize: fontSizeMedium)),
         ],
       ),
-      subtitle: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      subtitle: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.spaceBetween,
         children: [
           Text(
             'End date: ${player.dateEndContract != null ? formatDate(player.dateEndContract!) : 'N/A'}',
@@ -116,7 +118,7 @@ class PlayerCardContractDurationTile extends StatelessWidget {
                             size: iconSizeMedium,
                             color: Colors.green,
                           ),
-                          title: DefaultTextStyle(
+                          title: DefaultTextStyle.merge(
                             style: TextStyle(fontSize: fontSizeMedium),
                             child: tickingTimeWidget(player.dateEndContract!),
                           ),
@@ -145,89 +147,84 @@ class PlayerCardContractDurationTile extends StatelessWidget {
                       ],
                     ),
                     actions: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          /// Close button
-                          TextButton(
-                            onPressed: () {
-                              Navigator.of(context).pop();
-                            },
-                            child: persoCancelRow(),
-                          ),
-
-                          /// End contract button for embodied players
-                          if (player.isEmbodiedByCurrentUser)
-                            TextButton(
-                              onPressed: () async {
-                                await operationInDB(
-                                  context,
-                                  'UPDATE',
-                                  'players',
-                                  data: {
-                                    'date_end_contract':
-                                        DateTime.now().toUtc().toIso8601String()
-                                  },
-                                  matchCriteria: {'id': player.id},
-                                  messageSuccess:
-                                      'The paperwork is in progress, you\'ll soon be a free agent to pursue your career elsewhere !',
-                                );
-
-                                if (!context.mounted) return;
-                                Navigator.of(context).pop();
-                              },
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.exit_to_app,
-                                    size: iconSizeMedium,
-                                    color: Colors.red,
-                                  ),
-                                  formSpacer3,
-                                  Text('End contract',
-                                      style:
-                                          TextStyle(fontSize: fontSizeMedium)),
-                                ],
-                              ),
-                            ),
-
-                          // /// Club renewal button for embodied players
-                          // if (player.isPartOfClubOfCurrentUser)
-                          //   TextButton(
-                          //     onPressed: () async {
-                          //       await operationInDB(
-                          //         context,
-                          //         'UPDATE',
-                          //         'players',
-                          //         data: {
-                          //           'date_end_contract':
-                          //               player.dateEndContract!.add(
-                          //             Duration(
-                          //               days: 7 * 14 * 365,
-                          //             ),
-                          //           )
-                          //         },
-                          //         matchCriteria: {'id': player.id},
-                          //         messageSuccess:
-                          //             'The paperwork is in progress, you\'ll soon be a free agent to pursue your career elsewhere !',
-                          //       );
-
-                          //       Navigator.of(context).pop();
-                          //     },
-                          //     child: Row(
-                          //       children: [
-                          //         Icon(
-                          //           Icons.event_repeat,
-                          //           size: iconSizeSmall,
-                          //           color: Colors.green,
-                          //         ),
-                          //         formSpacer3,
-                          //         Text('Renew contract'),
-                          //       ],
-                          //     ),
-                          //   ),
-                        ],
+                      /// Close button
+                      TextButton(
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                        },
+                        child: persoCancelRow(),
                       ),
+
+                      /// End contract button for embodied players
+                      if (player.isEmbodiedByCurrentUser)
+                        TextButton(
+                          onPressed: () async {
+                            await operationInDB(
+                              context,
+                              'UPDATE',
+                              'players',
+                              data: {
+                                'date_end_contract':
+                                    DateTime.now().toUtc().toIso8601String()
+                              },
+                              matchCriteria: {'id': player.id},
+                              messageSuccess:
+                                  'The paperwork is in progress, you\'ll soon be a free agent to pursue your career elsewhere !',
+                            );
+
+                            if (!context.mounted) return;
+                            Navigator.of(context).pop();
+                          },
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.exit_to_app,
+                                size: iconSizeMedium,
+                                color: Colors.red,
+                              ),
+                              formSpacer3,
+                              Text('End contract',
+                                  style: TextStyle(fontSize: fontSizeMedium)),
+                            ],
+                          ),
+                        ),
+
+                      // /// Club renewal button for embodied players
+                      // if (player.isPartOfClubOfCurrentUser)
+                      //   TextButton(
+                      //     onPressed: () async {
+                      //       await operationInDB(
+                      //         context,
+                      //         'UPDATE',
+                      //         'players',
+                      //         data: {
+                      //           'date_end_contract':
+                      //               player.dateEndContract!.add(
+                      //             Duration(
+                      //               days: 7 * 14 * 365,
+                      //             ),
+                      //           )
+                      //         },
+                      //         matchCriteria: {'id': player.id},
+                      //         messageSuccess:
+                      //             'The paperwork is in progress, you\'ll soon be a free agent to pursue your career elsewhere !',
+                      //       );
+
+                      //       Navigator.of(context).pop();
+                      //     },
+                      //     child: Row(
+                      //       children: [
+                      //         Icon(
+                      //           Icons.event_repeat,
+                      //           size: iconSizeSmall,
+                      //           color: Colors.green,
+                      //         ),
+                      //         formSpacer3,
+                      //         Text('Renew contract'),
+                      //       ],
+                      //     ),
+                      //   ),
                     ],
                   ),
                 );

@@ -11,6 +11,7 @@ import 'package:opengoalz/models/profile.dart';
 import 'package:opengoalz/postgresql_requests.dart';
 import 'package:opengoalz/provider_user.dart';
 import 'package:opengoalz/widgets/goBack_tool_tip.dart';
+import 'package:opengoalz/widgets/page_title.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
 import 'package:provider/provider.dart';
@@ -60,12 +61,8 @@ class _StaffPageState extends State<StaffPage> {
           Club club = snapshot.data!;
           return Scaffold(
             appBar: AppBar(
-              title: Row(
-                children: [
-                  Text('Staff of ', style: TextStyle(fontSize: fontSizeLarge)),
-                  getClubNameClickable(context, club),
-                ],
-              ),
+              title: PageTitle('Staff',
+                  about: getClubNameClickable(context, club)),
               actions: [
                 IconButton(
                   tooltip: 'Club\'s Retired Players',
@@ -183,7 +180,8 @@ class StaffOverviewTab extends StatelessWidget {
                       context: context,
                       builder: (BuildContext context) {
                         return AlertDialog(
-                          title: Row(
+                          title: Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Icon(iconCoach,
                                   size: iconSizeMedium, color: Colors.green),
@@ -200,56 +198,48 @@ class StaffOverviewTab extends StatelessWidget {
                                 hintStyle: TextStyle(fontSize: fontSizeSmall)),
                           ),
                           actions: <Widget>[
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                TextButton(
-                                  child: persoCancelRow(),
-                                  onPressed: () {
-                                    Navigator.of(context).pop();
-                                  },
-                                ),
-                                TextButton(
-                                  child: persoValidRow('Update'),
-                                  onPressed: () async {
-                                    int? newExpenses =
-                                        int.tryParse(controller.text);
-                                    if (newExpenses == null) {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                              'Input could not be parsed as an integer'),
-                                        ),
-                                      );
-                                    } else if (newExpenses ==
-                                        club.clubData.expensesTrainingTarget) {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                              'Training expenses is already set at ${club.clubData.expensesTrainingTarget} per week'),
-                                        ),
-                                      );
-                                    } else {
-                                      bool isOK = await operationInDB(
-                                          context, 'UPDATE', 'clubs',
-                                          data: {
-                                            'expenses_training_target':
-                                                newExpenses
-                                          },
-                                          matchCriteria: {'id': club.id},
-                                          messageSuccess:
-                                              'Successfully updated the training weekly expenses target to $newExpenses per week');
-                                      if (isOK) {
-                                        if (!context.mounted) return;
-                                        Navigator.of(context)
-                                            .pop(); // Close the dialog
-                                      }
-                                    }
-                                  },
-                                ),
-                              ],
+                            TextButton(
+                              child: persoCancelRow(),
+                              onPressed: () {
+                                Navigator.of(context).pop();
+                              },
+                            ),
+                            TextButton(
+                              child: persoValidRow('Update'),
+                              onPressed: () async {
+                                int? newExpenses =
+                                    int.tryParse(controller.text);
+                                if (newExpenses == null) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                          'Input could not be parsed as an integer'),
+                                    ),
+                                  );
+                                } else if (newExpenses ==
+                                    club.clubData.expensesTrainingTarget) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                          'Training expenses is already set at ${club.clubData.expensesTrainingTarget} per week'),
+                                    ),
+                                  );
+                                } else {
+                                  bool isOK = await operationInDB(
+                                      context, 'UPDATE', 'clubs',
+                                      data: {
+                                        'expenses_training_target': newExpenses
+                                      },
+                                      matchCriteria: {'id': club.id},
+                                      messageSuccess:
+                                          'Successfully updated the training weekly expenses target to $newExpenses per week');
+                                  if (isOK) {
+                                    if (!context.mounted) return;
+                                    Navigator.of(context)
+                                        .pop(); // Close the dialog
+                                  }
+                                }
+                              },
                             ),
                           ],
                         );
@@ -293,7 +283,8 @@ class StaffOverviewTab extends StatelessWidget {
                       context: context,
                       builder: (BuildContext context) {
                         return AlertDialog(
-                          title: Row(
+                          title: Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Icon(iconScout,
                                   size: iconSizeMedium, color: Colors.green),
@@ -310,56 +301,48 @@ class StaffOverviewTab extends StatelessWidget {
                                 hintStyle: TextStyle(fontSize: fontSizeSmall)),
                           ),
                           actions: <Widget>[
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                TextButton(
-                                  child: persoCancelRow(),
-                                  onPressed: () {
-                                    Navigator.of(context).pop();
-                                  },
-                                ),
-                                TextButton(
-                                  child: persoValidRow('Update'),
-                                  onPressed: () async {
-                                    int? newExpenses =
-                                        int.tryParse(controller.text);
-                                    if (newExpenses == null) {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                              'Input could not be parsed as an integer'),
-                                        ),
-                                      );
-                                    } else if (newExpenses ==
-                                        club.clubData.expensesScoutsTarget) {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                              'Scouts expenses is already set at ${club.clubData.expensesScoutsTarget} per week'),
-                                        ),
-                                      );
-                                    } else {
-                                      bool isOK = await operationInDB(
-                                          context, 'UPDATE', 'clubs',
-                                          data: {
-                                            'expenses_scouts_target':
-                                                newExpenses
-                                          },
-                                          matchCriteria: {'id': club.id},
-                                          messageSuccess:
-                                              'Successfully updated the scouts weekly expenses target to $newExpenses per week');
-                                      if (isOK) {
-                                        if (!context.mounted) return;
-                                        Navigator.of(context)
-                                            .pop(); // Close the dialog
-                                      }
-                                    }
-                                  },
-                                ),
-                              ],
+                            TextButton(
+                              child: persoCancelRow(),
+                              onPressed: () {
+                                Navigator.of(context).pop();
+                              },
+                            ),
+                            TextButton(
+                              child: persoValidRow('Update'),
+                              onPressed: () async {
+                                int? newExpenses =
+                                    int.tryParse(controller.text);
+                                if (newExpenses == null) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                          'Input could not be parsed as an integer'),
+                                    ),
+                                  );
+                                } else if (newExpenses ==
+                                    club.clubData.expensesScoutsTarget) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                          'Scouts expenses is already set at ${club.clubData.expensesScoutsTarget} per week'),
+                                    ),
+                                  );
+                                } else {
+                                  bool isOK = await operationInDB(
+                                      context, 'UPDATE', 'clubs',
+                                      data: {
+                                        'expenses_scouts_target': newExpenses
+                                      },
+                                      matchCriteria: {'id': club.id},
+                                      messageSuccess:
+                                          'Successfully updated the scouts weekly expenses target to $newExpenses per week');
+                                  if (isOK) {
+                                    if (!context.mounted) return;
+                                    Navigator.of(context)
+                                        .pop(); // Close the dialog
+                                  }
+                                }
+                              },
                             ),
                           ],
                         );
@@ -390,7 +373,8 @@ class StaffOverviewTab extends StatelessWidget {
         ListTile(
           leading:
               Icon(Icons.thermostat, size: iconSizeMedium, color: Colors.green),
-          title: Row(
+          title: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text('Club\'s Training skill ',
                   style: TextStyle(fontSize: fontSizeMedium)),

@@ -1,20 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:opengoalz/constants.dart';
+import 'package:opengoalz/widgets/page_frame.dart';
 
-Widget loadingCircularAndText(String text) => Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          PlayerJugglingAnimation(),
-          Text(
-            text,
-            style: TextStyle(
-              color: Colors.blueGrey,
-              fontSize: fontSizeLarge,
-              decoration: TextDecoration.none,
+/// The ball that spins while something loads
+Widget loadingCircularAndText(String text) => PageFrame(
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const PlayerJugglingAnimation(),
+            formSpacer12,
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style:
+                  TextStyle(color: Colors.blueGrey, fontSize: fontSizeMedium),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
 
@@ -52,7 +55,7 @@ class _PlayerJugglingAnimationState extends State<PlayerJugglingAnimation>
   Widget build(BuildContext context) {
     return RotationTransition(
       turns: _rotationAnimation,
-      child: Icon(Icons.sports_soccer, size: 90, color: Colors.green),
+      child: Icon(Icons.sports_soccer, size: 64, color: Colors.green),
     );
   }
 }

@@ -1,3 +1,6 @@
+import 'package:flutter/material.dart';
+import 'package:opengoalz/constants.dart';
+
 class Mail {
   final int id;
   final DateTime createdAt;
@@ -33,6 +36,16 @@ class Mail {
     required this.isClubInfo,
   });
 
+  MailType get type => isGameResult
+      ? MailType.gameResult
+      : isTransferInfo
+          ? MailType.transferInfo
+          : isSeasonInfo
+              ? MailType.seasonInfo
+              : isClubInfo
+                  ? MailType.clubInfo
+                  : MailType.other;
+
   factory Mail.fromMap(Map<String, dynamic> map) {
     return Mail(
       id: map['id'],
@@ -54,4 +67,17 @@ class Mail {
       isClubInfo: map['is_club_info'],
     );
   }
+}
+
+/// What a mail is about, used to choose its icon and to filter the mails
+enum MailType {
+  gameResult('Game results', Icons.sports_soccer),
+  transferInfo('Transfers', iconTransfers),
+  seasonInfo('Season', iconDetails),
+  clubInfo('Club', iconClub),
+  other('Other', Icons.label_important);
+
+  const MailType(this.label, this.icon);
+  final String label;
+  final IconData icon;
 }

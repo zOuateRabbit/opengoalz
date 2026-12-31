@@ -25,7 +25,7 @@ class GameCardWidget extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
           color: Colors.blueGrey,
-          width: 3.0,
+          width: 1.5,
         ),
       ),
       child: Padding(

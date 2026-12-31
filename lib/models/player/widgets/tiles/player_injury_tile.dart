@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/models/player/class/player.dart';
@@ -28,29 +30,25 @@ class PlayerInjuryTile extends StatelessWidget {
 
     final daysLeft = _calculateDaysLeft();
 
-    return Row(
-      children: [
-        Icon(
-          Icons.personal_injury_outlined,
-          size: iconSizeSmall,
-          color: Colors.red,
-        ),
-        Text(
-          ' $daysLeft',
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        Text(
-          ' days left for recovery',
-        ),
-      ],
+    return ListTile(
+      shape: shapePersoRoundedBorder(Colors.red),
+      leading: Icon(
+        Icons.personal_injury_outlined,
+        size: iconSizeMedium,
+        color: Colors.red,
+      ),
+      title: Text(
+        '$daysLeft day${daysLeft == 1 ? '' : 's'} left',
+        style: TextStyle(fontSize: fontSizeMedium, fontWeight: FontWeight.bold),
+      ),
+      subtitle: Text(
+        'Recovery from injury',
+        style: styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall),
+      ),
     );
   }
 
   /// Calculates the number of days left for recovery
-  String _calculateDaysLeft() {
-    final daysLeft = player.dateEndInjury!.difference(DateTime.now()).inDays;
-    return daysLeft.toString();
-  }
+  int _calculateDaysLeft() =>
+      max(0, player.dateEndInjury!.difference(DateTime.now()).inDays);
 }

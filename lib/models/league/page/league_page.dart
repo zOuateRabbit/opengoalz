@@ -124,30 +124,25 @@ class _RankingPageState extends State<LeaguePage> {
                 ],
               ),
               actions: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () {
-                        Navigator.of(context).pop(); // Close the dialog
-                      },
-                      child: persoCancelRow(),
-                    ),
-                    TextButton(
-                      onPressed: isSeasonInputValid
-                          ? () {
-                              // parsedSeason is already calculated and validated
-                              _openSeason(parsedSeason);
-                              Navigator.of(context).pop(); // Close the dialog
-                            }
-                          : null, // Button is disabled if input is not valid
-                      child: persoValidRow(
-                        isSeasonInputValid
-                            ? 'Open Season $parsedSeason'
-                            : 'Invalid Season',
-                      ),
-                    ),
-                  ],
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop(); // Close the dialog
+                  },
+                  child: persoCancelRow(),
+                ),
+                TextButton(
+                  onPressed: isSeasonInputValid
+                      ? () {
+                          // parsedSeason is already calculated and validated
+                          _openSeason(parsedSeason);
+                          Navigator.of(context).pop(); // Close the dialog
+                        }
+                      : null, // Button is disabled if input is not valid
+                  child: persoValidRow(
+                    isSeasonInputValid
+                        ? 'Open Season $parsedSeason'
+                        : 'Invalid Season',
+                  ),
                 ),
               ],
             );
@@ -178,69 +173,60 @@ class _RankingPageState extends State<LeaguePage> {
           League league = snapshot.data!;
           return Scaffold(
             appBar: AppBar(
-              title: Row(
-                children: [
-                  Tooltip(
-                      message:
-                          '${positionWithIndex(league.number)} league of ${positionWithIndex(league.level)} division of ${league.continent}',
-                      child: Text('League ${league.name.toString()}',
-                          style: TextStyle(fontSize: fontSizeLarge))),
-                ],
+              title: Tooltip(
+                message:
+                    '${positionWithIndex(league.number)} league of ${positionWithIndex(league.level)} division of ${league.continent}',
+                child: Text(league.name,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: fontSizeLarge)),
               ),
               leading: goBackIconButton(context),
               actions: [
-                /// Refresh button to reload the league data
-                IconButton(
-                  tooltip: 'Refresh Page',
-                  icon: Icon(
-                    Icons.refresh,
-                    size: iconSizeLarge,
-                    color: Colors.green,
-                  ),
-                  onPressed: () {
-                    _openSeason(_selectedSeason);
-                  },
-                ),
-
                 /// Change season button
                 IconButton(
-                  tooltip: 'Previous Season',
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Previous season',
                   icon: Icon(
-                    Icons.arrow_back,
-                    size: iconSizeLarge,
-                    color: Colors.green,
+                    Icons.chevron_left,
+                    size: iconSizeMedium,
+                    color: _selectedSeason > 1 ? Colors.green : Colors.grey,
                   ),
-                  onPressed: () {
-                    if (_selectedSeason > 1) {
-                      _openSeason(_selectedSeason - 1);
-                    }
-                  },
+                  onPressed: _selectedSeason > 1
+                      ? () => _openSeason(_selectedSeason - 1)
+                      : null,
                 ),
                 TextButton(
+                  style: TextButton.styleFrom(
+                      minimumSize: const Size(36, 40),
+                      padding: EdgeInsets.zero),
                   onPressed: () {
                     _showSeasonInputDialog(league);
                   },
                   child: Tooltip(
-                    message: 'Season Number',
+                    message:
+                        'Season ${league.selectedSeasonNumber}, tap to choose another one',
                     waitDuration: Duration(milliseconds: 500),
                     child: Text('S${league.selectedSeasonNumber}',
                         style: TextStyle(
-                            fontSize: iconSizeSmall,
+                            fontSize: fontSizeMedium,
                             color: Colors.green,
                             fontWeight: FontWeight.bold)),
                   ),
                 ),
 
                 IconButton(
-                  tooltip: 'Next Season',
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Next season',
                   icon: Icon(
-                    Icons.arrow_forward,
-                    size: iconSizeLarge,
-                    color: Colors.green,
+                    Icons.chevron_right,
+                    size: iconSizeMedium,
+                    color: _selectedSeason < league.seasonNumber
+                        ? Colors.green
+                        : Colors.grey,
                   ),
-                  onPressed: () {
-                    _openSeason(_selectedSeason + 1);
-                  },
+                  onPressed: _selectedSeason < league.seasonNumber
+                      ? () => _openSeason(_selectedSeason + 1)
+                      : null,
                 ),
 
                 /// Open other related leagues
@@ -248,7 +234,7 @@ class _RankingPageState extends State<LeaguePage> {
                   tooltip: 'Open related leagues',
                   icon: Icon(
                     Icons.dataset_linked,
-                    size: iconSizeLarge,
+                    size: iconSizeMedium,
                     color: Colors.green,
                   ),
                   onPressed: () {
@@ -263,23 +249,18 @@ class _RankingPageState extends State<LeaguePage> {
                           content:
                               LeagueOtherLeaguesSelectionWidget(league: league),
                           actions: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                TextButton(
-                                  onPressed: () {
-                                    Navigator.of(context).pop();
-                                  },
-                                  child: Row(
-                                    children: [
-                                      Icon(Icons.close,
-                                          color: Colors.red,
-                                          size: iconSizeSmall),
-                                      Text('Close'),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                            TextButton(
+                              onPressed: () {
+                                Navigator.of(context).pop();
+                              },
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.close,
+                                      color: Colors.red, size: iconSizeSmall),
+                                  Text('Close'),
+                                ],
+                              ),
                             ),
                           ],
                         );

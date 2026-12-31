@@ -4,6 +4,7 @@ import 'package:opengoalz/models/club/class/club.dart';
 import 'package:opengoalz/models/mails/mail.dart';
 import 'package:opengoalz/provider_user.dart';
 import 'package:opengoalz/widgets/goBack_tool_tip.dart';
+import 'package:opengoalz/widgets/page_title.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
 import 'package:provider/provider.dart';
@@ -26,22 +27,10 @@ class MailsPage extends StatefulWidget {
 }
 
 class _MailsPageState extends State<MailsPage> {
-  final bool _filterGameResult = true;
-  final bool _filterTransferInfo = true;
-  final bool _filterSeasonInfo = true;
-  final bool _filterClubInfo = true;
+  /// Types of the mails to show
+  Set<MailType> _shown = MailType.values.toSet();
 
-  @override
-  void initState() {
-    super.initState();
-  }
-
-  bool _areAllFiltersTrue() {
-    return _filterGameResult &&
-        _filterTransferInfo &&
-        _filterSeasonInfo &&
-        _filterClubInfo;
-  }
+  bool get _isFiltered => _shown.length < MailType.values.length;
 
   @override
   Widget build(BuildContext context) {
@@ -63,30 +52,27 @@ class _MailsPageState extends State<MailsPage> {
         final mailsFiltered = _applyFilters(mailsAll);
 
         /// Get all mails that are deleted and filtered
-        final mailsThrashFiltered = _applyFilters(
+        final mailsTrashFiltered = _applyFilters(
             mails.where((mail) => mail.dateDelete != null).toList());
 
         return Scaffold(
           appBar: AppBar(
-            title: Row(
-              children: [
-                getClubNameClickable(context, club),
-                Text(' Mails (${mailsAll.length})',
-                    style: TextStyle(fontSize: fontSizeLarge)),
-              ],
-            ),
+            title: PageTitle('Mails (${mailsAll.length})',
+                about: getClubNameClickable(context, club)),
             leading: goBackIconButton(context),
             actions: [
               IconButton(
                 tooltip: 'Filter mails',
                 icon: Icon(
                   Icons.filter_list,
-                  size: iconSizeLarge,
-                  color: _areAllFiltersTrue() ? Colors.green : Colors.orange,
+                  size: iconSizeMedium,
+                  color: _isFiltered ? Colors.orange : Colors.green,
                 ),
                 onPressed: () async {
-                  await showMailFilterDialog(context, mailsAll, setState);
-                  setState(() {});
+                  final shown =
+                      await showMailFilterDialog(context, mailsAll, _shown);
+                  if (shown == null || !mounted) return;
+                  setState(() => _shown = shown);
                 },
               ),
             ],
@@ -103,14 +89,14 @@ class _MailsPageState extends State<MailsPage> {
                           text: 'Inbox (${mailsFiltered.length})'),
                       buildTabWithIcon(
                           icon: iconMailDelete,
-                          text: 'Thrash (${mailsThrashFiltered.length})'),
+                          text: 'Trash (${mailsTrashFiltered.length})'),
                     ],
                   ),
                   Expanded(
                     child: TabBarView(
                       children: [
                         MailList(mails: mailsFiltered, isTrash: false),
-                        MailList(mails: mailsThrashFiltered, isTrash: true),
+                        MailList(mails: mailsTrashFiltered, isTrash: true),
                       ],
                     ),
                   ),
@@ -123,14 +109,6 @@ class _MailsPageState extends State<MailsPage> {
     );
   }
 
-  List<Mail> _applyFilters(List<Mail> mails) {
-    if (_areAllFiltersTrue()) return mails;
-    return mails.where((mail) {
-      if (_filterGameResult && mail.isGameResult) return true;
-      if (_filterTransferInfo && mail.isTransferInfo) return true;
-      if (_filterSeasonInfo && mail.isSeasonInfo) return true;
-      if (_filterClubInfo && mail.isClubInfo) return true;
-      return false;
-    }).toList();
-  }
+  List<Mail> _applyFilters(List<Mail> mails) =>
+      mails.where((mail) => _shown.contains(mail.type)).toList();
 }

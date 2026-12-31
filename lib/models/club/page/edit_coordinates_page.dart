@@ -180,6 +180,7 @@ class _EditCoordinatesPageState extends State<EditCoordinatesPage> {
           TextButton(
             onPressed: hasChanged ? _reset : null,
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(Icons.refresh,
                     color: hasChanged ? Colors.blue : Colors.grey,
@@ -195,6 +196,7 @@ class _EditCoordinatesPageState extends State<EditCoordinatesPage> {
           TextButton(
             onPressed: hasChanged ? _save : null,
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(iconSuccessfulOperation,
                     color: hasChanged ? Colors.green : Colors.grey,

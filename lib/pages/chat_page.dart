@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:opengoalz/extensionBuildContext.dart';
+import 'package:opengoalz/widgets/error_with_back_button.dart';
 import 'package:opengoalz/widgets/goBack_tool_tip.dart';
+import 'package:opengoalz/widgets/max_width_widget.dart';
 
 import '../models/message.dart';
 import '../models/profile.dart';
@@ -83,7 +85,8 @@ class _ChatPageState extends State<ChatPage> {
         title: Text('Chat', style: TextStyle(fontSize: fontSizeLarge)),
         leading: goBackIconButton(context),
       ),
-      body: StreamBuilder<List<Message>>(
+      body: MaxWidthContainer(
+          child: StreamBuilder<List<Message>>(
         stream: _messagesStream,
         builder: (context, snapshot) {
           if (snapshot.hasData) {
@@ -94,7 +97,7 @@ class _ChatPageState extends State<ChatPage> {
                   child: messages.isEmpty
                       ? Center(
                           child: Text(
-                            'Start your conversation now :)',
+                            'No message yet, say hello!',
                             style: TextStyle(fontSize: fontSizeMedium),
                           ),
                         )
@@ -114,12 +117,13 @@ class _ChatPageState extends State<ChatPage> {
               ],
             );
           } else if (snapshot.hasError) {
-            return Center(child: Text('ERROR: ${snapshot.error}'));
+            return ErrorWithBackButton(
+                errorMessage: 'Unable to load the chat: ${snapshot.error}');
           } else {
             return preloader;
           }
         },
-      ),
+      )),
     );
   }
 }
@@ -138,7 +142,7 @@ class _MessageBarState extends State<_MessageBar> {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.grey[200],
+      color: Theme.of(context).colorScheme.surfaceContainer,
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(8.0),
@@ -146,9 +150,12 @@ class _MessageBarState extends State<_MessageBar> {
             children: [
               Expanded(
                 child: TextFormField(
+                  // Enter sends the message, a long one still wraps
                   keyboardType: TextInputType.text,
-                  maxLines: null,
-                  autofocus: true,
+                  textInputAction: TextInputAction.send,
+                  onFieldSubmitted: (_) => _submitMessage(),
+                  minLines: 1,
+                  maxLines: 4,
                   controller: _textController,
                   style: TextStyle(fontSize: fontSizeMedium),
                   decoration: const InputDecoration(
@@ -159,9 +166,11 @@ class _MessageBarState extends State<_MessageBar> {
                   ),
                 ),
               ),
-              TextButton(
-                onPressed: () => _submitMessage(),
-                child: Text('Send', style: TextStyle(fontSize: fontSizeMedium)),
+              IconButton(
+                tooltip: 'Send',
+                onPressed: _submitMessage,
+                icon:
+                    Icon(Icons.send, size: iconSizeSmall, color: Colors.green),
               ),
             ],
           ),
@@ -222,51 +231,66 @@ class _ChatBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    List<Widget> chatContents = [
-      if (!message.isMine)
-        CircleAvatar(
-          child: profile == null
-              ? preloader
-              : Text(
-                  profile!.username.characters.take(2).toString(),
-                  style: TextStyle(fontSize: fontSizeSmall),
-                ),
-        ),
-      const SizedBox(width: 12),
-      Flexible(
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            vertical: 8,
-            horizontal: 12,
-          ),
-          decoration: BoxDecoration(
-            color: message.isMine
-                ? Theme.of(context).primaryColor
-                : Colors.grey[300],
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text(
-            message.content,
-            style: TextStyle(fontSize: fontSizeMedium),
-          ),
-        ),
-      ),
-      const SizedBox(width: 12),
-      Text(
-        format(message.createdAt, locale: 'en_short'),
-        style: TextStyle(fontSize: fontSizeSmall, color: Colors.grey[600]),
-      ),
-      const SizedBox(width: 60),
-    ];
-    if (message.isMine) {
-      chatContents = chatContents.reversed.toList();
-    }
+    final colors = Theme.of(context).colorScheme;
+    final isMine = message.isMine;
+    final author = profile?.username;
+    final faded =
+        TextStyle(fontSize: fontSizeSmall, color: colors.onSurfaceVariant);
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       child: Row(
         mainAxisAlignment:
-            message.isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
-        children: chatContents,
+            isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (isMine)
+            const SizedBox(width: 48)
+          else ...[
+            CircleAvatar(
+              radius: 18,
+              child: Text(
+                (author ?? '?').characters.take(2).toString(),
+                style: TextStyle(fontSize: fontSizeSmall),
+              ),
+            ),
+            formSpacer6,
+          ],
+          Flexible(
+            child: Column(
+              crossAxisAlignment:
+                  isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              children: [
+                Text(
+                  [
+                    if (!isMine && author != null) author,
+                    format(message.createdAt),
+                  ].join(' · '),
+                  style: faded,
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: isMine
+                        ? colors.primaryContainer
+                        : colors.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    message.content,
+                    style: TextStyle(
+                      fontSize: fontSizeMedium,
+                      color:
+                          isMine ? colors.onPrimaryContainer : colors.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!isMine) const SizedBox(width: 48),
+        ],
       ),
     );
   }

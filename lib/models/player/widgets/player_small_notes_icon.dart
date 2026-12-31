@@ -37,6 +37,7 @@ class PlayerSmallNotesIcon extends StatelessWidget {
       child: Tooltip(
         message: _getTooltipMessage(),
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               size: iconSizeSmall,

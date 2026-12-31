@@ -105,6 +105,17 @@ class PlayerSearchCriterias {
     }
   }
 
+  /// Retired players can have any age: the range of the ages follows
+  void setRetired(bool? value) {
+    final wasRetired = retired == true;
+    retired = value;
+    if (wasRetired == (value == true)) return;
+    defaultMinAge = value == true ? 0 : 15;
+    defaultMaxAge = value == true ? 99 : 35;
+    updateAgeAndBirthDate(true, value: defaultMinAge);
+    updateAgeAndBirthDate(false, value: defaultMaxAge);
+  }
+
   void updateAgeAndBirthDate(bool isMin, {double? value, double offset = 0}) {
     // If value is null, then we are updating the selected age with the offset
     value ??= isMin ? selectedMinAge : selectedMaxAge;
@@ -140,7 +151,8 @@ class PlayerSearchCriterias {
         borderRadius: BorderRadius.circular(12.0),
       ),
       child: ExpansionTile(
-        title: Row(
+        title: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
               'Age Range:',
@@ -149,7 +161,7 @@ class PlayerSearchCriterias {
             ),
             SizedBox(width: 12.0),
             Text(
-              '[${selectedMinAge.toString()} - ${selectedMaxAge.toString()}]',
+              '${selectedMinAge.toStringAsFixed(1)} - ${selectedMaxAge.toStringAsFixed(1)}',
               style: TextStyle(fontSize: fontSizeSmall),
             ),
           ],
@@ -195,8 +207,9 @@ class PlayerSearchCriterias {
         borderRadius: BorderRadius.circular(12.0),
         side: BorderSide(color: Colors.green, width: 1.0),
       ),
-      title: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      title: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.spaceEvenly,
         children: [
           buildAgeAdjustmentButton(setState, isMin, currentAge, -1,
               Icons.keyboard_double_arrow_down),
@@ -206,7 +219,7 @@ class PlayerSearchCriterias {
             message: dateOfBirth != null
                 ? 'Birth Date: ${DateFormat('MMMM d, yyyy').format(dateOfBirth)}'
                 : 'Select multiverse for date of birth',
-            child: Text('$ageLabel Age: $currentAge'),
+            child: Text('$ageLabel age: ${currentAge.toStringAsFixed(1)}'),
           ),
           buildAgeAdjustmentButton(
               setState, isMin, currentAge, 0.1, Icons.keyboard_arrow_up),

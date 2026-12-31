@@ -434,7 +434,8 @@ class _MultiversePageState extends State<MultiversePage>
                     color: Colors.blueGrey,
                   ),
                 ),
-                title: Row(
+                title: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Icon(Icons.sports_soccer, size: iconSizeSmall),
                     formSpacer3,
@@ -442,7 +443,8 @@ class _MultiversePageState extends State<MultiversePage>
                         style: TextStyle(fontSize: fontSizeMedium)),
                   ],
                 ),
-                subtitle: Row(
+                subtitle: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Icon(Icons.calendar_today, size: iconSizeSmall),
                     formSpacer3,

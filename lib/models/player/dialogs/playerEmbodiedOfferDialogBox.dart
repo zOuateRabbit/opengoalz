@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:opengoalz/functions/loadingCircularAndText.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/models/player/class/player.dart';
@@ -160,7 +159,8 @@ class _PlayerEmbodiedOfferDialogBoxState
             _offerAmount == null ? Colors.red : Colors.green;
 
         return persoAlertDialogWithConstrainedContent(
-          title: Row(
+          title: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text('Place an offer on embodied player ',
                   style: TextStyle(fontSize: fontSizeLarge)),
@@ -172,7 +172,6 @@ class _PlayerEmbodiedOfferDialogBoxState
             children: [
               if (_existingClubOffer != null)
                 Card(
-                  color: Colors.yellow[50],
                   margin: EdgeInsets.only(bottom: 12),
                   child: ListTile(
                     leading: Icon(Icons.info, color: Colors.orange),
@@ -180,14 +179,13 @@ class _PlayerEmbodiedOfferDialogBoxState
                       'You already have an offer for this player',
                       style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: Colors.black,
                           fontSize: fontSizeMedium),
                     ),
                     subtitle: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Weekly expenses offered: ${NumberFormat('#,###').format(_existingClubOffer!.expensesOffered)}',
+                          'Weekly expenses offered: ${persoFormatCurrency(_existingClubOffer!.expensesOffered)}',
                           style: TextStyle(
                               color: Colors.blueGrey, fontSize: fontSizeSmall),
                         ),
@@ -251,7 +249,7 @@ class _PlayerEmbodiedOfferDialogBoxState
                             });
                           },
                           child: Text(
-                            NumberFormat('#,###').format(_offerMin),
+                            persoFormatCurrency(_offerMin),
                             style: TextStyle(
                               color: Colors.green,
                               fontWeight: FontWeight.bold,
@@ -275,8 +273,8 @@ class _PlayerEmbodiedOfferDialogBoxState
                               divisions: (_offerMax - _offerMin) > 0
                                   ? (_offerMax - _offerMin)
                                   : null,
-                              label: NumberFormat('#,###')
-                                  .format(_offerAmount ?? _offerMin),
+                              label: persoFormatCurrency(
+                                  _offerAmount ?? _offerMin),
                               onChanged: (double value) {
                                 setState(() {
                                   int newValue = value.round();
@@ -297,7 +295,7 @@ class _PlayerEmbodiedOfferDialogBoxState
                             });
                           },
                           child: Text(
-                            NumberFormat('#,###').format(_offerMax),
+                            persoFormatCurrency(_offerMax),
                             style: TextStyle(
                               color: Colors.red,
                               fontWeight: FontWeight.bold,
@@ -330,8 +328,9 @@ class _PlayerEmbodiedOfferDialogBoxState
                   Icons.edit_calendar,
                   color: Colors.green,
                 ),
-                title: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                title: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  alignment: WrapAlignment.spaceBetween,
                   children: List.generate(5, (i) {
                     final value = i + 1;
                     final isSelected = _numberSeason == value;
@@ -349,13 +348,9 @@ class _PlayerEmbodiedOfferDialogBoxState
                           fontSize: fontSizeMedium,
                         ),
                       ),
-                      color: isSelected ? Colors.green : Colors.grey[200],
                       style: ButtonStyle(
-                        /// Had to rollback hover color to solid due to flutter issue with version
-                        backgroundColor: WidgetStateProperty.resolveWith<Color>(
-                          (states) =>
-                              isSelected ? Colors.green : Colors.grey[200]!,
-                        ),
+                        backgroundColor: WidgetStatePropertyAll(
+                            isSelected ? Colors.green : Colors.transparent),
                         shape: WidgetStateProperty.all<RoundedRectangleBorder>(
                           RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
@@ -374,67 +369,6 @@ class _PlayerEmbodiedOfferDialogBoxState
                   style: styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall),
                 ),
               ),
-              // ListTile(
-              //   shape: shapePersoRoundedBorder(),
-              //   leading: Icon(
-              //     Icons.edit_calendar,
-              //     color: offerColor,
-              //   ),
-              //   title: Row(
-              //     children: [
-              //       Expanded(
-              //         child: TextFormField(
-              //           controller: _numberSeasonController,
-              //           keyboardType: TextInputType.number,
-              //           decoration: InputDecoration(
-              //             labelText: 'Number of seasons (1-5)',
-              //           ),
-              //           onChanged: (value) {
-              //             setState(() {
-              //               // Optionally validate here if needed
-              //             });
-              //           },
-              //           validator: (value) {
-              //             final n = int.tryParse(value ?? '');
-              //             if (n == null || n < 1 || n > 5) {
-              //               return 'Enter a value between 1 and 5';
-              //             }
-              //             return null;
-              //           },
-              //         ),
-              //       ),
-              //       SizedBox(width: 8),
-              //       DropdownButton<int>(
-              //         value: int.tryParse(_numberSeasonController.text) !=
-              //                     null &&
-              //                 int.parse(_numberSeasonController.text) >= 1 &&
-              //                 int.parse(_numberSeasonController.text) <= 5
-              //             ? int.parse(_numberSeasonController.text)
-              //             : 1,
-              //         items: List.generate(
-              //           5,
-              //           (i) => DropdownMenuItem(
-              //             value: i + 1,
-              //             child: Text('${i + 1}'),
-              //           ),
-              //         ),
-              //         onChanged: (value) {
-              //           if (value != null) {
-              //             setState(() {
-              //               _numberSeasonController.text = value.toString();
-              //             });
-              //           }
-              //         },
-              //       ),
-              //     ],
-              //   ),
-              //   subtitle: Text(
-              //     'Select the number of seasons for the contract (1 to 5)',
-              //     style: styleItalicBlueGrey,
-              //   ),
-              // ),
-
-              /// Comment for the user embodying the player
               ListTile(
                 leading: Icon(iconUser, color: Colors.green),
                 title: TextFormField(
@@ -474,58 +408,52 @@ class _PlayerEmbodiedOfferDialogBoxState
             ],
           ),
           actions: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                  },
-                  child: persoCancelRow(),
-                ),
-                if (_offerAmount != null)
-                  TextButton(
-                    onPressed: () async {
-                      await operationInDB(context, 'FUNCTION',
-                          'transfers_handle_new_embodied_player_offer',
-                          data: {
-                            'inp_id_player': player.id,
-                            'inp_id_club': Provider.of<UserSessionProvider>(
-                                    context,
-                                    listen: false)
-                                .user
-                                .selectedClub!
-                                .id,
-                            'inp_expenses_offered':
-                                int.parse(_bidController.text),
-                            // Add these if you want to pass comments or date_limit
-                            // 'inp_date_limit': ...,
-                            'inp_number_season': _numberSeason,
-                            'inp_comment_for_player': _commentForPlayer,
-                            'inp_comment_for_club': _commentForClub,
-                          },
-                          messageSuccess: _existingClubOffer == null
-                              ? 'Successfully placed an offer on embodied ${player.getPlayerNameString()}'
-                              : 'Successfully updated your offer on embodied ${player.getPlayerNameString()}');
-
-                      if (!context.mounted) return;
-                      Navigator.of(context).pop();
-                    },
-                    child: Row(
-                      children: [
-                        Icon(Icons.gavel, color: Colors.green),
-                        formSpacer3,
-                        Text(
-                            _existingClubOffer == null
-                                ? 'Place an Offer on '
-                                : 'Update Offer on ',
-                            style: TextStyle(fontSize: fontSizeMedium)),
-                        PlayerNameTooltip(player: player)
-                      ],
-                    ),
-                  ),
-              ],
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: persoCancelRow(),
             ),
+            if (_offerAmount != null)
+              TextButton(
+                onPressed: () async {
+                  await operationInDB(context, 'FUNCTION',
+                      'transfers_handle_new_embodied_player_offer',
+                      data: {
+                        'inp_id_player': player.id,
+                        'inp_id_club': Provider.of<UserSessionProvider>(context,
+                                listen: false)
+                            .user
+                            .selectedClub!
+                            .id,
+                        'inp_expenses_offered': int.parse(_bidController.text),
+                        // Add these if you want to pass comments or date_limit
+                        // 'inp_date_limit': ...,
+                        'inp_number_season': _numberSeason,
+                        'inp_comment_for_player': _commentForPlayer,
+                        'inp_comment_for_club': _commentForClub,
+                      },
+                      messageSuccess: _existingClubOffer == null
+                          ? 'Successfully placed an offer on embodied ${player.getPlayerNameString()}'
+                          : 'Successfully updated your offer on embodied ${player.getPlayerNameString()}');
+
+                  if (!context.mounted) return;
+                  Navigator.of(context).pop();
+                },
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.gavel, color: Colors.green),
+                    formSpacer3,
+                    Text(
+                        _existingClubOffer == null
+                            ? 'Place an Offer on '
+                            : 'Update Offer on ',
+                        style: TextStyle(fontSize: fontSizeMedium)),
+                    PlayerNameTooltip(player: player)
+                  ],
+                ),
+              ),
           ],
         );
       },

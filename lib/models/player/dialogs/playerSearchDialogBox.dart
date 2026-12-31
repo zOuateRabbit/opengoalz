@@ -44,8 +44,66 @@ class _playerSearchDialogBoxState extends State<playerSearchDialogBox> {
     super.dispose();
   }
 
-  void _countPlayers() =>
-      _numberPlayers = _playerService.countPlayers(playerSearchCriterias);
+  // Not an arrow function: setState refuses what returns a Future
+  void _countPlayers() {
+    _numberPlayers = _playerService.countPlayers(playerSearchCriterias);
+  }
+
+  Future<String?> _askName(String title) {
+    return showDialog<String>(
+      context: context,
+      builder: (context) {
+        var name = '';
+        return AlertDialog(
+          title: Text('$title contains'),
+          content: TextField(
+            autofocus: true,
+            onChanged: (value) => name = value,
+            onSubmitted: (value) => Navigator.of(context).pop(value),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: persoCancelRow(),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(name),
+              child: persoValidRow('Ok'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Search on a part of a name
+  Widget _nameTile(
+      String title, String? name, void Function(String? name) onChanged) {
+    return ListTile(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12.0),
+        side: BorderSide(
+            color: name == null ? Colors.orange : Colors.green, width: 2.0),
+      ),
+      title: ElevatedButton(
+        onPressed: () async {
+          final newName = (await _askName(title))?.trim();
+          if (newName == null || newName.isEmpty || !mounted) return;
+          setState(() => onChanged(newName));
+        },
+        child: persoRowWithIcon(Icons.person,
+            name == null ? '$title contains' : '$title contains $name',
+            color: Colors.green),
+      ),
+      trailing: name == null
+          ? null
+          : IconButton(
+              tooltip: 'Remove this criterion',
+              onPressed: () => setState(() => onChanged(null)),
+              icon: Icon(Icons.delete_forever, color: Colors.red),
+            ),
+    );
+  }
 
   /// The criterias changed: counts the players again, once they stop changing
   @override
@@ -61,8 +119,8 @@ class _playerSearchDialogBoxState extends State<playerSearchDialogBox> {
     return LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
       return AlertDialog(
-        title: Text('Searching Criterias for Players',
-            style: TextStyle(fontSize: fontSizeLarge)),
+        title:
+            Text('Search players', style: TextStyle(fontSize: fontSizeLarge)),
         content: SingleChildScrollView(
           child: ConstrainedBox(
             constraints: BoxConstraints(
@@ -91,6 +149,8 @@ class _playerSearchDialogBoxState extends State<playerSearchDialogBox> {
                           isReturningMultiverse: true,
                         ),
                       );
+                      // Back without a choice: keeps the previous one
+                      if (multiverse == null || !mounted) return;
                       setState(() {
                         playerSearchCriterias.multiverse = multiverse;
 
@@ -99,24 +159,9 @@ class _playerSearchDialogBoxState extends State<playerSearchDialogBox> {
                       });
                     },
                     child: playerSearchCriterias.multiverse == null
-                        ? Row(
-                            children: [
-                              Icon(iconError, color: Colors.red),
-                              formSpacer6,
-                              Text('Select Multiverse',
-                                  style: TextStyle(fontSize: fontSizeMedium)),
-                            ],
-                          )
-                        : Row(
-                            children: [
-                              Icon(iconSuccessfulOperation,
-                                  color: Colors.green),
-                              formSpacer6,
-                              Text(
-                                  'Multiverse: ${playerSearchCriterias.multiverse!.name}',
-                                  style: TextStyle(fontSize: fontSizeMedium)),
-                            ],
-                          ),
+                        ? persoRowWithIcon(iconError, 'Select a multiverse',
+                            color: Colors.red)
+                        : persoValidRow(playerSearchCriterias.multiverse!.name),
                   ),
                   trailing: playerSearchCriterias.multiverse == null
                       ? null
@@ -154,17 +199,12 @@ class _playerSearchDialogBoxState extends State<playerSearchDialogBox> {
                         });
                       }
                     },
-                    child: Row(
-                      children: [
-                        Icon(iconCountries, color: Colors.green),
-                        formSpacer6,
-                        Text(
-                            playerSearchCriterias.countries.isEmpty
-                                ? 'Select a country'
-                                : 'Add a country',
-                            style: TextStyle(fontSize: fontSizeMedium)),
-                      ],
-                    ),
+                    child: persoRowWithIcon(
+                        iconCountries,
+                        playerSearchCriterias.countries.isEmpty
+                            ? 'Select a country'
+                            : 'Add a country',
+                        color: Colors.green),
                   ),
                   subtitle: Column(
                     children: [
@@ -201,21 +241,14 @@ class _playerSearchDialogBoxState extends State<playerSearchDialogBox> {
                   ),
                 ),
 
-                /// Select the player status (all, transfer list, free player)
-                // StatusSelector(
-                //   selectedStatus: selectedStatus,
-                //   onStatusSelected: (status) {
-                //     setState(() {
-                //       selectedStatus = status;
-                //     });
-                //   },
-                // ),
+                /// Select the player status
                 ListTile(
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12.0),
                     side: BorderSide(color: Colors.green, width: 2.0),
                   ),
-                  title: Row(
+                  title: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Icon(Icons.signpost, color: Colors.green),
                       formSpacer6,
@@ -235,7 +268,8 @@ class _playerSearchDialogBoxState extends State<playerSearchDialogBox> {
                                   : Colors.orange,
                               width: 1.0),
                         ),
-                        title: Row(
+                        title: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Icon(iconTransfers, color: Colors.green),
                             formSpacer6,
@@ -259,7 +293,8 @@ class _playerSearchDialogBoxState extends State<playerSearchDialogBox> {
                           borderRadius: BorderRadius.circular(12.0),
                           side: BorderSide(color: Colors.green, width: 1.0),
                         ),
-                        title: Row(
+                        title: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Icon(iconRetired,
                                 color: playerSearchCriterias.retired == true
@@ -270,72 +305,32 @@ class _playerSearchDialogBoxState extends State<playerSearchDialogBox> {
                                 style: TextStyle(fontSize: fontSizeSmall)),
                           ],
                         ),
-                        trailing: ToggleButtons(
-                          isSelected: [
-                            playerSearchCriterias.retired == null,
-                            playerSearchCriterias.retired == true,
-                            playerSearchCriterias.retired == false,
-                          ],
-                          onPressed: (int index) {
-                            setState(() {
-                              if (index == 0) {
-                                playerSearchCriterias.retired = null;
-                              } else if (index == 1) {
-                                playerSearchCriterias.retired = true;
-                                if (index == 0) {
-                                  playerSearchCriterias.retired = null;
-                                } else if (index == 1) {
-                                  playerSearchCriterias.retired = true;
-                                  playerSearchCriterias.defaultMinAge = 0;
-                                  playerSearchCriterias.defaultMaxAge = 99;
-                                } else if (index == 2) {
-                                  playerSearchCriterias.retired = false;
-                                } else if (index == 2) {
-                                  playerSearchCriterias.retired = false;
-                                }
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: SegmentedButton<int>(
+                            showSelectedIcon: false,
+                            segments: const [
+                              ButtonSegment(value: 0, label: Text('Any')),
+                              ButtonSegment(value: 1, label: Text('Yes')),
+                              ButtonSegment(value: 2, label: Text('No')),
+                            ],
+                            selected: {
+                              switch (playerSearchCriterias.retired) {
+                                null => 0,
+                                true => 1,
+                                false => 2,
                               }
-                            });
-                          },
-                          children: [
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 8.0),
-                              child: Text('Any',
-                                  style: TextStyle(fontSize: fontSizeSmall)),
-                            ),
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 8.0),
-                              child: Text('Retired',
-                                  style: TextStyle(fontSize: fontSizeSmall)),
-                            ),
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 8.0),
-                              child: Text('Not Retired',
-                                  style: TextStyle(fontSize: fontSizeSmall)),
-                            ),
-                          ],
+                            },
+                            onSelectionChanged: (selected) => setState(() =>
+                                playerSearchCriterias
+                                    .setRetired(switch (selected.single) {
+                                  0 => null,
+                                  1 => true,
+                                  _ => false,
+                                })),
+                          ),
                         ),
                       ),
-                      // ListTile(
-                      //   shape: RoundedRectangleBorder(
-                      //     borderRadius: BorderRadius.circular(12.0),
-                      //     side: BorderSide(color: Colors.green, width: 1.0),
-                      //   ),
-                      //   title: Row(
-                      //     children: [
-                      //       Icon(Icons.logout, color: Colors.green),
-                      //       formSpacer6,
-                      //       Text('Free Player'),
-                      //     ],
-                      //   ),
-                      //   trailing: Switch(
-                      //     value: playerSearchCriterias.isFreePlayer,
-                      //     onChanged: (bool value) {
-                      //       setState(() {
-                      //         playerSearchCriterias.isFreePlayer = value;
-                      //       });
-                      //     },
-                      //   ),
-                      // ),
                     ],
                   ),
                 ),
@@ -343,135 +338,10 @@ class _playerSearchDialogBoxState extends State<playerSearchDialogBox> {
                 /// Select the age range
                 playerSearchCriterias.ageSelector(context, setState),
 
-                /// Select the first name
-                ListTile(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12.0),
-                    side: BorderSide(
-                        color: playerSearchCriterias.firstName == null
-                            ? Colors.orange
-                            : Colors.green,
-                        width: 2.0),
-                  ),
-                  title: Column(
-                    children: [
-                      ElevatedButton(
-                        onPressed: () async {
-                          String? name = await showDialog<String>(
-                            context: context,
-                            builder: (BuildContext context) {
-                              return AlertDialog(
-                                title: Text('First Name Contains:'),
-                                content: TextField(
-                                  decoration: InputDecoration(
-                                    hintText: 'First Name Contains',
-                                  ),
-                                  onSubmitted: (String value) {
-                                    Navigator.of(context).pop(value);
-                                  },
-                                ),
-                              );
-                            },
-                          );
-
-                          if (name != null) {
-                            setState(() {
-                              playerSearchCriterias.firstName = name;
-                            });
-                          }
-                        },
-                        child: Row(
-                          children: [
-                            Icon(Icons.person, color: Colors.green),
-                            formSpacer6,
-                            Text(
-                              playerSearchCriterias.firstName == null
-                                  ? 'First Name Contains'
-                                  : 'First Name Contains ${playerSearchCriterias.firstName}',
-                              style: TextStyle(fontSize: fontSizeMedium),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  trailing: playerSearchCriterias.firstName == null
-                      ? null
-                      : IconButton(
-                          tooltip: 'Remove the player first name criteria',
-                          onPressed: () {
-                            setState(() {
-                              playerSearchCriterias.firstName = null;
-                            });
-                          },
-                          icon: Icon(Icons.delete_forever, color: Colors.red),
-                        ),
-                ),
-
-                /// Select the last name
-                ListTile(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12.0),
-                    side: BorderSide(
-                        color: playerSearchCriterias.lastName == null
-                            ? Colors.orange
-                            : Colors.green,
-                        width: 2.0),
-                  ),
-                  title: Column(
-                    children: [
-                      ElevatedButton(
-                        onPressed: () async {
-                          String? name = await showDialog<String>(
-                            context: context,
-                            builder: (BuildContext context) {
-                              return AlertDialog(
-                                title: Text('Last Name Contains:'),
-                                content: TextField(
-                                  decoration: InputDecoration(
-                                    hintText: 'Last Name Contains',
-                                  ),
-                                  onSubmitted: (String value) {
-                                    Navigator.of(context).pop(value);
-                                  },
-                                ),
-                              );
-                            },
-                          );
-
-                          if (name != null) {
-                            setState(() {
-                              playerSearchCriterias.lastName = name;
-                            });
-                          }
-                        },
-                        child: Row(
-                          children: [
-                            Icon(Icons.person, color: Colors.green),
-                            formSpacer6,
-                            Text(
-                              playerSearchCriterias.lastName == null
-                                  ? 'Last Name Contains'
-                                  : 'Last Name Contains ${playerSearchCriterias.lastName}',
-                              style: TextStyle(fontSize: fontSizeMedium),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  trailing: playerSearchCriterias.lastName == null
-                      ? null
-                      : IconButton(
-                          tooltip: 'Remove the player last name criteria',
-                          onPressed: () {
-                            setState(() {
-                              playerSearchCriterias.lastName = null;
-                            });
-                          },
-                          icon: Icon(Icons.delete_forever, color: Colors.red),
-                        ),
-                ),
+                _nameTile('First name', playerSearchCriterias.firstName,
+                    (name) => playerSearchCriterias.firstName = name),
+                _nameTile('Last name', playerSearchCriterias.lastName,
+                    (name) => playerSearchCriterias.lastName = name),
 
                 /// Select the stats
                 ListTile(
@@ -519,14 +389,8 @@ class _playerSearchDialogBoxState extends State<playerSearchDialogBox> {
                         });
                       }
                     },
-                    child: Row(
-                      children: [
-                        Icon(iconStats, color: Colors.green),
-                        formSpacer6,
-                        Text('Select stats',
-                            style: TextStyle(fontSize: fontSizeMedium)),
-                      ],
-                    ),
+                    child: persoRowWithIcon(iconStats, 'Select stats',
+                        color: Colors.green),
                   ),
                   subtitle: Column(
                     children: [
@@ -586,212 +450,40 @@ class _playerSearchDialogBoxState extends State<playerSearchDialogBox> {
           ),
         ),
         actions: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+            },
+            child: persoCancelRow(),
+          ),
+          FutureBuilder<int>(
+            future: _numberPlayers,
+            builder: (context, snapshot) {
+              return TextButton(
                 onPressed: () {
-                  Navigator.of(context).pop();
-                },
-                child: DefaultTextStyle(
-                  style: TextStyle(fontSize: fontSizeMedium),
-                  child: persoCancelRow(),
-                ),
-              ),
-              FutureBuilder<int>(
-                future: _numberPlayers,
-                builder: (context, snapshot) {
-                  return TextButton(
-                    onPressed: () {
-                      // Check if all the required fields are filled
-                      if (playerSearchCriterias.multiverse == null) {
-                        context.showSnackBarError(
-                            'No multiverse selected, cannot search players');
-                        return;
-                      }
+                  // Check if all the required fields are filled
+                  if (playerSearchCriterias.multiverse == null) {
+                    context.showSnackBarError(
+                        'No multiverse selected, cannot search players');
+                    return;
+                  }
 
-                      Navigator.of(context).pop(playerSearchCriterias);
-                    },
-                    child: Row(
-                      children: [
-                        if (snapshot.connectionState ==
-                            ConnectionState.waiting) ...[
-                          LoadingIndicator(),
-                        ] else if (snapshot.hasError) ...[
-                          Row(
-                            children: [
-                              Icon(iconError, color: Colors.red),
-                              formSpacer3,
-                              Text('Error fetching players',
-                                  style: TextStyle(fontSize: fontSizeMedium)),
-                            ],
-                          ),
-                        ] else if (snapshot.hasData) ...[
-                          Tooltip(
-                            message: 'Search for players',
-                            child: Row(
-                              children: [
-                                Icon(Icons.person_search,
-                                    size: iconSizeMedium, color: Colors.green),
-                                formSpacer3,
-                                Text('Search ',
-                                    style: TextStyle(fontSize: fontSizeMedium)),
-                                Text(
-                                  snapshot.data!.toString(),
-                                  style: TextStyle(
-                                    fontSize: fontSizeMedium,
-                                    color: Colors.green,
-                                  ),
-                                ),
-                                Text(' Players',
-                                    style: TextStyle(fontSize: fontSizeMedium)),
-                              ],
-                            ),
-                          ),
-                        ]
-                      ],
-                    ),
-                  );
+                  Navigator.of(context).pop(playerSearchCriterias);
                 },
-              ),
-            ],
+                child: snapshot.hasError
+                    ? persoRowWithIcon(iconError, 'Search', color: Colors.red)
+                    : persoRowWithIcon(
+                        Icons.person_search,
+                        // While counting: no number rather than an old one
+                        snapshot.connectionState == ConnectionState.waiting
+                            ? 'Search ...'
+                            : 'Search (${snapshot.data})',
+                        color: Colors.green),
+              );
+            },
           ),
         ],
       );
     });
-  }
-}
-
-class LoadingIndicator extends StatefulWidget {
-  const LoadingIndicator({super.key});
-
-  @override
-  _LoadingIndicatorState createState() => _LoadingIndicatorState();
-}
-
-class _LoadingIndicatorState extends State<LoadingIndicator>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      duration: const Duration(seconds: 2),
-      vsync: this,
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        AnimatedBuilder(
-          animation: _controller,
-          builder: (context, child) {
-            return Transform.rotate(
-              angle: _controller.value * 2.0 * pi,
-              child: child,
-            );
-          },
-          child: Icon(Icons.hourglass_empty, color: Colors.green),
-        ),
-        SizedBox(width: 8),
-        Text('Pre loading players', style: TextStyle(fontSize: fontSizeSmall)),
-      ],
-    );
-  }
-}
-
-enum PlayerStatus { all, transferList, freePlayer }
-
-class StatusSelector extends StatefulWidget {
-  final PlayerStatus selectedStatus;
-  final Function(PlayerStatus) onStatusSelected;
-
-  const StatusSelector({
-    super.key,
-    required this.selectedStatus,
-    required this.onStatusSelected,
-  });
-
-  @override
-  _StatusSelectorState createState() => _StatusSelectorState();
-}
-
-class _StatusSelectorState extends State<StatusSelector> {
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12.0),
-        side: BorderSide(color: Colors.green, width: 2.0),
-      ),
-      title: ElevatedButton(
-        onPressed: () async {
-          showDialog<PlayerStatus>(
-            context: context,
-            builder: (BuildContext context) {
-              return AlertDialog(
-                title: Text('Select Player Status'),
-                content: RadioGroup<PlayerStatus>(
-                  groupValue: widget.selectedStatus,
-                  onChanged: (PlayerStatus? value) {
-                    if (value != null) {
-                      Navigator.of(context).pop(value);
-                    }
-                  },
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final status in PlayerStatus.values)
-                        RadioListTile<PlayerStatus>(
-                            title: _statusRow(status), value: status),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ).then((PlayerStatus? value) {
-            if (value != null) {
-              setState(() {
-                widget.onStatusSelected(value);
-              });
-            }
-          });
-        },
-        child: _statusRow(widget.selectedStatus),
-      ),
-    );
-  }
-
-  Widget _statusRow(PlayerStatus status) {
-    Widget icon;
-    Widget text;
-    switch (status) {
-      case PlayerStatus.all:
-        icon = Icon(Icons.join_full, color: Colors.green);
-        text = Text('All', style: TextStyle(fontSize: fontSizeSmall));
-        break;
-      case PlayerStatus.transferList:
-        icon = Icon(iconTransfers, color: Colors.green);
-        text = Text('Transfer List', style: TextStyle(fontSize: fontSizeSmall));
-        break;
-      case PlayerStatus.freePlayer:
-        icon = Icon(Icons.wallet_giftcard, color: Colors.green);
-        text = Text('Free Player', style: TextStyle(fontSize: fontSizeSmall));
-        break;
-    }
-    return Row(children: [
-      icon,
-      formSpacer6,
-      text,
-    ]);
   }
 }

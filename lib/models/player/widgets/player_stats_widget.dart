@@ -110,23 +110,31 @@ class _PlayerCardStatsWidgetState extends State<PlayerCardStatsWidget> {
           SizedBox(
             width: double.infinity,
             height: 240, // Adjust the height as needed
-            child: RadarChart.dark(
+            child: RadarChart(
               ticks: const [25, 50, 75, 100],
               features: const [
-                'GoalKeeping',
+                'Goalkeeping',
                 'Defending',
                 'Passing',
-                'PlayMaking',
+                'Playmaking',
                 'Winger',
                 'Scoring',
-                'FreeKick',
+                'Free kick',
               ],
               data: [
                 statsNow,
                 if (statsHistoric.isNotEmpty) statsHistoric.cast<num>(),
                 if (_showTrainingCoef) statsTrainingCoef
               ],
-              // graphColors: [Colors.green, Colors.red],
+              // Readable on both themes
+              featuresTextStyle: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontSize: fontSizeSmall),
+              ticksTextStyle:
+                  const TextStyle(color: Colors.blueGrey, fontSize: 10),
+              outlineColor: Colors.blueGrey,
+              axisColor: Colors.blueGrey,
+              graphColors: const [Colors.green, Colors.orange, Colors.blue],
             ),
           ),
 
@@ -137,7 +145,8 @@ class _PlayerCardStatsWidgetState extends State<PlayerCardStatsWidget> {
               size: iconSizeMedium,
               color: Colors.green,
             ),
-            title: Row(
+            title: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text('Points gained this season: ',
                     style: TextStyle(fontSize: fontSizeMedium)),
@@ -254,6 +263,14 @@ class _PlayerCardStatsWidgetState extends State<PlayerCardStatsWidget> {
     );
   }
 
+  /// Compares with another week, null when there is none in this direction
+  VoidCallback? _compareOffset(int change) {
+    final int newOffset = (_weekOffsetToCompareWithNow + change)
+        .clamp(0, max(0, _playerHistoricStatsLength - 1));
+    if (newOffset == _weekOffsetToCompareWithNow) return null;
+    return () => setState(() => _weekOffsetToCompareWithNow = newOffset);
+  }
+
   Widget moveHistoricDataListTile() {
     return ListTile(
       leading: Icon(
@@ -261,8 +278,9 @@ class _PlayerCardStatsWidgetState extends State<PlayerCardStatsWidget> {
         size: iconSizeMedium,
         color: Colors.green,
       ),
-      title: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      title: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.spaceBetween,
         children: [
           Text(
             _playerHistoricStatsLength > 0
@@ -271,48 +289,27 @@ class _PlayerCardStatsWidgetState extends State<PlayerCardStatsWidget> {
             style: TextStyle(fontSize: fontSizeMedium),
           ),
           Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
                 tooltip: 'Previous 14 weeks',
                 icon: Icon(Icons.keyboard_double_arrow_left),
-                onPressed: () {
-                  setState(() {
-                    _weekOffsetToCompareWithNow = min(
-                        _playerHistoricStatsLength - 1,
-                        _weekOffsetToCompareWithNow + 14);
-                  });
-                },
+                onPressed: _compareOffset(14),
               ),
               IconButton(
                 tooltip: 'Previous week',
                 icon: Icon(Icons.keyboard_arrow_left),
-                onPressed: () {
-                  setState(() {
-                    _weekOffsetToCompareWithNow = min(
-                        _playerHistoricStatsLength - 1,
-                        _weekOffsetToCompareWithNow + 1);
-                  });
-                },
+                onPressed: _compareOffset(1),
               ),
               IconButton(
                 tooltip: 'Next week',
                 icon: Icon(Icons.keyboard_arrow_right),
-                onPressed: () {
-                  setState(() {
-                    _weekOffsetToCompareWithNow =
-                        max(0, _weekOffsetToCompareWithNow - 1);
-                  });
-                },
+                onPressed: _compareOffset(-1),
               ),
               IconButton(
                 tooltip: 'Next 14 weeks',
                 icon: Icon(Icons.keyboard_double_arrow_right),
-                onPressed: () {
-                  setState(() {
-                    _weekOffsetToCompareWithNow =
-                        max(0, _weekOffsetToCompareWithNow - 14);
-                  });
-                },
+                onPressed: _compareOffset(-14),
               ),
             ],
           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/models/club/class/club.dart';
 import 'package:opengoalz/models/club/class/club_widgets.dart';
+import 'package:opengoalz/models/club/page/club_page.dart';
 import 'package:opengoalz/models/multiverse/multiverseWidgets.dart';
 import 'package:opengoalz/models/profile.dart';
 import 'package:opengoalz/postgresql_requests.dart';
@@ -16,7 +17,7 @@ Widget getClubCard(BuildContext context, Profile user, Club club, int index) {
       side: BorderSide(
         color:
             isSelectedCLub ? colorIsSelected : Colors.blueGrey, // Border color
-        width: 3.0,
+        width: 2,
       ),
     ),
     child: Column(
@@ -26,10 +27,14 @@ Widget getClubCard(BuildContext context, Profile user, Club club, int index) {
           contentPadding: const EdgeInsets.symmetric(horizontal: 6.0),
           minLeadingWidth: 0,
           onTap: () {
-            Provider.of<UserSessionProvider>(context, listen: false)
-                .tryFetchUser(context,
-                    userId: supabase.auth.currentUser!.id,
-                    selectedIdClub: club.id);
+            final session =
+                Provider.of<UserSessionProvider>(context, listen: false);
+            if (session.user.id == user.id) {
+              session.tryFetchUser(context,
+                  userId: user.id, selectedIdClub: club.id);
+            } else {
+              Navigator.push(context, ClubPage.route(club.id));
+            }
           },
           leading: CircleAvatar(
             radius: iconSizeSmall,
@@ -62,12 +67,13 @@ Widget getClubCard(BuildContext context, Profile user, Club club, int index) {
           trailing:
 
               /// If the club is the selected club and not the default club, show a star
-              (club.id == user.selectedClub?.id &&
+              (user.isConnectedUser &&
+                      club.id == user.selectedClub?.id &&
                       club.id != user.idDefaultClub)
                   ? IconButton(
                       tooltip: 'Set as default club',
                       icon: Icon(Icons.star),
-                      color: Colors.yellow,
+                      color: Colors.amber,
                       onPressed: () {
                         showDialog(
                           context: context,
@@ -77,34 +83,27 @@ Widget getClubCard(BuildContext context, Profile user, Club club, int index) {
                               content: Text(
                                   'Are you sure you want to set ${club.name} as your default club?'),
                               actions: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  children: [
-                                    TextButton(
-                                      child: persoCancelRow(),
-                                      onPressed: () {
-                                        Navigator.of(context).pop();
-                                      },
-                                    ),
-                                    TextButton(
-                                      child: persoValidRow('Yes'),
-                                      onPressed: () async {
-                                        await operationInDB(
-                                            context, 'UPDATE', 'profiles',
-                                            data: {
-                                              'id_default_club': club.id,
-                                            },
-                                            matchCriteria: {
-                                              'uuid_user': user.id
-                                            },
-                                            messageSuccess:
-                                                'Successfully changed your default club to ${club.name}');
+                                TextButton(
+                                  child: persoCancelRow(),
+                                  onPressed: () {
+                                    Navigator.of(context).pop();
+                                  },
+                                ),
+                                TextButton(
+                                  child: persoValidRow('Yes'),
+                                  onPressed: () async {
+                                    await operationInDB(
+                                        context, 'UPDATE', 'profiles',
+                                        data: {
+                                          'id_default_club': club.id,
+                                        },
+                                        matchCriteria: {'uuid_user': user.id},
+                                        messageSuccess:
+                                            'Successfully changed your default club to ${club.name}');
 
-                                        if (!context.mounted) return;
-                                        Navigator.of(context).pop();
-                                      },
-                                    ),
-                                  ],
+                                    if (!context.mounted) return;
+                                    Navigator.of(context).pop();
+                                  },
                                 ),
                               ],
                             );

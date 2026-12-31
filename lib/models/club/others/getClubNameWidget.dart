@@ -33,6 +33,7 @@ class ClubNameClickable extends StatelessWidget {
   /// Builds the "No Club" placeholder widget
   Widget _buildNoClubWidget() {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Icon(iconClub, size: iconSizeSmall, color: Colors.orange),
         Text(' No Club',
@@ -48,8 +49,14 @@ class ClubNameClickable extends StatelessWidget {
       open: () => clubNames.fetch(idClub).asStream(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Expanded(
-            child: LinearProgressIndicator(),
+          // As high as the name: the border of a list tile does not follow when
+          // the tile gets higher later
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('', style: TextStyle(fontSize: fontSizeMedium)),
+              const SizedBox(width: 60, child: LinearProgressIndicator()),
+            ],
           );
         }
 

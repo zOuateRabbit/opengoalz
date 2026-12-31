@@ -108,8 +108,9 @@ class GamePlayerStatsDialog extends StatelessWidget {
     double value = data.reduce((a, b) => a + b) / data.length;
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      title: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      title: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.spaceBetween,
         children: [
           Text(
             value.toStringAsFixed(1),

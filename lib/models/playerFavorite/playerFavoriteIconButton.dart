@@ -4,6 +4,7 @@ import 'package:opengoalz/models/player/class/player.dart';
 import 'package:opengoalz/models/profile.dart';
 import 'package:opengoalz/pages/scouts_page/scouts_page.dart';
 import 'package:opengoalz/postgresql_requests.dart';
+import 'package:opengoalz/widgets/small_icon_button.dart';
 import 'package:opengoalz/widgets/tickingTime.dart';
 
 class PlayerFavoriteIconButton extends StatefulWidget {
@@ -46,15 +47,11 @@ class _PlayerFavoriteIconButtonState extends State<PlayerFavoriteIconButton> {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
+    return SmallIconButton(
       tooltip:
           widget.player.favorite == null ? 'Set as favorite' : 'Open favorite',
-      icon: Icon(iconFavorite,
-          size: iconSizeMedium,
-          color: widget.player.favorite == null ? Colors.blueGrey : Colors.red),
-      iconSize: iconSizeSmall,
-      padding: EdgeInsets.zero,
-      constraints: BoxConstraints(),
+      icon: iconFavorite,
+      color: widget.player.favorite == null ? Colors.blueGrey : Colors.red,
       onPressed: () async {
         showDialog<void>(
           context: context,
@@ -62,6 +59,7 @@ class _PlayerFavoriteIconButtonState extends State<PlayerFavoriteIconButton> {
             return StatefulBuilder(
               builder: (context, setState) {
                 return AlertDialog(
+                  scrollable: true,
                   title: Text(widget.player.favorite == null
                       ? 'Set ${widget.player.getFullName()} in the list of favorite players'
                       : 'favorite player: ${widget.player.getFullName()}'),
@@ -73,20 +71,15 @@ class _PlayerFavoriteIconButtonState extends State<PlayerFavoriteIconButton> {
                     ],
                   ),
                   actions: <Widget>[
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: <Widget>[
-                        _cancelButton(),
-                        _openFavoritePageButton(),
-                        widget.player.favorite == null
-                            ? _setAsFavoriteButton()
-                            : _notes == widget.player.favorite?.notes &&
-                                    _dateDelete ==
-                                        widget.player.favorite?.dateDelete
-                                ? _deleteButton()
-                                : _updateButton(),
-                      ],
-                    ),
+                    _cancelButton(),
+                    _openFavoritePageButton(),
+                    widget.player.favorite == null
+                        ? _setAsFavoriteButton()
+                        : _notes == widget.player.favorite?.notes &&
+                                _dateDelete ==
+                                    widget.player.favorite?.dateDelete
+                            ? _deleteButton()
+                            : _updateButton(),
                   ],
                 );
               },
@@ -194,6 +187,7 @@ class _PlayerFavoriteIconButtonState extends State<PlayerFavoriteIconButton> {
   Widget _openFavoritePageButton() {
     return TextButton(
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(iconFavorite, color: Colors.green),
           formSpacer3,
@@ -215,6 +209,7 @@ class _PlayerFavoriteIconButtonState extends State<PlayerFavoriteIconButton> {
   Widget _setAsFavoriteButton() {
     return TextButton(
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(iconSuccessfulOperation, color: Colors.green),
           formSpacer3,
@@ -242,6 +237,7 @@ class _PlayerFavoriteIconButtonState extends State<PlayerFavoriteIconButton> {
   Widget _deleteButton() {
     return TextButton(
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(iconCancel, color: Colors.red),
           formSpacer3,
@@ -263,6 +259,7 @@ class _PlayerFavoriteIconButtonState extends State<PlayerFavoriteIconButton> {
   Widget _updateButton() {
     return TextButton(
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.sync, color: Colors.green),
           formSpacer3,

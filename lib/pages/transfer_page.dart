@@ -6,6 +6,7 @@ import 'package:opengoalz/models/club/others/clubCashListTile.dart';
 import 'package:opengoalz/models/player/dialogs/playerSearchDialogBox.dart';
 import 'package:opengoalz/models/player/widgets/cards/player_card.dart';
 import 'package:opengoalz/models/profile.dart';
+import 'package:opengoalz/widgets/error_with_back_button.dart';
 import 'package:opengoalz/widgets/goBack_tool_tip.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
 import 'package:opengoalz/models/player/services/player_service.dart';
@@ -63,10 +64,7 @@ class _TransferPageState extends State<TransferPage>
           if (snapshot.connectionState == ConnectionState.waiting) {
             return loadingCircularAndText('Loading transfers...');
           } else if (snapshot.hasError) {
-            return Center(
-              child: Text('ERROR: ${snapshot.error}',
-                  style: TextStyle(fontSize: fontSizeMedium)),
-            );
+            return ErrorWithBackButton(errorMessage: snapshot.error.toString());
           } else {
             final players = snapshot.data ?? [];
             final playersSell = players
@@ -78,7 +76,7 @@ class _TransferPageState extends State<TransferPage>
             return Scaffold(
                 appBar: AppBar(
                   title: Text(
-                    'Transfer Page',
+                    'Transfers',
                     style: TextStyle(
                       fontSize: fontSizeLarge,
                     ),

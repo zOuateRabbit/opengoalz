@@ -229,9 +229,9 @@ class _CountryPageState extends State<CountryPage>
 
   Widget _clubsTab(BuildContext context, Country country) {
     if (country.clubsSelected.isEmpty) {
-      return const Center(
-        child: ErrorWithBackButton(
-            errorMessage: 'No clubs found for this country'),
+      return Center(
+        child: Text('No club in this country',
+            style: TextStyle(fontSize: fontSizeMedium)),
       );
     }
     return ListView.builder(
@@ -240,26 +240,27 @@ class _CountryPageState extends State<CountryPage>
         Club club = country.clubsSelected[index];
 
         return ListTile(
-          title: DefaultTextStyle(
+          title: DefaultTextStyle.merge(
             style: TextStyle(fontSize: fontSizeMedium),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                getClubNameClickable(context, club),
+                Expanded(child: getClubNameClickable(context, club)),
+                formSpacer6,
                 getLastResultsWidget(context, club),
               ],
             ),
           ),
-          subtitle: DefaultTextStyle(
+          subtitle: DefaultTextStyle.merge(
             style: TextStyle(fontSize: fontSizeSmall),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 clubEloRow(context, club.id, club.clubData.eloPoints),
+                formSpacer6,
                 _selectedMultiverse == null
                     ? getMultiverseIconFromId_Clickable(
                         context, club.idMultiverse)
-                    : getClubRankingRow(context, club),
+                    : Flexible(child: getClubRankingRow(context, club)),
               ],
             ),
           ),

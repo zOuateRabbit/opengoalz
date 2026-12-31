@@ -126,7 +126,8 @@ class TransfersEmbodiedPlayersOfferColumn extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                           color: isHandled ? Colors.blueGrey : Colors.green,
                           fontSize: fontSizeMedium)),
-                  subtitle: Row(
+                  subtitle: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Icon(
                         iconCalendar,
@@ -157,7 +158,8 @@ class TransfersEmbodiedPlayersOfferColumn extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                           color: isHandled ? Colors.blueGrey : Colors.green,
                           fontSize: fontSizeMedium)),
-                  subtitle: Row(
+                  subtitle: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Icon(
                         iconCalendar,

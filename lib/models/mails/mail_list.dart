@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:opengoalz/constants.dart';
+import 'package:opengoalz/extensionBuildContext.dart';
 import 'package:opengoalz/models/mails/mail.dart';
 import 'package:opengoalz/models/mails/mail_widget.dart';
-import 'package:opengoalz/extensionBuildContext.dart';
-import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/utils/mail_operations.dart';
 
 class MailList extends StatelessWidget {
@@ -16,130 +16,102 @@ class MailList extends StatelessWidget {
     if (mails.isEmpty) {
       return Center(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.inbox, size: 100, color: Colors.blueGrey),
+            Icon(isTrash ? iconMailDelete : Icons.inbox,
+                size: 60, color: Colors.blueGrey),
+            formSpacer6,
             Text(
-              isTrash ? 'Your delete box is empty' : 'Your inbox is empty',
-              style: TextStyle(fontSize: fontSizeLarge),
+              isTrash ? 'The trash is empty' : 'No mail here',
+              style: TextStyle(fontSize: fontSizeMedium),
             ),
           ],
         ),
       );
     }
+
+    final unread = mails.where((mail) => !mail.isRead).toList();
+    final read = mails.where((mail) => mail.isRead).toList();
+
     return Column(
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.center,
           children: [
-            // Mark all as read
-            widgetManageMails(context, mails, operationType: 'markRead'),
-            // Mark all as unread
-            widgetManageMails(context, mails, operationType: 'markUnread'),
-            // Delete or Restore all
-            widgetManageMails(context, mails,
-                operationType: isTrash ? 'restore' : 'delete'),
+            if (unread.isNotEmpty)
+              _actionOnAll(
+                context,
+                unread,
+                label: 'Mark all as read',
+                icon: Icons.mark_email_read,
+                data: () => {'is_read': true},
+                done: 'marked as read',
+              )
+            else
+              _actionOnAll(
+                context,
+                read,
+                label: 'Mark all as unread',
+                icon: Icons.markunread,
+                data: () => {'is_read': false},
+                done: 'marked as unread',
+              ),
+            if (isTrash)
+              _actionOnAll(
+                context,
+                mails,
+                label: 'Restore all',
+                icon: Icons.restore_from_trash,
+                data: () => {'date_delete': null},
+                done: 'moved back to the inbox',
+              )
+            else
+              _actionOnAll(
+                context,
+                mails,
+                label: 'Delete all',
+                icon: iconMailDelete,
+                color: Colors.red,
+                data: () => {'date_delete': trashDate()},
+                done: 'moved to the trash, deleted in 7 days',
+              ),
           ],
         ),
         Expanded(
           child: ListView.builder(
             itemCount: mails.length,
-            itemBuilder: (context, index) {
-              final mail = mails[index];
-              return MailWidget(
-                mail: mail,
-                onStateChange: (Function callback) {
-                  callback();
-                },
-              );
-            },
+            itemBuilder: (context, index) => MailWidget(
+              key: ValueKey(mails[index].id),
+              mail: mails[index],
+            ),
           ),
         ),
       ],
     );
   }
 
-  Widget widgetManageMails(
+  Widget _actionOnAll(
     BuildContext context,
     List<Mail> mails, {
-    required String operationType,
+    required String label,
+    required IconData icon,
+    required Map<String, dynamic> Function() data,
+    required String done,
+    Color color = Colors.green,
   }) {
-    final String textMessage;
-    final String confirmationMessage;
-    final String successMessage;
-    final Map<String, dynamic>? data;
-    final Icon icon;
-
-    switch (operationType) {
-      case 'markRead':
-        textMessage = 'Mark all as read';
-        confirmationMessage =
-            'Are you sure you want to mark all mails as read ?';
-        successMessage = 'All ${mails.length} mails have been set to read';
-        icon = Icon(Icons.mark_email_read, color: Colors.green);
-        data = {'is_read': true};
-        break;
-      case 'markUnread':
-        textMessage = 'Mark all as unread';
-        confirmationMessage =
-            'Are you sure you want to mark all mails as unread ?';
-        successMessage = 'All ${mails.length} mails have been set to unread';
-        icon = Icon(Icons.markunread, color: Colors.green);
-        data = {'is_read': false};
-        break;
-      case 'delete':
-        textMessage = 'Delete all';
-        confirmationMessage =
-            'Are you sure you want to throw all mails in the thrash ?';
-        successMessage = 'All ${mails.length} mails will be deleted in 7 days';
-        icon = Icon(iconMailDelete, color: Colors.red);
-        data = {
-          'date_delete':
-              DateTime.now().add(Duration(days: 7)).toUtc().toIso8601String()
-        };
-        break;
-      case 'restore':
-        textMessage = 'Restore all';
-        confirmationMessage =
-            'Are you sure you want to restore all mails from the thrash ?';
-        successMessage =
-            'All ${mails.length} mails have been restored from the thrash';
-        icon = Icon(Icons.restore_from_trash, color: Colors.green);
-        data = {'date_delete': null};
-        break;
-      default:
-        throw Exception('Invalid operation type: $operationType');
-    }
-
-    return InkWell(
-      onTap: () async {
-        bool? shouldUpdate =
-            await context.showConfirmationDialog(confirmationMessage);
-
-        if (shouldUpdate == true) {
-          if (!context.mounted) return;
-          bool isOk = await updateMails(context, mails, data: data!);
-
-          if (isOk) {
-            if (!context.mounted) return;
-            context.showSnackBar(successMessage,
-                icon: Icon(iconSuccessfulOperation, color: Colors.green));
-          }
-        }
+    final count = '${mails.length} mail${mails.length == 1 ? '' : 's'}';
+    return TextButton.icon(
+      icon: Icon(icon, color: color, size: iconSizeSmall),
+      label: Text(label, style: TextStyle(fontSize: fontSizeSmall)),
+      onPressed: () async {
+        final isConfirmed =
+            await context.showConfirmationDialog('$label ($count)?');
+        if (!isConfirmed || !context.mounted) return;
+        final isOk = await updateMails(context, mails, data: data());
+        if (!isOk || !context.mounted) return;
+        context.showSnackBar('$count $done',
+            icon: Icon(iconSuccessfulOperation, color: Colors.green));
       },
-      child: Padding(
-        padding: const EdgeInsets.all(6),
-        child: Row(
-          children: [
-            icon,
-            SizedBox(width: 3),
-            Text(
-              textMessage,
-              style: TextStyle(fontSize: fontSizeMedium),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

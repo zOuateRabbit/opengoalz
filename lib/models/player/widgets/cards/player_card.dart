@@ -15,6 +15,7 @@ import 'package:opengoalz/models/player/widgets/player_stats_widget.dart';
 import 'package:opengoalz/models/playerFavorite/playerFavoriteIconButton.dart';
 import 'package:opengoalz/models/playerPoaching/playerPoachingIconButton.dart';
 import 'package:opengoalz/provider_user.dart';
+import 'package:opengoalz/widgets/small_icon_button.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
 import 'package:provider/provider.dart';
 import 'package:opengoalz/models/player/widgets/player_name_tooltip.dart';
@@ -43,22 +44,14 @@ class PlayerCard extends StatefulWidget {
   _PlayerCardState createState() => _PlayerCardState();
 }
 
-class _PlayerCardState extends State<PlayerCard> with TickerProviderStateMixin {
-  late TabController _tabController;
+class _PlayerCardState extends State<PlayerCard> {
   bool _developed = false;
   bool _isHovered = false;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
     _developed = widget.isExpanded;
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
   }
 
   void _handleHoverChange(bool isHovered) {
@@ -126,10 +119,6 @@ class _PlayerCardState extends State<PlayerCard> with TickerProviderStateMixin {
               : Matrix4.identity(),
           child: InkWell(
             onTap: _getPlayerTapHandler(),
-
-            /// Had to rollback hover color to solid due to flutter issue with version
-            // hoverColor: Colors.blue.withValues(alpha: 0.05),
-            hoverColor: Colors.blue,
             borderRadius: BorderRadius.circular(12),
             child: Card(
               elevation: _isHovered ? 8.0 : 4.0, // Enhanced shadow on hover
@@ -138,11 +127,8 @@ class _PlayerCardState extends State<PlayerCard> with TickerProviderStateMixin {
                 borderRadius:
                     BorderRadius.circular(12), // Adjust border radius as needed
                 side: BorderSide(
-                  color: _isHovered // Change border color on hover
-                      ? Colors.green
-                      : Colors.blueGrey,
-                  width:
-                      _isHovered ? 6.0 : 4.0, // Border width changes on hover
+                  color: _isHovered ? Colors.green : Colors.blueGrey,
+                  width: 2,
                 ),
               ),
               child: Column(
@@ -152,7 +138,7 @@ class _PlayerCardState extends State<PlayerCard> with TickerProviderStateMixin {
                   ListTile(
                     leading: CircleAvatar(
                       backgroundColor: playerColor,
-                      child: (widget.index == null || _isHovered)
+                      child: ((widget.index ?? 0) == 0 || _isHovered)
                           ? PlayerIcon(
                               player: widget.player,
                               size: iconSizeLarge,
@@ -164,18 +150,20 @@ class _PlayerCardState extends State<PlayerCard> with TickerProviderStateMixin {
                                   fontWeight: FontWeight.bold),
                             ),
                     ),
-                    shape: shapePersoRoundedBorder(),
+                    contentPadding: const EdgeInsets.only(left: 10, right: 4),
+                    horizontalTitleGap: 8,
                     title: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
+                        Expanded(
+                            child: Row(
                           /// On the left side of the card, display the player's name,
                           /// status row, actions, and favorite/poaching icons
                           /// On the right side, display the expand icon button
                           children: [
                             /// Player's name
-                            // widget.player.getPlayerNameToolTip(context),
-                            PlayerNameTooltip(player: widget.player),
+                            Flexible(
+                                child:
+                                    PlayerNameTooltip(player: widget.player)),
 
                             /// If the player is embodied by a user, show the username
                             if (widget.player.userName != null)
@@ -185,32 +173,30 @@ class _PlayerCardState extends State<PlayerCard> with TickerProviderStateMixin {
 
                             /// Show the status row of the player
                             PlayerStatusRow(player: widget.player),
-
-                            /// Player actions widget (list of actions on player)
-                            PlayerActionsIconButton(
-                              player: widget.player,
-                              index: widget.index,
-                            ),
-
-                            /// Favorite icon button
-                            PlayerFavoriteIconButton(
-                                player: widget.player, user: user),
-
-                            /// Poaching icon button
-                            PlayerPoachingIconButton(
-                                player: widget.player, user: user),
                           ],
+                        )),
+
+                        /// Player actions widget (list of actions on player)
+                        PlayerActionsIconButton(
+                          player: widget.player,
+                          index: widget.index,
                         ),
 
+                        /// Favorite icon button
+                        PlayerFavoriteIconButton(
+                            player: widget.player, user: user),
+
+                        /// Poaching icon button
+                        PlayerPoachingIconButton(
+                            player: widget.player, user: user),
+
                         /// Expand icon button to show more details
-                        IconButton(
-                          icon: Icon(_developed
+                        SmallIconButton(
+                          icon: _developed
                               ? Icons.expand_less
-                              : Icons.expand_circle_down_outlined),
-                          iconSize: iconSizeSmall,
+                              : Icons.expand_more,
                           color: Colors.green,
-                          // padding: EdgeInsets.zero,
-                          // constraints: BoxConstraints(),
+                          tooltip: _developed ? 'Show less' : 'Show more',
                           onPressed: () {
                             setState(() {
                               _developed = !_developed;
@@ -223,8 +209,15 @@ class _PlayerCardState extends State<PlayerCard> with TickerProviderStateMixin {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         if (widget.player.idClub != null)
-                          ClubNameClickable(idClub: widget.player.idClub!),
+                          Flexible(
+                              child: ClubNameClickable(
+                                  idClub: widget.player.idClub!))
+                        else
+                          Text('No club',
+                              style: styleItalicBlueGrey.copyWith(
+                                  fontSize: fontSizeSmall)),
                         Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             /// Player's shirt number icon
                             PlayerShirtNumberIcon(player: widget.player),
@@ -255,8 +248,8 @@ class _PlayerCardState extends State<PlayerCard> with TickerProviderStateMixin {
                           120, // Adjust the height as needed
                       child: DefaultTabController(
                         length: 3,
-                        child: Scaffold(
-                          appBar: TabBar(
+                        child: Column(children: [
+                          TabBar(
                             tabs: [
                               buildTabWithIcon(
                                   icon: iconDetails, text: 'Details'),
@@ -266,7 +259,8 @@ class _PlayerCardState extends State<PlayerCard> with TickerProviderStateMixin {
                                   icon: Icons.more_horiz, text: 'Others')
                             ],
                           ),
-                          body: TabBarView(
+                          Expanded(
+                              child: TabBarView(
                             children: [
                               /// Details tab
                               SingleChildScrollView(
@@ -299,8 +293,8 @@ class _PlayerCardState extends State<PlayerCard> with TickerProviderStateMixin {
 
                               PlayerCardOtherTab(widget.player)
                             ],
-                          ),
-                        ),
+                          )),
+                        ]),
                       ),
                     ),
                 ],
@@ -316,19 +310,20 @@ class _PlayerCardState extends State<PlayerCard> with TickerProviderStateMixin {
 Widget PlayerCardOtherTab(Player player) {
   return DefaultTabController(
     length: 2,
-    child: Scaffold(
-      appBar: TabBar(
+    child: Column(children: [
+      TabBar(
         tabs: [
           buildTabWithIcon(icon: iconGames, text: 'Games'),
           buildTabWithIcon(icon: iconHistory, text: 'History'),
         ],
       ),
-      body: TabBarView(
+      Expanded(
+          child: TabBarView(
         children: [
           PlayerGamesTab(player),
           PlayerHistoryTimeline(player: player),
         ],
-      ),
-    ),
+      )),
+    ]),
   );
 }

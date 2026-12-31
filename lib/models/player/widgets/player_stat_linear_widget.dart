@@ -49,7 +49,8 @@ class PlayerStatLinearTile extends StatelessWidget {
           color: _getIconColor(values.current),
         ),
       ),
-      title: Row(
+      title: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           formSpacer6,
           SizedBox(

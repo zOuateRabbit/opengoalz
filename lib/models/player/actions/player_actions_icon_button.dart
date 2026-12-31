@@ -8,6 +8,7 @@ import 'package:opengoalz/models/playerSearchCriterias.dart';
 import 'package:opengoalz/postgresql_requests.dart';
 import 'package:opengoalz/provider_user.dart';
 import 'package:opengoalz/widgets/perso_alert_dialog_box.dart';
+import 'package:opengoalz/widgets/small_icon_button.dart';
 import 'package:provider/provider.dart';
 
 class PlayerActionsIconButton extends StatelessWidget {
@@ -25,12 +26,10 @@ class PlayerActionsIconButton extends StatelessWidget {
             player.userName == null &&
             player.dateDeath == null);
 
-    return IconButton(
-      icon: Icon(Icons.pending_actions_outlined,
-          size: iconSizeMedium, color: hasActions ? Colors.green : Colors.grey),
+    return SmallIconButton(
+      icon: Icons.pending_actions_outlined,
+      color: hasActions ? Colors.green : Colors.grey,
       tooltip: hasActions ? 'Player actions' : 'No actions available',
-      padding: EdgeInsets.zero,
-      constraints: BoxConstraints(),
       onPressed: hasActions
           ? () {
               showDialog(
@@ -161,23 +160,18 @@ class PlayerActionsIconButton extends StatelessWidget {
                                       style:
                                           TextStyle(fontSize: fontSizeMedium)),
                                   actions: [
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.end,
-                                      children: [
-                                        /// Cancel button
-                                        TextButton(
-                                          child: persoCancelRow(),
-                                          onPressed: () =>
-                                              Navigator.pop(context, false),
-                                        ),
+                                    /// Cancel button
+                                    TextButton(
+                                      child: persoCancelRow(),
+                                      onPressed: () =>
+                                          Navigator.pop(context, false),
+                                    ),
 
-                                        /// Confirm button
-                                        TextButton(
-                                          child: persoValidRow('Confirm'),
-                                          onPressed: () =>
-                                              Navigator.pop(context, true),
-                                        ),
-                                      ],
+                                    /// Confirm button
+                                    TextButton(
+                                      child: persoValidRow('Confirm'),
+                                      onPressed: () =>
+                                          Navigator.pop(context, true),
                                     ),
                                   ],
                                 );
@@ -229,23 +223,18 @@ class PlayerActionsIconButton extends StatelessWidget {
                                       style:
                                           TextStyle(fontSize: fontSizeMedium)),
                                   actions: [
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.end,
-                                      children: [
-                                        /// Cancel button
-                                        TextButton(
-                                          child: persoCancelRow(),
-                                          onPressed: () =>
-                                              Navigator.pop(context, false),
-                                        ),
+                                    /// Cancel button
+                                    TextButton(
+                                      child: persoCancelRow(),
+                                      onPressed: () =>
+                                          Navigator.pop(context, false),
+                                    ),
 
-                                        /// Confirm button
-                                        TextButton(
-                                          child: persoValidRow('Confirm'),
-                                          onPressed: () =>
-                                              Navigator.pop(context, true),
-                                        ),
-                                      ],
+                                    /// Confirm button
+                                    TextButton(
+                                      child: persoValidRow('Confirm'),
+                                      onPressed: () =>
+                                          Navigator.pop(context, true),
                                     ),
                                   ],
                                 );
@@ -302,27 +291,22 @@ class PlayerActionsIconButton extends StatelessWidget {
                                       style:
                                           TextStyle(fontSize: fontSizeLarge)),
                                   content: Text(
-                                      'This will make you the player\'s user and you will be able to control his decisions and actions.',
+                                      'This will make you the player\'s user and you will be able to control their decisions and actions.',
                                       style:
                                           TextStyle(fontSize: fontSizeMedium)),
                                   actions: [
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.end,
-                                      children: [
-                                        /// Cancel button
-                                        TextButton(
-                                          child: persoCancelRow(),
-                                          onPressed: () =>
-                                              Navigator.pop(context, false),
-                                        ),
+                                    /// Cancel button
+                                    TextButton(
+                                      child: persoCancelRow(),
+                                      onPressed: () =>
+                                          Navigator.pop(context, false),
+                                    ),
 
-                                        /// Confirm button
-                                        TextButton(
-                                          child: persoValidRow('Confirm'),
-                                          onPressed: () =>
-                                              Navigator.pop(context, true),
-                                        ),
-                                      ],
+                                    /// Confirm button
+                                    TextButton(
+                                      child: persoValidRow('Confirm'),
+                                      onPressed: () =>
+                                          Navigator.pop(context, true),
                                     ),
                                   ],
                                 );

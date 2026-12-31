@@ -8,11 +8,11 @@ import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/models/club/class/club_data.dart';
 import 'package:opengoalz/models/club/others/clubCashListTile.dart';
 import 'package:opengoalz/widgets/goBack_tool_tip.dart';
+import 'package:opengoalz/widgets/page_title.dart';
 import 'package:opengoalz/widgets/graph_widget.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:opengoalz/widgets/tab_widget_with_icon.dart';
 import 'package:opengoalz/widgets/error_with_back_button.dart';
-import 'package:quiver/iterables.dart' as quiver;
 
 import '../models/club/class/club_widgets.dart';
 
@@ -139,12 +139,8 @@ class _FinancesPageState extends State<FinancesPage> {
           // Process and display the club data history as needed
           return Scaffold(
             appBar: AppBar(
-              title: Row(
-                children: [
-                  getClubNameClickable(context, widget.club),
-                  Text(' Finances', style: TextStyle(fontSize: fontSizeLarge)),
-                ],
-              ),
+              title: PageTitle('Finances',
+                  about: getClubNameClickable(context, widget.club)),
               leading: goBackIconButton(context),
             ),
             body: MaxWidthContainer(
@@ -185,8 +181,9 @@ class _FinancesPageState extends State<FinancesPage> {
           getClubCashListTile(context, club),
 
           ListTile(
-            title: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            title: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.spaceBetween,
               children: [
                 Text(
                   _selectedWeek == 0
@@ -197,6 +194,7 @@ class _FinancesPageState extends State<FinancesPage> {
                   style: TextStyle(fontSize: fontSizeMedium),
                 ),
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
                       tooltip: 'Previous 7 weeks',
@@ -261,203 +259,156 @@ class _FinancesPageState extends State<FinancesPage> {
             shape: shapePersoRoundedBorder(),
           ),
 
-          /// Table
-          Center(
-            child: DataTable(
-              /// Table header
-              columns: [
-                /// Revenues
-                DataColumn(
-                  label: InkWell(
-                    // onTap: () {
-                    //   _showChartDialog(context, 'Revenues', club.lisRevenues);
-                    // },
-                    child: buildTabWithIcon(
-                        icon: Icons.trending_up, text: 'Revenues'),
-                  ),
-                ),
-
-                /// Expenses
-                DataColumn(
-                  label: InkWell(
-                    // onTap: () {
-                    //   _showChartDialog(
-                    //       context, 'Expenses', club.lisExpensesPlayers);
-                    // },
-                    child: buildTabWithIcon(
-                        icon: Icons.trending_down, text: 'Expenses'),
-                  ),
-                ),
-              ],
-              rows: [
-                /// 1st row
-                DataRow(cells: [
-                  /// Revenues Sponsors
-                  DataCell(_getDataCellRow(
-                      'Sponsors',
-                      'Last Season: ${club.revenuesSponsorsLastSeason}',
-                      _revenuesSponsors,
-                      clubDataHistory.map((e) => e.revenuesSponsors).toList(),
-                      Colors.green)),
-
-                  /// Expenses Players
-                  DataCell(_getDataCellRow(
-                      'Salaries',
-                      'Last week paied salary',
-                      _expensesPlayers,
-                      clubDataHistory.map((e) => e.expensesPlayers).toList(),
-                      Colors.red)),
-                ]),
-
-                /// 2nd row
-                DataRow(cells: [
-                  DataCell(Text('')),
-                  DataCell(_getDataCellRow(
-                      'Staff Salaries',
-                      'Staff per week',
-                      _expensesStaff,
-                      clubDataHistory.map((e) => e.expensesStaff).toList(),
-                      Colors.red)),
-                ]),
-
-                /// 2nd row
-                DataRow(cells: [
-                  DataCell(Text('')),
-                  DataCell(_getDataCellRow(
-                      'Training',
-                      'Training per week',
-                      _expensesTraining,
-                      clubDataHistory
-                          .map((e) => e.expensesTrainingApplied)
-                          .toList(),
-                      Colors.red)),
-                ]),
-
-                /// 3rd row
-                DataRow(cells: [
-                  DataCell(Text('')),
-                  DataCell(_getDataCellRow(
-                      'Scouts',
-                      'Scouts per week',
-                      _expensesScouts,
-                      clubDataHistory
-                          .map((e) => e.expensesScoutsApplied)
-                          .toList(),
-                      Colors.red)),
-                ]),
-
-                /// 4th row
-                DataRow(cells: [
-                  DataCell(Text('')),
-                  DataCell(_getDataCellRow(
-                      'Taxes',
-                      '5% of the club' 's cash',
-                      _expensesTaxes,
-                      clubDataHistory.map((e) => e.expensesTax).toList(),
-                      Colors.red)),
-                ]),
-                DataRow(cells: [
-                  DataCell(_getDataCellRow(
-                      'Transfers',
-                      'Revenues from sold players',
-                      _revenuesTransfersDone,
-                      clubDataHistory
-                          .map((e) => e.revenuesTransfersDone)
-                          .toList(),
-                      Colors.green)),
-                  DataCell(_getDataCellRow(
-                      'Transfers',
-                      'Expenses from bought players',
-                      _expensesTransfersDone,
-                      clubDataHistory
-                          .map((e) => e.expensesTransfersDone)
-                          .toList(),
-                      Colors.red)),
-                ]),
-                if (_selectedWeek == 0)
-                  DataRow(cells: [
-                    DataCell(_getDataCellRow(
-                        '    (expected)',
-                        'Expected revenues from selling players',
-                        club.revenuesTransfersExpected,
-                        clubDataHistory
-                            .map((e) => e.revenuesTransfersDone)
-                            .toList(),
-                        Colors.green)),
-                    DataCell(_getDataCellRow(
-                        '    (expected)',
-                        'Expected revenues from buying players',
-                        club.expensesTransfersExpected,
-                        clubDataHistory
-                            .map((e) => e.expensesTransfersDone)
-                            .toList(),
-                        Colors.red)),
-                  ]),
-
-                /// Total
-                DataRow(cells: [
-                  DataCell(_getDataCellRow(
-                      'Total',
-                      'Weekly Revenues',
-                      _revenuesTotal,
-                      clubDataHistory.map((e) => e.revenuesTotal).toList(),
-                      Colors.green)),
-                  DataCell(_getDataCellRow(
-                      'Total',
-                      'Weekly expenses',
-                      _expensesTotal,
-                      clubDataHistory.map((e) => e.expensesTotal).toList(),
-                      Colors.red)),
-                ]),
-                DataRow(cells: [
-                  DataCell(Text('')),
-                  DataCell(_getDataCellRow(
-                    'Total',
-                    'Difference between revenues and expenses',
-                    _weeklyTotal,
-                    quiver
-                        .zip([
-                          clubDataHistory.map((e) => e.revenuesTotal),
-                          clubDataHistory.map((e) => e.expensesTotal)
-                        ])
-                        .map((pair) => pair[0] - pair[1])
+          /// Revenues and expenses, next to each other when there is room
+          LayoutBuilder(builder: (context, constraints) {
+            final revenues = _section('Revenues', Icons.trending_up, [
+              _line(
+                  'Sponsors',
+                  'Last season: ${persoFormatCurrency(club.revenuesSponsorsLastSeason)}',
+                  _revenuesSponsors,
+                  clubDataHistory.map((e) => e.revenuesSponsors).toList(),
+                  Colors.green),
+              _line(
+                  'Transfers',
+                  'Players sold',
+                  _revenuesTransfersDone,
+                  clubDataHistory.map((e) => e.revenuesTransfersDone).toList(),
+                  Colors.green),
+              if (_selectedWeek == 0)
+                _line(
+                    'Transfers (expected)',
+                    'Players being sold',
+                    club.revenuesTransfersExpected,
+                    clubDataHistory
+                        .map((e) => e.revenuesTransfersDone)
                         .toList(),
-                    (_weeklyTotal ?? 0) < 0 ? Colors.red : Colors.green,
-                  )),
-                ]),
+                    Colors.green),
+              _line(
+                  'Total',
+                  'Revenues of the week',
+                  _revenuesTotal,
+                  clubDataHistory.map((e) => e.revenuesTotal).toList(),
+                  Colors.green,
+                  isTotal: true),
+            ]);
+            final expenses = _section('Expenses', Icons.trending_down, [
+              _line(
+                  'Salaries',
+                  'Salaries of the players',
+                  _expensesPlayers,
+                  clubDataHistory.map((e) => e.expensesPlayers).toList(),
+                  Colors.red),
+              _line(
+                  'Staff',
+                  'Salaries of the staff',
+                  _expensesStaff,
+                  clubDataHistory.map((e) => e.expensesStaff).toList(),
+                  Colors.red),
+              _line(
+                  'Training',
+                  'Training of the players',
+                  _expensesTraining,
+                  clubDataHistory
+                      .map((e) => e.expensesTrainingApplied)
+                      .toList(),
+                  Colors.red),
+              _line(
+                  'Scouts',
+                  'Scouting network',
+                  _expensesScouts,
+                  clubDataHistory.map((e) => e.expensesScoutsApplied).toList(),
+                  Colors.red),
+              _line(
+                  'Taxes',
+                  '5% of the cash of the club',
+                  _expensesTaxes,
+                  clubDataHistory.map((e) => e.expensesTax).toList(),
+                  Colors.red),
+              _line(
+                  'Transfers',
+                  'Players bought',
+                  _expensesTransfersDone,
+                  clubDataHistory.map((e) => e.expensesTransfersDone).toList(),
+                  Colors.red),
+              if (_selectedWeek == 0)
+                _line(
+                    'Transfers (expected)',
+                    'Players being bought',
+                    club.expensesTransfersExpected,
+                    clubDataHistory
+                        .map((e) => e.expensesTransfersDone)
+                        .toList(),
+                    Colors.red),
+              _line(
+                  'Total',
+                  'Expenses of the week',
+                  _expensesTotal,
+                  clubDataHistory.map((e) => e.expensesTotal).toList(),
+                  Colors.red,
+                  isTotal: true),
+            ]);
+            if (constraints.maxWidth < 500) {
+              return Column(children: [revenues, expenses]);
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: revenues),
+                Expanded(child: expenses),
               ],
-            ),
-          ),
+            );
+          }),
+          _section('Result', Icons.balance, [
+            _line(
+                'Revenues - Expenses',
+                'Difference between revenues and expenses',
+                _weeklyTotal,
+                clubDataHistory
+                    .map((e) => e.revenuesTotal - e.expensesTotal)
+                    .toList(),
+                (_weeklyTotal ?? 0) < 0 ? Colors.red : Colors.green,
+                isTotal: true),
+          ]),
         ],
       ),
     );
   }
 
-  Widget _getDataCellRow(String title, String tooltipMessage, int? value,
-      List<int> data, Color color) {
+  Widget _section(String title, IconData icon, List<Widget> lines) {
+    return Card(
+      margin: const EdgeInsets.all(4),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: persoRowWithIcon(icon, title, color: Colors.green),
+          ),
+          ...lines,
+        ],
+      ),
+    );
+  }
+
+  Widget _line(String title, String description, int? value, List<int> history,
+      Color color,
+      {bool isTotal = false}) {
     return Tooltip(
-      message: tooltipMessage,
+      message: description,
       child: ListTile(
-        title: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            SizedBox(
-                width: 120,
-                child: Text(title,
-                    style:
-                        styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall))),
-            Text(
-              value == null ? '?' : persoFormatCurrency(value),
-              style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: color,
-                  fontSize: fontSizeSmall),
-            ),
-          ],
+        dense: true,
+        visualDensity: VisualDensity.compact,
+        title: Text(title,
+            style: TextStyle(
+                fontSize: fontSizeSmall,
+                fontWeight: isTotal ? FontWeight.bold : null)),
+        trailing: Text(
+          value == null ? '?' : persoFormatCurrency(value),
+          style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: color,
+              fontSize: isTotal ? fontSizeMedium : fontSizeSmall),
         ),
-        onTap: () {
-          _showChartDialog(context, title, data);
-        },
+        onTap: () => _showChartDialog(context, title, history),
       ),
     );
   }
@@ -526,93 +477,98 @@ class _FinancesPageState extends State<FinancesPage> {
 
     return Column(
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Expanded(
-              child: CheckboxListTile(
-                title: Text('Cash', style: TextStyle(fontSize: fontSizeSmall)),
-                value: _showCashCurve,
-                onChanged: (bool? value) {
-                  setState(() {
-                    _showCashCurve = value!;
-                  });
-                },
-              ),
-            ),
-            Expanded(
-              child: CheckboxListTile(
-                title:
-                    Text('Revenues', style: TextStyle(fontSize: fontSizeSmall)),
-                value: _showRevenuesCurve,
-                onChanged: (bool? value) {
-                  setState(() {
-                    _showRevenuesCurve = value!;
-                  });
-                },
-              ),
-            ),
-            Expanded(
-              child: CheckboxListTile(
-                title:
-                    Text('Expenses', style: TextStyle(fontSize: fontSizeSmall)),
-                value: _showExpensesCurve,
-                onChanged: (bool? value) {
-                  setState(() {
-                    _showExpensesCurve = value!;
-                  });
-                },
-              ),
-            ),
-          ],
+        /// Curves to show
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Wrap(
+            spacing: 6,
+            children: [
+              _curveChip('Cash', Colors.blue, _showCashCurve,
+                  (value) => _showCashCurve = value),
+              _curveChip('Revenues', Colors.green, _showRevenuesCurve,
+                  (value) => _showRevenuesCurve = value),
+              _curveChip('Expenses', Colors.red, _showExpensesCurve,
+                  (value) => _showExpensesCurve = value),
+            ],
+          ),
         ),
         Expanded(
-          child: LineChart(
-            LineChartData(
-              minY: minY,
-              maxY: maxY,
-              lineBarsData: lineBarsData,
-              extraLinesData: ExtraLinesData(
-                horizontalLines: [
-                  HorizontalLine(
-                    y: 0,
-                    color: Colors.black,
-                    strokeWidth: 1,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(0, 6, 16, 12),
+            child: LineChart(
+              LineChartData(
+                minY: minY,
+                maxY: maxY > minY ? maxY : minY + 1000,
+                lineBarsData: lineBarsData,
+                borderData: FlBorderData(show: false),
+                gridData: const FlGridData(drawVerticalLine: false),
+                lineTouchData: LineTouchData(
+                  touchTooltipData: LineTouchTooltipData(
+                    fitInsideHorizontally: true,
+                    fitInsideVertically: true,
+                    getTooltipColor: (_) => Colors.blueGrey.shade900,
+                    getTooltipItems: (spots) => [
+                      for (final spot in spots)
+                        LineTooltipItem(
+                          persoFormatCurrency(spot.y.round()),
+                          TextStyle(
+                              color: spot.bar.color,
+                              fontWeight: FontWeight.bold),
+                        ),
+                    ],
                   ),
-                ],
-              ),
-              titlesData: FlTitlesData(
-                leftTitles: AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: true,
-                    reservedSize: 40,
-                    getTitlesWidget: (value, meta) => Text(
-                      value.toInt().toString(),
-                      style: TextStyle(fontSize: fontSizeSmall),
+                ),
+                extraLinesData: ExtraLinesData(
+                  horizontalLines: [
+                    HorizontalLine(
+                        y: 0, color: Colors.blueGrey, strokeWidth: 1),
+                  ],
+                ),
+                titlesData: FlTitlesData(
+                  leftTitles: chartLeftTitles(),
+                  rightTitles: const AxisTitles(),
+                  topTitles: const AxisTitles(),
+                  bottomTitles: AxisTitles(
+                    axisNameWidget: Text('Weeks',
+                        style: styleItalicBlueGrey.copyWith(
+                            fontSize: fontSizeSmall)),
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 28,
+                      getTitlesWidget: (value, meta) {
+                        if (value != value.roundToDouble()) {
+                          return const SizedBox.shrink();
+                        }
+                        final int weeksAgo =
+                            clubDataHistory.length - 1 - value.round();
+                        return SideTitleWidget(
+                          meta: meta,
+                          child: Text(
+                            weeksAgo == 0 ? 'now' : '-$weeksAgo',
+                            style: const TextStyle(
+                                fontSize: 12, color: Colors.blueGrey),
+                          ),
+                        );
+                      },
                     ),
                   ),
-                ),
-                bottomTitles: AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: true,
-                    reservedSize: 40,
-                    getTitlesWidget: (value, meta) => Text(
-                      value.toInt().toString(),
-                      style: TextStyle(fontSize: fontSizeSmall),
-                    ),
-                  ),
-                ),
-                rightTitles: AxisTitles(
-                  sideTitles: SideTitles(showTitles: false),
-                ),
-                topTitles: AxisTitles(
-                  sideTitles: SideTitles(showTitles: false),
                 ),
               ),
             ),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _curveChip(String name, Color color, bool isShown,
+      void Function(bool value) onChanged) {
+    return FilterChip(
+      avatar: isShown ? null : Icon(Icons.circle, size: 14, color: color),
+      checkmarkColor: color,
+      label: Text(name, style: TextStyle(fontSize: fontSizeSmall)),
+      selected: isShown,
+      onSelected: (value) => setState(() => onChanged(value)),
     );
   }
 }

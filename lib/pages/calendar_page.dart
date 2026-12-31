@@ -223,7 +223,8 @@ class _CalendarPageState extends State<CalendarPage> {
                     color: Colors.blueGrey, // Border color
                   ),
                 ),
-                title: Row(
+                title: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Icon(Icons.sports_soccer),
                     formSpacer3,
@@ -233,7 +234,8 @@ class _CalendarPageState extends State<CalendarPage> {
                         )),
                   ],
                 ),
-                subtitle: Row(
+                subtitle: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     const Icon(Icons.calendar_today),
                     formSpacer3,

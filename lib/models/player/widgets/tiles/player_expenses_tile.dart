@@ -36,72 +36,54 @@ class PlayerExpensesTile extends StatelessWidget {
         color: Colors.green,
         size: iconSizeMedium,
       ),
-      title: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Tooltip(
-            message: 'Weekly expected expenses',
-            child: Row(
-              children: [
-                Text(
-                  player.expensesExpected.toString(),
-                  style: TextStyle(
-                    fontSize: fontSizeMedium,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (player.expensesMissed > 0)
-            TextButton(
-              onPressed: () => _showExpensesMissedDialog(context),
-              child: Tooltip(
-                message:
-                    '${player.expensesMissed} missed expenses${player.expensesMissedToPayInPriority > 0 ? ' (${player.expensesMissedToPayInPriority} to pay in priority)' : ''}',
-                child: Row(
-                  children: [
-                    formSpacer6,
-                    Icon(
-                      Icons.warning_amber_outlined,
-                      color: Colors.red,
-                      size: iconSizeSmall,
-                    ),
-                    formSpacer3,
-                    Text(
-                      player.expensesMissed.toString(),
-                      style: TextStyle(
-                        fontSize: fontSizeSmall,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.red,
-                      ),
-                    ),
-                    if (player.expensesMissedToPayInPriority > 0)
-                      Row(
-                        children: [
-                          formSpacer6,
-                          Text(
-                            '(${player.expensesMissedToPayInPriority.toString()})',
-                            style: TextStyle(
-                              fontSize: fontSizeSmall,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.orange,
-                            ),
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
-            ),
-        ],
+      title: Text(
+        persoFormatCurrency(player.expensesExpected),
+        style: TextStyle(
+          fontSize: fontSizeMedium,
+          fontWeight: FontWeight.bold,
+        ),
       ),
       subtitle: Text(
         'Weekly Expenses',
         style: styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall),
       ),
 
-      /// Show missed expenses warning button if there are any
+      /// Missed expenses, if there are any
+      trailing: player.expensesMissed > 0
+          ? Tooltip(
+              message:
+                  '${player.expensesMissed} missed expenses${player.expensesMissedToPayInPriority > 0 ? ' (${player.expensesMissedToPayInPriority} to pay in priority)' : ''}',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => _showExpensesMissedDialog(context),
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        player.expensesMissedToPayInPriority > 0
+                            ? iconSuccessfulOperation
+                            : Icons.warning_amber_outlined,
+                        color: player.expensesMissedToPayInPriority > 0
+                            ? Colors.orange
+                            : Colors.red,
+                        size: iconSizeSmall,
+                      ),
+                      Text(
+                        persoFormatCurrency(player.expensesMissed),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.red,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          : null,
       onTap: () => _showExpensesHistoryDialog(context),
     );
   }
@@ -146,7 +128,8 @@ class PlayerExpensesTile extends StatelessWidget {
         return StatefulBuilder(
           builder: (context, setState) {
             return persoAlertDialogWithConstrainedContent(
-              title: Row(
+              title: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text('${player.expensesMissed} Missed Expenses for '),
                   PlayerNameTooltip(player: player),
@@ -160,11 +143,9 @@ class PlayerExpensesTile extends StatelessWidget {
 
                     formSpacer6,
                     // Display missed expenses as a read-only TextField
-                    TextField(
+                    TextFormField(
                       readOnly: true,
-                      controller: TextEditingController(
-                        text: player.expensesMissed.toString(),
-                      ),
+                      initialValue: player.expensesMissed.toString(),
                       decoration: InputDecoration(
                         labelText: 'Missed expenses',
                         prefixIcon: Icon(iconMoney, color: Colors.orange),
@@ -172,7 +153,7 @@ class PlayerExpensesTile extends StatelessWidget {
                         focusedBorder: buildBorder(Colors.green),
                         suffixIcon: Tooltip(
                           message:
-                              'Missed expenses are expected expenses that were not payed, it reduces the player\'s motivation',
+                              'Missed expenses are expected expenses that were not paid, it reduces the player\'s motivation',
                           child: Icon(Icons.info_outline, color: Colors.green),
                         ),
                       ),
@@ -180,11 +161,10 @@ class PlayerExpensesTile extends StatelessWidget {
 
                     // Display missed expenses as a read-only TextField
                     formSpacer6,
-                    TextField(
+                    TextFormField(
                       readOnly: true,
-                      controller: TextEditingController(
-                        text: player.expensesMissedToPayInPriority.toString(),
-                      ),
+                      initialValue:
+                          player.expensesMissedToPayInPriority.toString(),
                       decoration: InputDecoration(
                         labelText: 'Current missed expenses to pay in priority',
                         prefixIcon: Icon(iconMoney, color: Colors.green),
@@ -192,7 +172,7 @@ class PlayerExpensesTile extends StatelessWidget {
                         focusedBorder: buildBorder(Colors.green),
                         suffixIcon: Tooltip(
                           message:
-                              'Missed expenses to pay in priority will be payed at the end of week if the club has enough cash',
+                              'Missed expenses to pay in priority will be paid at the end of week if the club has enough cash',
                           child: Icon(Icons.info_outline, color: Colors.green),
                         ),
                       ),
@@ -267,36 +247,29 @@ class PlayerExpensesTile extends StatelessWidget {
                 ),
               ),
               actions: <Widget>[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: (errorText == null &&
-                              expensesMissedToPayInPriorityController.text
-                                      .trim() !=
-                                  player.expensesMissedToPayInPriority
-                                      .toString()
-                                      .trim())
-                          ? () {
-                              int toPay = int.tryParse(
-                                      expensesMissedToPayInPriorityController
-                                          .text
-                                          .trim()) ??
-                                  0;
-                              _payExpenses(context, toPay);
-                            }
-                          : null,
-                      child: persoRowWithIcon(
-                        iconSuccessfulOperation,
-                        'Set ${expensesMissedToPayInPriorityController.text} as missed expenses to pay in priority',
-                        color: Colors.green,
-                      ),
-                    ),
-                    TextButton(
-                      child: persoCancelRow(),
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                  ],
+                TextButton(
+                  onPressed: (errorText == null &&
+                          expensesMissedToPayInPriorityController.text.trim() !=
+                              player.expensesMissedToPayInPriority
+                                  .toString()
+                                  .trim())
+                      ? () {
+                          int toPay = int.tryParse(
+                                  expensesMissedToPayInPriorityController.text
+                                      .trim()) ??
+                              0;
+                          _payExpenses(context, toPay);
+                        }
+                      : null,
+                  child: persoRowWithIcon(
+                    iconSuccessfulOperation,
+                    'Pay ${expensesMissedToPayInPriorityController.text} in priority',
+                    color: Colors.green,
+                  ),
+                ),
+                TextButton(
+                  child: persoCancelRow(),
+                  onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
             );
@@ -308,7 +281,7 @@ class PlayerExpensesTile extends StatelessWidget {
 
   /// Pays the missed expenses for the player
   Future<void> _payExpenses(BuildContext context, int amountToPay) async {
-    await operationInDB(
+    final bool isOK = await operationInDB(
       context,
       'UPDATE',
       'players',
@@ -317,9 +290,9 @@ class PlayerExpensesTile extends StatelessWidget {
       },
       matchCriteria: {'id': player.id},
       messageSuccess:
-          '${player.expensesMissedToPayInPriority} will be payed next week in priority if the club has enough cash',
+          '$amountToPay will be paid next week in priority if the club has enough cash',
     );
-    if (!context.mounted) return;
+    if (!isOK || !context.mounted) return;
     Navigator.of(context).pop();
   }
 
@@ -327,8 +300,8 @@ class PlayerExpensesTile extends StatelessWidget {
   bool _isPlayerOwnedByCurrentUser(BuildContext context) {
     return Provider.of<UserSessionProvider>(context, listen: false)
             .user
-            .selectedClub!
-            .id ==
+            .selectedClub
+            ?.id ==
         player.idClub;
   }
 

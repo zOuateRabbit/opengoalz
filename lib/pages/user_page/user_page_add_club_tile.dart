@@ -26,7 +26,8 @@ class UserPageAddClubTile extends StatelessWidget {
         color: Colors.green,
         size: iconSizeMedium,
       ),
-      title: Row(
+      title: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text('Number of Clubs: ', style: TextStyle(fontSize: fontSizeMedium)),
           Text(clubCount.toString(),

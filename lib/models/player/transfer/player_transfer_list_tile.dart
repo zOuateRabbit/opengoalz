@@ -14,16 +14,14 @@ class PlayerTransferTile extends StatelessWidget {
   Widget build(BuildContext context) {
     // Choose tile builder based on player.userName presence
     return ListTile(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Colors.blueGrey),
-      ),
+      shape: shapePersoRoundedBorder(),
       leading: Icon(
         iconTransfers,
         size: iconSizeMedium,
         color: Colors.green,
       ),
-      title: Row(
+      title: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           if (player.transferBids.isEmpty)
             Text(
@@ -36,7 +34,7 @@ class PlayerTransferTile extends StatelessWidget {
           formSpacer6,
           Text(
             player.transferPrice != null
-                ? player.transferPrice!.abs().toString()
+                ? persoFormatCurrency(player.transferPrice!.abs())
                 : 'Price not available',
             style: TextStyle(
               fontWeight: FontWeight.bold,

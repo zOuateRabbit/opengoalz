@@ -26,7 +26,8 @@ class UserPageAddPlayerTile extends StatelessWidget {
         color: Colors.green,
         size: iconSizeMedium,
       ),
-      title: Row(
+      title: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text('Number of Players: ',
               style: TextStyle(fontSize: fontSizeMedium)),

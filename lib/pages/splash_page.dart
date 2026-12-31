@@ -94,37 +94,29 @@ class SplashPageState extends State<SplashPage> {
                     : 'A new version (${versionProvider.latestVersion}) is available. Please update your app.',
                 style: TextStyle(fontSize: fontSizeMedium)),
             actions: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  if (!isMandatory)
-                    TextButton(
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                      },
-                      child: persoRowWithIcon(iconContinue, 'Continue',
-                          color: Colors.orange),
-                    ),
-                  TextButton(
-                    onPressed: () async {
-                      final url =
-                          versionProvider.updateUrl ?? githubReleasesUrl;
-                      final uri = Uri.parse(url);
-                      if (await canLaunchUrl(uri)) {
-                        await launchUrl(uri,
-                            mode: LaunchMode.externalApplication);
-                      } else {
-                        if (context.mounted) {
-                          context
-                              .showSnackBarError('Could not launch update URL');
-                        }
-                      }
-                    },
-                    child: persoRowWithIcon(iconUpdate, 'Update',
-                        color: Colors.green),
-                  ),
-                ],
-              )
+              if (!isMandatory)
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                  child: persoRowWithIcon(iconContinue, 'Continue',
+                      color: Colors.orange),
+                ),
+              TextButton(
+                onPressed: () async {
+                  final url = versionProvider.updateUrl ?? githubReleasesUrl;
+                  final uri = Uri.parse(url);
+                  if (await canLaunchUrl(uri)) {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  } else {
+                    if (context.mounted) {
+                      context.showSnackBarError('Could not launch update URL');
+                    }
+                  }
+                },
+                child:
+                    persoRowWithIcon(iconUpdate, 'Update', color: Colors.green),
+              ),
             ],
           ),
         ),

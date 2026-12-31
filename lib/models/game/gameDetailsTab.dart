@@ -37,11 +37,7 @@ Widget buildFullReportListItem(BuildContext context, GameEvent event,
     initiallyExpanded: initialExpanded,
     leading: Text(
       event.getMinute(),
-      style: TextStyle(
-        color: Colors.white,
-        fontWeight: FontWeight.bold,
-        fontSize: 16,
-      ),
+      style: TextStyle(fontWeight: FontWeight.bold, fontSize: fontSizeSmall),
     ),
     title: Row(
       mainAxisAlignment: event.idClub == game.idClubLeft
@@ -51,8 +47,8 @@ Widget buildFullReportListItem(BuildContext context, GameEvent event,
         if (event.eventType.toUpperCase() == 'GOAL')
           getScoreRowFromScore(leftClubScore, rightClubScore, game.isCup,
               isLeftClubSelected: game.isLeftClubSelected),
-        if (event.eventType.toUpperCase() != 'GOAL') formSpacer6,
-        event.getEventPresentation(context),
+        formSpacer6,
+        Flexible(child: event.getEventPresentation(context)),
       ],
     ),
     shape: shapePersoRoundedBorder(),

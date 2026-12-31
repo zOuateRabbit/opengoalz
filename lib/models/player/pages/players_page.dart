@@ -129,7 +129,7 @@ class _PlayersPageState extends State<PlayersPage> {
               PlayerEmbodiedOffersButton(player: onlyPlayer),
           ],
           IconButton(
-            tooltip: 'Modify Search Criterias',
+            tooltip: 'Change the search',
             onPressed: _changeCriterias,
             icon: Icon(Icons.person_search,
                 size: iconSizeLarge, color: Colors.green),

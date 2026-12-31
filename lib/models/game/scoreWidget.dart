@@ -8,6 +8,7 @@ Widget getScoreRowFromGame(Game game) {
     return Icon(Icons.sync, size: iconSizeSmall);
   } else if (game.isPlaying == true) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Icon(Icons.av_timer, size: iconSizeSmall, color: Colors.green),
         Text('Game in progress', style: TextStyle(color: Colors.green)),
@@ -39,11 +40,11 @@ Widget getScoreRowFromScore(
   int? scorePenaltyRight,
   bool? isLeftClubSelected,
 }) {
-  /// Default white colors
-  Color leftColor = Colors.white;
-  Color rightColor = Colors.white;
-  Color colorLeftPenalty = Colors.white;
-  Color colorRightPenalty = Colors.white;
+  /// No colour: the one of the texts of the theme
+  Color? leftColor;
+  Color? rightColor;
+  Color? colorLeftPenalty;
+  Color? colorRightPenalty;
 
   // if (scoreLeft == null || scoreRight == null) {
   //   return Text('ERROR: Unknown left and right score');
@@ -107,6 +108,7 @@ Widget getScoreRowFromScore(
       border: Border.all(color: Colors.blueGrey),
     ),
     child: Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           // If the score is -1, display 0F for forfeit

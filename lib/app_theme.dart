@@ -1,40 +1,86 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:opengoalz/constants.dart';
 
+/// The look of the app: what is here does not need to be repeated in the pages
 ThemeData getTheme(bool isDark) {
-  // Text sizes follow the screen (ScreenUtil)
-  TextTheme textTheme = getTextTheme(isDark);
+  final colors = ColorScheme.fromSeed(
+    seedColor: Colors.green,
+    brightness: isDark ? Brightness.dark : Brightness.light,
+    primary: isDark ? Colors.green : Colors.green.shade800,
+  );
+  final base = ThemeData(colorScheme: colors);
+  final rounded = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(12),
+  );
 
-  // Base theme, light or dark
-  final baseTheme = isDark ? ThemeData.dark() : ThemeData.light();
-
-  // Apply the custom text theme
-  return baseTheme.copyWith(
-    textTheme: textTheme,
+  return base.copyWith(
+    textTheme: _textTheme(base.textTheme),
+    appBarTheme: AppBarTheme(
+      backgroundColor: colors.surfaceContainer,
+      iconTheme: IconThemeData(color: colors.primary),
+      titleTextStyle: base.textTheme.titleLarge?.copyWith(
+        fontSize: fontSizeLarge,
+        color: colors.onSurface,
+      ),
+    ),
+    tabBarTheme: TabBarThemeData(
+      labelColor: colors.primary,
+      unselectedLabelColor: colors.onSurfaceVariant,
+      indicatorSize: TabBarIndicatorSize.tab,
+      dividerColor: colors.outlineVariant,
+    ),
+    listTileTheme: const ListTileThemeData(
+      contentPadding: EdgeInsets.symmetric(horizontal: 12),
+      horizontalTitleGap: 12,
+    ),
+    cardTheme: CardThemeData(
+      elevation: 0,
+      color: colors.surfaceContainerLow,
+    ),
+    dialogTheme: DialogThemeData(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      shape: rounded,
+      titleTextStyle: base.textTheme.titleLarge?.copyWith(
+        fontSize: fontSizeLarge,
+        color: colors.onSurface,
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: rounded,
+    ),
+    tooltipTheme: const TooltipThemeData(
+      waitDuration: Duration(milliseconds: 500),
+    ),
+    dividerTheme: DividerThemeData(color: colors.outlineVariant),
   );
 }
 
-// Function to generate TextTheme using ScreenUtil
-TextTheme getTextTheme(bool isDark) {
-  // Define the default text color based on the theme
-  Color defaultTextColor = isDark ? Colors.white : Colors.black;
+/// The sizes of the base theme, smaller on the small screens and never bigger
+TextTheme _textTheme(TextTheme base) {
+  TextStyle? fit(TextStyle? style) {
+    final size = style?.fontSize;
+    return size == null ? style : style!.copyWith(fontSize: min(size.sp, size));
+  }
 
-  /// Set the font sizes using ScreenUtil
-  return TextTheme(
-    displayLarge: TextStyle(fontSize: 96.sp, color: defaultTextColor),
-    displayMedium: TextStyle(fontSize: 60.sp, color: defaultTextColor),
-    displaySmall: TextStyle(fontSize: 48.sp, color: defaultTextColor),
-    headlineLarge: TextStyle(fontSize: 48.sp, color: defaultTextColor),
-    headlineMedium: TextStyle(fontSize: 34.sp, color: defaultTextColor),
-    headlineSmall: TextStyle(fontSize: 24.sp, color: defaultTextColor),
-    titleLarge: TextStyle(fontSize: 20.sp, color: defaultTextColor),
-    titleMedium: TextStyle(fontSize: 16.sp, color: defaultTextColor),
-    titleSmall: TextStyle(fontSize: 14.sp, color: defaultTextColor),
-    bodySmall: TextStyle(fontSize: 12.sp, color: defaultTextColor),
-    bodyMedium: TextStyle(fontSize: 14.sp, color: defaultTextColor),
-    bodyLarge: TextStyle(fontSize: 16.sp, color: defaultTextColor),
-    labelSmall: TextStyle(fontSize: 10.sp, color: defaultTextColor),
-    labelMedium: TextStyle(fontSize: 12.sp, color: defaultTextColor),
-    labelLarge: TextStyle(fontSize: 14.sp, color: defaultTextColor),
+  return base.copyWith(
+    displayLarge: fit(base.displayLarge),
+    displayMedium: fit(base.displayMedium),
+    displaySmall: fit(base.displaySmall),
+    headlineLarge: fit(base.headlineLarge),
+    headlineMedium: fit(base.headlineMedium),
+    headlineSmall: fit(base.headlineSmall),
+    titleLarge: fit(base.titleLarge),
+    titleMedium: fit(base.titleMedium),
+    titleSmall: fit(base.titleSmall),
+    bodyLarge: fit(base.bodyLarge),
+    bodyMedium: fit(base.bodyMedium),
+    bodySmall: fit(base.bodySmall),
+    labelLarge: fit(base.labelLarge),
+    labelMedium: fit(base.labelMedium),
+    labelSmall: fit(base.labelSmall),
   );
 }

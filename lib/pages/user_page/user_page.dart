@@ -130,113 +130,31 @@ class _UserPageState extends State<UserPage> {
     final int clubCount = user.clubs.length;
     final int playerCount = user.playersIncarnated.length;
 
-    /// Define it here for dynamic squashing based on screen width
-    final bool useCompactLayout = MediaQuery.of(context).size.width < 500;
-    final EdgeInsets? actionPadding = useCompactLayout ? EdgeInsets.zero : null;
-    final BoxConstraints? actionConstraints =
-        useCompactLayout ? const BoxConstraints() : null;
-
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
-        iconTheme: IconThemeData(
-          color: Colors.green,
-          size: iconSizeLarge,
-        ),
         title: user.getUserName(context),
         actions: [
           /// Account deletion notice
           if (user.dateDelete != null)
             IconButton(
-              padding: actionPadding,
-              constraints: actionConstraints,
-              visualDensity: VisualDensity.compact,
               tooltip: 'Account scheduled for deletion',
-              icon: Icon(Icons.warning, size: iconSizeLarge, color: Colors.red),
-              onPressed: () {
-                _showAccountDeletionDialog(context, user);
-              },
+              icon:
+                  Icon(Icons.warning, size: iconSizeMedium, color: Colors.red),
+              onPressed: () => _showAccountDeletionDialog(context, user),
             ),
 
-          /// Mails or Send Mail button
-          user.isConnectedUser
-              ? mailToolTip(context, user)
-              : Tooltip(
-                  message: 'Send Mail',
-                  child: IconButton(
-                    padding: actionPadding,
-                    constraints: actionConstraints,
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () async {
-                      sendMailDialog(context, username: user.username);
-                    },
-                    icon: Icon(Icons.quick_contacts_mail, size: iconSizeLarge),
-                  ),
-                ),
-
-          /// Settings button
-          IconButton(
-            padding: actionPadding,
-            constraints: actionConstraints,
-            visualDensity: VisualDensity.compact,
-            tooltip: 'Open Settings Page',
-            onPressed: () {
-              Navigator.of(context).push(SettingsPage.route());
-            },
-            icon:
-                Icon(Icons.settings, size: iconSizeLarge, color: Colors.green),
-          ),
-
-          /// Reload page button
-          IconButton(
-            padding: actionPadding,
-            constraints: actionConstraints,
-            visualDensity: VisualDensity.compact,
-            tooltip: 'Reload User Page',
-            onPressed: () async {
-              // Refetch the user
-              final bool isLoaded =
-                  await Provider.of<UserSessionProvider>(context, listen: false)
-                      .tryFetchUser(context,
-                          userId: supabase.auth.currentUser!.id);
-              if (!isLoaded || !mounted) return;
-
-              /// Reload the UserPage
-              Navigator.of(context)
-                  .pushAndRemoveUntil(UserPage.route(), (route) => false);
-              context.showSnackBarSuccess('User and Page reloaded');
-            },
-            icon: Icon(Icons.refresh, size: iconSizeLarge, color: Colors.green),
-          ),
-
-          /// Logout or Return to connected user button
-          user.isConnectedUser
-              ? Tooltip(
-                  message: 'Logout',
-                  child: IconButton(
-                    padding: actionPadding,
-                    constraints: actionConstraints,
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () async {
-                      bool logoutConfirmed =
-                          await context.showConfirmationDialog(
-                              'Are you sure you want to log out?');
-                      if (logoutConfirmed == true) {
-                        await supabase.auth.signOut();
-                        if (!mounted) return;
-                        Navigator.of(context).pushAndRemoveUntil(
-                            LoginPage.route(), (route) => false);
-                      }
-                    },
-                    icon: Icon(Icons.logout,
-                        size: iconSizeLarge, color: Colors.red),
-                  ),
-                )
-              : Provider.of<UserSessionProvider>(context, listen: false)
-                  .user
-                  .returnToConnectedUserIconButton(context,
-                      actionPadding: actionPadding,
-                      actionConstraints: actionConstraints),
+          if (user.isConnectedUser) ...[
+            mailToolTip(context, user),
+            _connectedUserMenu(),
+          ] else ...[
+            IconButton(
+              tooltip: 'Send a mail',
+              onPressed: () => sendMailDialog(context, username: user.username),
+              icon: Icon(Icons.quick_contacts_mail, size: iconSizeMedium),
+            ),
+            user.returnToConnectedUserIconButton(context),
+          ],
         ],
       ),
       drawer: const AppDrawer(),
@@ -252,7 +170,7 @@ class _UserPageState extends State<UserPage> {
                     text: clubCount == 0
                         ? 'No club'
                         : clubCount == 1
-                            ? '1 Club'
+                            ? '1 club'
                             : '$clubCount clubs',
                     iconColor: clubCount == 0 ? Colors.red : Colors.green),
                 buildTabWithIcon(
@@ -281,10 +199,51 @@ class _UserPageState extends State<UserPage> {
     );
   }
 
+  Widget _connectedUserMenu() {
+    PopupMenuItem<VoidCallback> item(
+            IconData icon, String text, VoidCallback action,
+            {Color color = Colors.green}) =>
+        PopupMenuItem(
+            value: action, child: persoRowWithIcon(icon, text, color: color));
+
+    return PopupMenuButton<VoidCallback>(
+      tooltip: 'Settings and log out',
+      icon: Icon(Icons.more_vert, size: iconSizeMedium, color: Colors.green),
+      onSelected: (action) => action(),
+      itemBuilder: (context) => [
+        item(Icons.settings, 'Settings',
+            () => Navigator.of(this.context).push(SettingsPage.route())),
+        item(Icons.refresh, 'Reload', _reload),
+        item(Icons.logout, 'Log out', _logOut, color: Colors.red),
+      ],
+    );
+  }
+
+  Future<void> _reload() async {
+    final bool isLoaded =
+        await Provider.of<UserSessionProvider>(context, listen: false)
+            .tryFetchUser(context, userId: supabase.auth.currentUser!.id);
+    if (!isLoaded || !mounted) return;
+    context.showSnackBarSuccess('Everything is reloaded');
+    Navigator.of(context)
+        .pushAndRemoveUntil(UserPage.route(), (route) => false);
+  }
+
+  Future<void> _logOut() async {
+    final bool isConfirmed = await context
+        .showConfirmationDialog('Are you sure you want to log out?');
+    if (!isConfirmed) return;
+    await supabase.auth.signOut();
+    if (!mounted) return;
+    Navigator.of(context)
+        .pushAndRemoveUntil(LoginPage.route(), (route) => false);
+  }
+
   void _showAccountDeletionDialog(BuildContext context, Profile user) {
     /// If the account is not scheduled for deletion, show an error message
     if (user.dateDelete == null) {
       context.showSnackBarError('Account is not scheduled for deletion.');
+      return;
     }
 
     /// Show a dialog with the date scheduled for deletion
@@ -305,60 +264,56 @@ class _UserPageState extends State<UserPage> {
           ),
           content: formSpacer3,
           actions: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                /// Button to cancel the account deletion
-                if (user.isConnectedUser)
-                  TextButton(
-                    onPressed: () async {
-                      bool cancelConfirmed = await context.showConfirmationDialog(
-                          'Are you sure you want to cancel the account deletion?');
-                      if (cancelConfirmed == true) {
-                        /// Cancel deletion by setting date_delete to null
-                        if (!context.mounted) return;
-                        final bool isOK = await operationInDB(
-                            context, 'UPDATE', 'profiles',
-                            data: {
-                              'date_delete': null, // Cancel the deletion
-                            },
-                            matchCriteria: {
-                              'uuid_user': supabase.auth.currentUser!.id
-                            },
-                            messageSuccess:
-                                'Account deletion cancelled successfully. Glad to have you back!');
+            /// Button to cancel the account deletion
+            if (user.isConnectedUser)
+              TextButton(
+                onPressed: () async {
+                  bool cancelConfirmed = await context.showConfirmationDialog(
+                      'Are you sure you want to cancel the account deletion?');
+                  if (cancelConfirmed == true) {
+                    /// Cancel deletion by setting date_delete to null
+                    if (!context.mounted) return;
+                    final bool isOK = await operationInDB(
+                        context, 'UPDATE', 'profiles',
+                        data: {
+                          'date_delete': null, // Cancel the deletion
+                        },
+                        matchCriteria: {
+                          'uuid_user': supabase.auth.currentUser!.id
+                        },
+                        messageSuccess:
+                            'Account deletion cancelled successfully. Glad to have you back!');
 
-                        if (!isOK) return;
-                        await supabase.auth.signOut(); // Sign out the user
-                        if (!context.mounted) return;
-                        Navigator.of(context).pushAndRemoveUntil(
-                          LoginPage.route(),
-                          (route) => false,
-                        );
-                      }
-                    },
-                    child: persoRowWithIcon(
-                      Icons.cancel,
-                      'Cancel Deletion',
-                      color: Colors.orange,
-                    ),
-                  ),
-
-                /// Button to close the dialog
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                  },
-                  child: Row(
-                    children: [
-                      Icon(iconSuccessfulOperation,
-                          size: iconSizeMedium, color: Colors.green),
-                      formSpacer3,
-                      Text('Ok', style: TextStyle(fontSize: fontSizeMedium)),
-                    ],
-                  ),
+                    if (!isOK) return;
+                    await supabase.auth.signOut(); // Sign out the user
+                    if (!context.mounted) return;
+                    Navigator.of(context).pushAndRemoveUntil(
+                      LoginPage.route(),
+                      (route) => false,
+                    );
+                  }
+                },
+                child: persoRowWithIcon(
+                  Icons.cancel,
+                  'Cancel Deletion',
+                  color: Colors.orange,
                 ),
-              ],
+              ),
+
+            /// Button to close the dialog
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(iconSuccessfulOperation,
+                      size: iconSizeMedium, color: Colors.green),
+                  formSpacer3,
+                  Text('Ok', style: TextStyle(fontSize: fontSizeMedium)),
+                ],
+              ),
             ),
           ],
         );

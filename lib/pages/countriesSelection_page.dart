@@ -26,7 +26,6 @@ class _CountriesSelectionPageState extends State<CountriesSelectionPage> {
   late final Future<List<Country>> _countries;
   bool _isSearching = false;
   String _searchQuery = '';
-  List<Country> _filteredCountries = [];
   String? _selectedContinent;
 
   @override
@@ -56,17 +55,12 @@ class _CountriesSelectionPageState extends State<CountriesSelectionPage> {
   }
 
   List<Country> _filterCountries(List<Country> countries) {
-    if (_searchQuery.isEmpty) {
-      return countries;
-    }
-    List<Country> filteredCountries = countries
+    final query = _searchQuery.trim().toLowerCase();
+    return countries
         .where((country) =>
-            country.name.toLowerCase().contains(_searchQuery.toLowerCase()))
+            country.name.toLowerCase().contains(query) ||
+            (country.localName?.toLowerCase().contains(query) ?? false))
         .toList();
-    if (filteredCountries.isEmpty) {
-      return countries;
-    }
-    return filteredCountries;
   }
 
   @override
@@ -80,12 +74,12 @@ class _CountriesSelectionPageState extends State<CountriesSelectionPage> {
           return loadingCircularAndText('Loading countries...');
         } else {
           List<Country> countries = snapshot.data!;
-          _filteredCountries = _filterCountries(countries);
+          final filteredCountries = _filterCountries(countries);
 
           // Group and sort countries by continent, ensuring 'Others' is last
           Map<String, List<Country>> countriesByContinent = (() {
             Map<String, List<Country>> countriesByContinent = {};
-            for (Country country in _filteredCountries) {
+            for (Country country in filteredCountries) {
               for (String? continent in country.continents) {
                 if (continent == null ||
                     continent.isEmpty ||
@@ -96,7 +90,6 @@ class _CountriesSelectionPageState extends State<CountriesSelectionPage> {
                 if (!countriesByContinent.containsKey(continent)) {
                   countriesByContinent[continent] = [];
                 }
-                country.selectedContinent = continent;
                 countriesByContinent[continent]!.add(country);
               }
             }
@@ -114,11 +107,13 @@ class _CountriesSelectionPageState extends State<CountriesSelectionPage> {
             };
           })();
 
-          // Check if _selectedContinent is in countriesByContinent.keys
-          if (_selectedContinent == null ||
-              !countriesByContinent.keys.contains(_selectedContinent)) {
-            _selectedContinent = countriesByContinent.keys.first;
-          }
+          // The continent chosen may have no country found by the search
+          final String? continentShown =
+              countriesByContinent.containsKey(_selectedContinent)
+                  ? _selectedContinent
+                  : countriesByContinent.keys.firstOrNull;
+          final List<Country> countriesShown =
+              countriesByContinent[continentShown] ?? [];
 
           return Scaffold(
             appBar: AppBar(
@@ -126,120 +121,103 @@ class _CountriesSelectionPageState extends State<CountriesSelectionPage> {
                   ? TextField(
                       onChanged: _updateSearchQuery,
                       autofocus: true,
-                      style: TextStyle(fontSize: fontSizeLarge),
+                      style: TextStyle(fontSize: fontSizeMedium),
                       decoration: InputDecoration(
                         hintText: 'Search countries...',
                         border: InputBorder.none,
                       ),
                     )
-                  : Tooltip(
-                      message: 'Click to Search',
-                      child: InkWell(
-                        onTap: () {
-                          _startSearch();
-                        },
-                        child: Text('Countries',
-                            style: TextStyle(fontSize: fontSizeLarge)),
-                      ),
-                    ),
+                  : const Text('Countries'),
               actions: [
                 _isSearching
                     ? IconButton(
                         tooltip: 'Clear Search',
                         icon: Icon(Icons.clear,
-                            size: iconSizeLarge, color: Colors.red),
+                            size: iconSizeMedium, color: Colors.red),
                         onPressed: _stopSearch,
                       )
                     : IconButton(
                         tooltip: 'Search Countries',
                         icon: Icon(Icons.search,
-                            size: iconSizeLarge, color: Colors.green),
+                            size: iconSizeMedium, color: Colors.green),
                         onPressed: _startSearch,
                       ),
               ],
             ),
             drawer: const AppDrawer(),
             body: MaxWidthContainer(
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(6.0),
-                    child: DropdownButton<String>(
-                      value: _selectedContinent,
-                      onChanged: (String? newValue) {
-                        setState(() {
-                          _selectedContinent = newValue;
-                        });
-                      },
-                      items: countriesByContinent.keys
-                          .map<DropdownMenuItem<String>>((String continent) {
-                        return DropdownMenuItem<String>(
-                          value: continent,
-                          child: Row(
-                            children: [
-                              Icon(Icons.flag,
-                                  size: iconSizeMedium,
-                                  color: continent == 'Others'
-                                      ? Colors.red
-                                      : Colors.green),
-                              SizedBox(width: 8),
-                              Text(
-                                  '$continent (${countriesByContinent[continent]!.length})',
-                                  style: TextStyle(fontSize: fontSizeMedium)),
-                            ],
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                  Expanded(
-                    child: ListView.builder(
-                      itemCount:
-                          countriesByContinent[_selectedContinent]!.length,
-                      itemBuilder: (context, index) {
-                        final Country country =
-                            countriesByContinent[_selectedContinent]![index];
-                        return ListTile(
-                          leading: CountryFlagWidget(countryCode: country.iso2),
-                          title: Text(country.name,
-                              style: TextStyle(
-                                  fontSize: fontSizeMedium,
-                                  fontWeight: FontWeight.bold)),
-                          subtitle: Row(
-                            children: [
-                              if (country.localName == null)
-                                Text(
-                                    'No local name found, please tell us what you call your country !',
-                                    style: TextStyle(
-                                      fontSize: fontSizeSmall,
-                                      fontStyle: FontStyle.italic,
-                                      color: Colors.red,
-                                    )),
-                              if (country.localName != null)
-                                Text(
-                                  country.localName!,
-                                  style: TextStyle(
-                                    fontSize: fontSizeSmall,
-                                    fontStyle: FontStyle.italic,
-                                    color: Colors.blueGrey,
-                                  ),
+              child: continentShown == null
+                  ? Center(
+                      child: Text('No country found',
+                          style: TextStyle(fontSize: fontSizeMedium)))
+                  : Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(6.0),
+                          child: DropdownButton<String>(
+                            value: continentShown,
+                            onChanged: (String? newValue) {
+                              setState(() {
+                                _selectedContinent = newValue;
+                              });
+                            },
+                            items: countriesByContinent.keys
+                                .map<DropdownMenuItem<String>>(
+                                    (String continent) {
+                              return DropdownMenuItem<String>(
+                                value: continent,
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.flag,
+                                        size: iconSizeMedium,
+                                        color: continent == 'Others'
+                                            ? Colors.red
+                                            : Colors.green),
+                                    SizedBox(width: 8),
+                                    Text(
+                                        '$continent (${countriesByContinent[continent]!.length})',
+                                        style: TextStyle(
+                                            fontSize: fontSizeMedium)),
+                                  ],
                                 ),
-                            ],
+                              );
+                            }).toList(),
                           ),
-                          onTap: () {
-                            if (country.selectedContinent == 'Others') {
-                              context.showSnackBarError(
-                                  'Cannot select country from continent "Others"');
-                              return;
-                            }
-                            Navigator.pop(context, country);
-                          },
-                        );
-                      },
+                        ),
+                        Expanded(
+                          child: ListView.builder(
+                            itemCount: countriesShown.length,
+                            itemBuilder: (context, index) {
+                              final Country country = countriesShown[index];
+                              return ListTile(
+                                leading: CountryFlagWidget(
+                                    countryCode: country.iso2),
+                                title: Text(country.name,
+                                    style: TextStyle(
+                                        fontSize: fontSizeMedium,
+                                        fontWeight: FontWeight.bold)),
+                                subtitle: country.localName == null
+                                    ? null
+                                    : Text(
+                                        country.localName!,
+                                        style: styleItalicBlueGrey.copyWith(
+                                            fontSize: fontSizeSmall),
+                                      ),
+                                onTap: () {
+                                  if (continentShown == 'Others') {
+                                    context.showSnackBarError(
+                                        'Cannot select country from continent "Others"');
+                                    return;
+                                  }
+                                  country.selectedContinent = continentShown;
+                                  Navigator.pop(context, country);
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
             ),
           );
         }

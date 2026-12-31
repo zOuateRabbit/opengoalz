@@ -65,17 +65,7 @@ class _PlayerNotesDialogBoxState extends State<PlayerNotesDialogBox> {
   String? _validateNotes() {
     _isSmallNotesValid = false;
 
-    // if (_smallNotesController.text.isEmpty) {
-    //   _smallNotes = '';
-    //   _isSmallNotesValid = true;
-    //   return null; // Allow empty input as valid
-    // }
-
     _smallNotes = _smallNotesController.text;
-
-    // if (_smallNotes == widget.player.notesSmall) {
-    //   return 'Small Notes are alrea is already ${widget.player.shirtNumber}';
-    // }
 
     if (_smallNotes.length > 6) {
       _smallNotes = '';
@@ -108,7 +98,7 @@ class _PlayerNotesDialogBoxState extends State<PlayerNotesDialogBox> {
           },
           matchCriteria: {'id': widget.player.id},
           messageSuccess:
-              'Successfully changed the notes ${widget.player.getPlayerNameString()}');
+              'Successfully changed the notes on ${widget.player.getPlayerNameString()}');
 
       if (!mounted) return;
       if (isOK) Navigator.of(context).pop();
@@ -153,11 +143,11 @@ class _PlayerNotesDialogBoxState extends State<PlayerNotesDialogBox> {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         return AlertDialog(
-          title: Row(
+          title: Wrap(
+            spacing: 6,
             children: [
+              const Text('Notes on'),
               PlayerNameTooltip(player: widget.player),
-              Spacer(),
-              Text('Notes'),
             ],
           ),
           content: SingleChildScrollView(
@@ -185,7 +175,6 @@ class _PlayerNotesDialogBoxState extends State<PlayerNotesDialogBox> {
                       title: TextFormField(
                         controller: _smallNotesController,
                         readOnly: !_isManager,
-                        keyboardType: TextInputType.number,
                         decoration: InputDecoration(
                           labelText: 'Small Notes (6 characters max)',
                           border: OutlineInputBorder(),
@@ -222,45 +211,39 @@ class _PlayerNotesDialogBoxState extends State<PlayerNotesDialogBox> {
             ),
           ),
           actions: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                  },
-                  child: persoCancelRow(),
-                ),
-                if (_isNotesModified())
-                  TextButton(
-                    onPressed: () {
-                      initControlers();
-                    },
-                    child: Row(
-                      children: [
-                        Icon(Icons.delete, color: Colors.red),
-                        formSpacer3,
-                        Text('Reset'),
-                      ],
-                    ),
-                  ),
-                if (_isNotesModified())
-                  if (_isSmallNotesValid)
-                    TextButton(
-                      onPressed: _onEnterPressed,
-                      child: Row(
-                        children: [
-                          Icon(iconSuccessfulOperation, color: Colors.green),
-                          formSpacer3,
-                          Text('Update notes on '),
-                          PlayerNameTooltip(
-                            player: widget.player,
-                          ),
-                        ],
-                      ),
-                    ),
-              ],
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: persoCancelRow(),
             ),
+            if (_isNotesModified())
+              TextButton(
+                onPressed: () {
+                  initControlers();
+                },
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.delete, color: Colors.red),
+                    formSpacer3,
+                    Text('Reset'),
+                  ],
+                ),
+              ),
+            if (_isNotesModified())
+              if (_isSmallNotesValid)
+                TextButton(
+                  onPressed: _onEnterPressed,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(iconSuccessfulOperation, color: Colors.green),
+                      formSpacer3,
+                      Text('Save'),
+                    ],
+                  ),
+                ),
           ],
         );
       },

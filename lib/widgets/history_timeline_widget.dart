@@ -39,20 +39,17 @@ Widget historyTimelineWidget(BuildContext context, List<Map> listDataHistory,
           endChild: ListTile(
               // leading: Icon(iconHistory,
               //     color: Colors.green, size: iconSizeMedium),
-              title: DefaultTextStyle(
-                style: TextStyle(
-                  fontSize: fontSizeMedium,
-                  color: Colors.white,
-                ),
-                child: RichText(
-                  text: stringParser(
-                      context, history['description'] ?? 'No description'),
-                ),
+              title: Text.rich(
+                stringParser(
+                    context, history['description'] ?? 'No description'),
+                style: TextStyle(fontSize: fontSizeMedium),
               ),
-              subtitle: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              subtitle: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.spaceBetween,
                 children: [
                   Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         iconCalendar,
@@ -69,6 +66,7 @@ Widget historyTimelineWidget(BuildContext context, List<Map> listDataHistory,
                   ),
                   if (dateStart != null && multiverseSpeed != null)
                     Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           iconAge,

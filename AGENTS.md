@@ -47,6 +47,28 @@ flutter analyze --no-fatal-infos
 flutter test
 ```
 
+`test/pages/` opens every page and tab with sample data
+(`test/sample_server.dart`), on a phone in dark and on a computer in light:
+nothing may overflow or crash. A new page goes in the list of `all_pages.dart`.
+To look at them: `PICTURES=<folder> flutter test test/pages` (the folder must
+exist; shadows are black in these pictures, not in the app).
+
+## User interface
+
+- Colours, app bar, dialogs and tabs come from `lib/app_theme.dart`: no fixed
+  black, white or grey in a page, it would not be readable in one of the themes.
+- In a page: `PageTitle` (title and club on two lines), `MaxWidthContainer`,
+  `ErrorWithBackButton` when the whole page failed, `ErrorTextWidget` inside it.
+- On a card: `SmallIconButton`, always with a tooltip.
+- A long text in a `Row` goes in `Expanded` or `Flexible`. `Text.rich` and
+  `DefaultTextStyle.merge`, not `RichText` and `DefaultTextStyle`: these lose the font.
+- What loads inside a `ListTile` has its final height from the start: the
+  border of the tile does not follow.
+- Buttons of a dialog go directly in `actions`, not in a `Row`. The dialog is
+  closed only when `operationInDB` returned true.
+- Controllers belong to a `State`, which disposes them, not to `build`.
+- The game says "line-up"; the code and the database say `teamcomp`.
+
 ## SQL tests
 
 Each file in `tests/security/`, and the ones of `tests/` below, makes its
@@ -76,7 +98,7 @@ In `tests/`: `test_transfer_winner.sql`, `test_first_club_free.sql`,
 2. Other bugs: ✅ transfer winner and bid refunds, ✅ chat names,
    ✅ login with a hyphen in the email's domain, ✅ forgotten password
 3. ✅ Dart format, lint and tests, run on every push. Later: the minor lint
-   remarks (110), mostly file and class names
+   remarks (about 100), mostly file and class names
 4. ✅ Live subscriptions: opened once, and closed. In `build`, use `LiveBuilder`,
    never `supabase...stream()` directly
    A page loads with one joined request in a service (`club_service.dart`,

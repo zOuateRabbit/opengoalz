@@ -86,12 +86,15 @@ class _TeamCompTabState extends State<TeamCompTab> {
                 color: Colors.green,
                 size: iconSizeMedium,
               ),
-              subtitle: Text(selectedTeamcomp.description,
-                  style: styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall)),
+              subtitle: selectedTeamcomp.description.isEmpty
+                  ? null
+                  : Text(selectedTeamcomp.description,
+                      style: styleItalicBlueGrey.copyWith(
+                          fontSize: fontSizeSmall)),
               trailing: selectedTeamcomp.isPlayed
                   ? null
                   : Tooltip(
-                      message: 'More teamcomps options',
+                      message: 'More line-up options',
                       child: IconButton(
                           icon: Icon(Icons.more_vert, color: Colors.green),
                           onPressed: () {
@@ -178,12 +181,12 @@ class _TeamCompTabState extends State<TeamCompTab> {
                                             shapePersoRoundedBorder(Colors.red),
                                         title: Text('Remove all'),
                                         subtitle: Text(
-                                            'Remove all players from the teamcomp',
+                                            'Remove all players from the line-up',
                                             style: styleItalicBlueGrey),
                                         onTap: () async {
                                           bool confirm = await context
                                               .showConfirmationDialog(
-                                                  'Are you sure you want to remove all players from the teamcomp?');
+                                                  'Are you sure you want to remove all players from the line-up?');
 
                                           if (!confirm) return;
                                           if (!context.mounted) return;
@@ -197,7 +200,7 @@ class _TeamCompTabState extends State<TeamCompTab> {
                                               'inp_season_number': -999
                                             },
                                             messageSuccess:
-                                                'The teamcomp has successfully been cleaned',
+                                                'The line-up has successfully been cleaned',
                                           ); // Use index to modify id
 
                                           if (!context.mounted) return;
@@ -212,12 +215,12 @@ class _TeamCompTabState extends State<TeamCompTab> {
                                           title: Text(
                                               'Apply default ${index + 1} teamcomp'),
                                           subtitle: Text(
-                                              'Apply the default ${index + 1} teamcomp to this teamcomp',
+                                              'Apply the default ${index + 1} teamcomp to this line-up',
                                               style: styleItalicBlueGrey),
                                           onTap: () async {
                                             bool confirm = await context
                                                 .showConfirmationDialog(
-                                                    'Are you sure you want to apply the default ${index + 1} teamcomp to this teamcomp ?');
+                                                    'Are you sure you want to apply the default ${index + 1} teamcomp to this line-up ?');
 
                                             if (!confirm) return;
                                             if (!context.mounted) return;
@@ -231,7 +234,7 @@ class _TeamCompTabState extends State<TeamCompTab> {
                                                 'inp_week_number': index + 1
                                               },
                                               messageSuccess:
-                                                  'The teamcomp has successfully been applied',
+                                                  'The line-up has successfully been applied',
                                             ); // Use index to modify id
                                             if (!context.mounted) return;
                                             Navigator.pop(context);
@@ -245,83 +248,18 @@ class _TeamCompTabState extends State<TeamCompTab> {
                             );
                           }),
                     ),
-              onTap: () async {
-                showDialog(
-                  context: context,
-                  builder: (BuildContext context) {
-                    String inputName = '';
-                    String inputDescription = '';
-                    return AlertDialog(
-                      title: const Text('Change Teamcomp'),
-                      content: SingleChildScrollView(
-                        child: Column(
-                          children: [
-                            TextField(
-                              onChanged: (valueName) {
-                                inputName = valueName;
-                              },
-                              decoration: const InputDecoration(
-                                  hintText: "Enter the new name"),
-                            ),
-                            TextField(
-                              onChanged: (valueDescription) {
-                                inputDescription = valueDescription;
-                              },
-                              decoration: const InputDecoration(
-                                  hintText: "Enter the new description"),
-                            ),
-                          ],
-                        ),
+              onTap: selectedTeamcomp.isPlayed
+                  ? null
+                  : () => showDialog(
+                        context: context,
+                        builder: (context) =>
+                            _RenameTeamCompDialog(teamcomp: selectedTeamcomp),
                       ),
-                      actions: <Widget>[
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            TextButton(
-                              child: persoCancelRow(),
-                              onPressed: () {
-                                Navigator.of(context).pop();
-                              },
-                            ),
-                            TextButton(
-                              child: Row(
-                                children: [
-                                  Icon(iconSuccessfulOperation,
-                                      color: Colors.green),
-                                  formSpacer3,
-                                  const Text('Submit'),
-                                ],
-                              ),
-                              onPressed: () async {
-                                await operationInDB(
-                                    context, 'UPDATE', 'games_teamcomp',
-                                    data: {
-                                      'name': inputName,
-                                      'description': inputDescription
-                                    },
-                                    matchCriteria: {'id': selectedTeamcomp.id},
-                                    messageSuccess:
-                                        'Successfully updated the teamcomp');
-
-                                if (!context.mounted) return;
-                                Navigator.of(context).pop();
-                              },
-                            ),
-                          ],
-                        ),
-                      ],
-                    );
-                  },
-                );
-              },
-              // trailing: IconButton(iconDetails),
             ),
             formSpacer12, // Add spacing between rows
             _getStartingTeam(context, selectedTeamcomp, width),
-            // Text('_getStartingTeam(context, width)'),
             formSpacer12, // Add spacing between rows
             _getSubstitutes(context, selectedTeamcomp, width)
-            // Text('getSubstitutes(context, width)')
           ],
         ),
       ),
@@ -494,6 +432,77 @@ class _TeamCompTabState extends State<TeamCompTab> {
                     selectedTeamcomp.getPlayerMapByName('Sub 7'),
                 teamComp: selectedTeamcomp),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Changes the name and the description of a line-up
+class _RenameTeamCompDialog extends StatefulWidget {
+  const _RenameTeamCompDialog({required this.teamcomp});
+
+  final TeamComp teamcomp;
+
+  @override
+  State<_RenameTeamCompDialog> createState() => _RenameTeamCompDialogState();
+}
+
+class _RenameTeamCompDialogState extends State<_RenameTeamCompDialog> {
+  late final _nameController =
+      TextEditingController(text: widget.teamcomp.name);
+  late final _descriptionController =
+      TextEditingController(text: widget.teamcomp.description);
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final name = _nameController.text.trim();
+    if (name.isEmpty) return;
+    final isOk = await operationInDB(context, 'UPDATE', 'games_teamcomp',
+        data: {
+          'name': name,
+          'description': _descriptionController.text.trim(),
+        },
+        matchCriteria: {'id': widget.teamcomp.id},
+        messageSuccess: 'The line-up is updated');
+    if (isOk && mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      scrollable: true,
+      title: const Text('Name of the line-up'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _nameController,
+            autofocus: true,
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(labelText: 'Name'),
+          ),
+          formSpacer6,
+          TextField(
+            controller: _descriptionController,
+            decoration: const InputDecoration(labelText: 'Description'),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: persoCancelRow(),
+        ),
+        TextButton(
+          onPressed: _nameController.text.trim().isEmpty ? null : _submit,
+          child: persoValidRow('Save'),
         ),
       ],
     );

@@ -7,6 +7,7 @@ import 'package:opengoalz/models/gameWeights.dart';
 import 'package:opengoalz/widgets/graph_widget.dart';
 import 'package:opengoalz/widgets/error_with_back_button.dart';
 
+import '../club/class/club.dart';
 import '../club/class/club_widgets.dart';
 
 Widget gameStatsWidget(Game game) {
@@ -19,68 +20,87 @@ Widget gameStatsWidget(Game game) {
       } else if (snapshot.hasError) {
         return ErrorWithBackButton(errorMessage: snapshot.error.toString());
       } else if (!snapshot.hasData) {
-        return ErrorWithBackButton(errorMessage: 'No game stats available');
+        return const SizedBox.shrink();
       } else {
         final List<GameStat> gameStats = snapshot.data as List<GameStat>;
-        return Column(
+        if (gameStats.isEmpty) {
+          return Center(
+            child: Text('No statistics for this game',
+                style: TextStyle(fontSize: fontSizeMedium)),
+          );
+        }
+        Widget clubName(Club club) =>
+            Expanded(flex: 2, child: getClubNameClickable(context, club));
+
+        return ListView(
           children: [
-            DataTable(
-              columns: [
-                DataColumn(
-                    label: Text('Weights',
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: fontSizeLarge,
-                            decoration: TextDecoration.underline))),
-                DataColumn(label: getClubNameClickable(context, game.leftClub)),
-                DataColumn(
-                    label: getClubNameClickable(context, game.rightClub)),
-              ],
-              rows: [
-                _buildDataRow(
-                    context,
-                    'Left Defense',
-                    gameStats,
-                    (stat) => stat.weightsLeft.leftDefense,
-                    (stat) => stat.weightsRight.leftDefense),
-                _buildDataRow(
-                    context,
-                    'Central Defense',
-                    gameStats,
-                    (stat) => stat.weightsLeft.centralDefense,
-                    (stat) => stat.weightsRight.centralDefense),
-                _buildDataRow(
-                    context,
-                    'Right Defense',
-                    gameStats,
-                    (stat) => stat.weightsLeft.rightDefense,
-                    (stat) => stat.weightsRight.rightDefense),
-                _buildDataRow(
-                    context,
-                    'Midfield',
-                    gameStats,
-                    (stat) => stat.weightsLeft.midfield,
-                    (stat) => stat.weightsRight.midfield),
-                _buildDataRow(
-                    context,
-                    'Left Attack',
-                    gameStats,
-                    (stat) => stat.weightsLeft.leftAttack,
-                    (stat) => stat.weightsRight.leftAttack),
-                _buildDataRow(
-                    context,
-                    'Central Attack',
-                    gameStats,
-                    (stat) => stat.weightsLeft.centralAttack,
-                    (stat) => stat.weightsRight.centralAttack),
-                _buildDataRow(
-                    context,
-                    'Right Attack',
-                    gameStats,
-                    (stat) => stat.weightsLeft.rightAttack,
-                    (stat) => stat.weightsRight.rightAttack),
-              ],
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                'Average strength of the teams during the game, tap a line to see it minute by minute',
+                style: styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall),
+              ),
             ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: [
+                  const Expanded(flex: 2, child: SizedBox()),
+                  clubName(game.leftClub),
+                  formSpacer6,
+                  clubName(game.rightClub),
+                ],
+              ),
+            ),
+            _buildDataRow(
+                context,
+                game,
+                'Left Defense',
+                gameStats,
+                (stat) => stat.weightsLeft.leftDefense,
+                (stat) => stat.weightsRight.leftDefense),
+            _buildDataRow(
+                context,
+                game,
+                'Central Defense',
+                gameStats,
+                (stat) => stat.weightsLeft.centralDefense,
+                (stat) => stat.weightsRight.centralDefense),
+            _buildDataRow(
+                context,
+                game,
+                'Right Defense',
+                gameStats,
+                (stat) => stat.weightsLeft.rightDefense,
+                (stat) => stat.weightsRight.rightDefense),
+            _buildDataRow(
+                context,
+                game,
+                'Midfield',
+                gameStats,
+                (stat) => stat.weightsLeft.midfield,
+                (stat) => stat.weightsRight.midfield),
+            _buildDataRow(
+                context,
+                game,
+                'Left Attack',
+                gameStats,
+                (stat) => stat.weightsLeft.leftAttack,
+                (stat) => stat.weightsRight.leftAttack),
+            _buildDataRow(
+                context,
+                game,
+                'Central Attack',
+                gameStats,
+                (stat) => stat.weightsLeft.centralAttack,
+                (stat) => stat.weightsRight.centralAttack),
+            _buildDataRow(
+                context,
+                game,
+                'Right Attack',
+                gameStats,
+                (stat) => stat.weightsLeft.rightAttack,
+                (stat) => stat.weightsRight.rightAttack),
           ],
         );
       }
@@ -88,73 +108,50 @@ Widget gameStatsWidget(Game game) {
   );
 }
 
-DataRow _buildDataRow(
+Widget _buildDataRow(
     BuildContext context,
+    Game game,
     String title,
     List<GameStat> gameStats,
     double Function(GameStat) leftValue,
     double Function(GameStat) rightValue) {
-  return DataRow(cells: [
-    DataCell(
-      InkWell(
-        onTap: () {
-          _showChartDialog(
-            context,
-            title,
-            [
-              gameStats.map(leftValue).toList(),
-              gameStats.map(rightValue).toList(),
-            ],
-          );
-        },
-        child: Text(title,
-            style: TextStyle(
-                fontSize: fontSizeMedium,
-                decoration: TextDecoration.underline)),
-      ),
-    ),
-    DataCell(_getDataCellRow(
-        context, title, gameStats.map(leftValue).toList(), Colors.blue)),
-    DataCell(_getDataCellRow(
-        context, title, gameStats.map(rightValue).toList(), Colors.red)),
-  ]);
-}
+  final left = gameStats.map(leftValue).toList();
+  final right = gameStats.map(rightValue).toList();
 
-Widget _getDataCellRow(
-    BuildContext context, String title, List<double> data, Color color) {
-  double value = data.reduce((a, b) => a + b) / data.length;
-  return ListTile(
-    contentPadding: EdgeInsets.zero,
-    title: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          value.toStringAsFixed(1),
+  Widget average(List<double> values, Color color) => Expanded(
+        flex: 2,
+        child: Text(
+          (values.reduce((a, b) => a + b) / values.length).toStringAsFixed(1),
           style: TextStyle(
               fontSize: fontSizeMedium,
               fontWeight: FontWeight.bold,
               color: color),
         ),
-      ],
-    ),
-    onTap: () {
-      _showChartDialog(context, title, [data]);
-    },
-  );
-}
-
-void _showChartDialog(
-    BuildContext context, String title, List<List<num>> data) {
-  showDialog(
-    context: context,
-    builder: (BuildContext context) {
-      final chartData = ChartData(
-        title: title,
-        yValues: data,
       );
 
-      return ChartDialogBox(chartData: chartData);
-    },
+  return ListTile(
+    dense: true,
+    title: Row(
+      children: [
+        Expanded(
+            flex: 2,
+            child: Text(title, style: TextStyle(fontSize: fontSizeMedium))),
+        average(left, Colors.blue),
+        formSpacer6,
+        average(right, Colors.red),
+      ],
+    ),
+    onTap: () => showDialog(
+      context: context,
+      builder: (context) => ChartDialogBox(
+        chartData: ChartData(
+          title: title,
+          yValues: [left, right],
+          labels: [game.leftClub.name, game.rightClub.name],
+          typeXAxis: XAxisType.gameMinute,
+        ),
+      ),
+    ),
   );
 }
 

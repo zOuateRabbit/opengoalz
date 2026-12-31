@@ -1,8 +1,9 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:opengoalz/extensionBuildContext.dart';
 import 'package:opengoalz/functions/isValidEmail.dart';
 import 'package:opengoalz/provider_user.dart';
+import 'package:opengoalz/widgets/form_widgets.dart';
 import 'package:opengoalz/widgets/max_width_widget.dart';
 import 'package:provider/provider.dart';
 import 'user_page/user_page.dart';
@@ -27,8 +28,8 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   bool _isLoading = false;
+  bool _isPasswordHidden = true;
   final _inputController = TextEditingController();
-  // final _passwordController = TextEditingController(text: 'defaultPassword');
   final _passwordController = TextEditingController();
 
   @override
@@ -47,6 +48,8 @@ class _LoginPageState extends State<LoginPage> {
     final prefs = await SharedPreferences.getInstance();
     final savedEmail = prefs.getString('emailOrUsername');
     // Older versions also saved usernames
+    // The user may have left the page, or already typed something
+    if (!mounted || _inputController.text.isNotEmpty) return;
     if (savedEmail != null && isValidEmail(savedEmail)) {
       _inputController.text = savedEmail;
     }
@@ -59,6 +62,11 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
+    if (_passwordController.text.isEmpty) {
+      context.showSnackBarError('Please enter your password');
+      return;
+    }
+
     setState(() {
       _isLoading = true;
     });
@@ -68,6 +76,9 @@ class _LoginPageState extends State<LoginPage> {
         email: email,
         password: _passwordController.text,
       );
+
+      // Lets the browser or the phone offer to save the password
+      TextInput.finishAutofillContext();
 
       // Save the email to SharedPreferences
       final prefs = await SharedPreferences.getInstance();
@@ -83,17 +94,16 @@ class _LoginPageState extends State<LoginPage> {
       if (!mounted) return;
       Navigator.of(context)
           .pushAndRemoveUntil(UserPage.route(), (route) => false);
+    } on AuthRetryableFetchException {
+      if (!mounted) return;
+      context.showSnackBarError(
+          'Unable to connect to the server. Check your internet connection.');
     } on AuthException catch (error) {
       if (!mounted) return;
       context.showSnackBarError(error.message);
     } catch (error) {
       if (!mounted) return;
-      if (error is SocketException) {
-        context.showSnackBarError(
-            'Network error: Unable to connect to server. Check your internet connection.');
-      } else {
-        context.showSnackBarError('ERROR: $error');
-      }
+      context.showSnackBarError('Unable to log in: $error');
     }
     if (mounted) {
       setState(() {
@@ -113,37 +123,35 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Center(
-            child: Text(
-          'Welcome to $appName !',
-          style: TextStyle(fontSize: fontSizeLarge),
-        )),
+        title: const Text('Welcome to $appName'),
+        centerTitle: true,
       ),
       body: MaxWidthContainer(
-        child: ListView(
+        child: AutofillGroup(
+            child: ListView(
           padding: formPadding,
           children: [
             Center(
               child: Image.asset(
                 'assets/icon/opengoalz.png',
-                height: iconSizeLarge * 6,
-                width: iconSizeLarge * 6,
+                height: iconSizeLarge * 5,
+                width: iconSizeLarge * 5,
+                semanticLabel: appName,
               ),
             ),
             formSpacer6,
-            Row(
-              children: [
-                Expanded(
-                    child: TextFormField(
-                  controller: _inputController,
-                  decoration: InputDecoration(
-                    labelText: 'Email',
-                    labelStyle: TextStyle(fontSize: fontSizeMedium),
-                  ),
-                  style: TextStyle(fontSize: fontSizeMedium),
-                  keyboardType: TextInputType.emailAddress,
-                )),
-              ],
+            TextFormField(
+              controller: _inputController,
+              decoration: InputDecoration(
+                labelText: 'Email',
+                labelStyle: TextStyle(fontSize: fontSizeMedium),
+                prefixIcon: Icon(Icons.email, size: iconSizeSmall),
+              ),
+              style: TextStyle(fontSize: fontSizeMedium),
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.email],
             ),
             formSpacer6,
             TextFormField(
@@ -151,29 +159,30 @@ class _LoginPageState extends State<LoginPage> {
               decoration: InputDecoration(
                 labelText: 'Password',
                 labelStyle: TextStyle(fontSize: fontSizeMedium),
+                prefixIcon: Icon(Icons.lock, size: iconSizeSmall),
+                suffixIcon: ShowPasswordButton(
+                  isHidden: _isPasswordHidden,
+                  onPressed: () =>
+                      setState(() => _isPasswordHidden = !_isPasswordHidden),
+                ),
               ),
               style: TextStyle(fontSize: fontSizeMedium),
-              obscureText: true,
+              obscureText: _isPasswordHidden,
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.password],
               onFieldSubmitted: (value) {
                 if (!_isLoading) {
                   _signIn();
                 }
               },
             ),
-            formSpacer6,
-            if (_isLoading) const LinearProgressIndicator(),
-            if (!_isLoading)
-              ElevatedButton(
-                onPressed: _isLoading ? null : _signIn,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.login),
-                    formSpacer6,
-                    Text('Login', style: TextStyle(fontSize: fontSizeMedium)),
-                  ],
-                ),
-              ),
+            formSpacer12,
+            LoadingButton(
+              icon: Icons.login,
+              text: 'Log in',
+              isLoading: _isLoading,
+              onPressed: _signIn,
+            ),
             formSpacer6,
             TextButton(
               onPressed: () {
@@ -200,13 +209,13 @@ class _LoginPageState extends State<LoginPage> {
                 children: [
                   const Icon(Icons.lock_open),
                   formSpacer6,
-                  Text('Forgot Password ?',
+                  Text('Forgotten password?',
                       style: TextStyle(fontSize: fontSizeSmall)),
                 ],
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }
