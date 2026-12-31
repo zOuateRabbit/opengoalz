@@ -56,8 +56,7 @@ class _CountryPlayersTabState extends State<CountryPlayersTab> {
             style: styleItalicBlueGrey.copyWith(fontSize: fontSizeSmall),
           ),
           trailing: PlayerSortButton(
-            players: _sortedPlayers,
-            onSort: () => setState(() {}),
+            onSort: (sort) => setState(() => _sortedPlayers.sort(sort.compare)),
           ),
           shape: shapePersoRoundedBorder(),
         ),

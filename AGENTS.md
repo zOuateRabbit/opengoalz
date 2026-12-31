@@ -79,6 +79,8 @@ In `tests/`: `test_transfer_winner.sql`, `test_first_club_free.sql`,
    remarks (110), mostly file and class names
 4. ✅ Live subscriptions: opened once, and closed. In `build`, use `LiveBuilder`,
    never `supabase...stream()` directly
+   To replace the chains of `switchMap` by one request, page by page: the model is
+   the player search (`player_service.dart`, `player_list_controller.dart`)
 5. ✅ Substitutions: ordered in the app, played by the match engine; the clubs
    without a manager make their own
 6. ✅ Two notes on an embodied player: one for the club, one for its user

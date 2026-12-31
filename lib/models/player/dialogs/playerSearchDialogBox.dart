@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:opengoalz/constants.dart';
 import 'package:opengoalz/extensionBuildContext.dart';
 import 'package:opengoalz/models/country.dart';
+import 'package:opengoalz/models/player/services/player_service.dart';
 import 'package:opengoalz/models/playerSearchCriterias.dart';
 import 'package:opengoalz/models/multiverse/multiverse.dart';
 import 'package:opengoalz/pages/countriesSelection_page.dart';
@@ -17,17 +19,41 @@ class playerSearchDialogBox extends StatefulWidget {
 }
 
 class _playerSearchDialogBoxState extends State<playerSearchDialogBox> {
-  PlayerSearchCriterias playerSearchCriterias = PlayerSearchCriterias();
+  /// A copy: the page keeps its own criterias until the search
+  late final PlayerSearchCriterias playerSearchCriterias =
+      widget.inputPlayerSearchCriterias.copy();
+  final _playerService = PlayerService();
+  late Future<int> _numberPlayers;
+  Timer? _countTimer;
 
   @override
   void initState() {
     super.initState();
-    playerSearchCriterias = widget.inputPlayerSearchCriterias;
+    _countPlayers();
 
-    // Set the default multiverse and update the UI once it's set
-    playerSearchCriterias.setDefaultMultiverse(context).then((_) {
-      setState(() {});
-    });
+    if (playerSearchCriterias.multiverse == null) {
+      playerSearchCriterias.setDefaultMultiverse(context).then((_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _countTimer?.cancel();
+    super.dispose();
+  }
+
+  void _countPlayers() =>
+      _numberPlayers = _playerService.countPlayers(playerSearchCriterias);
+
+  /// The criterias changed: counts the players again, once they stop changing
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _countTimer?.cancel();
+    _countTimer = Timer(
+        const Duration(milliseconds: 400), () => super.setState(_countPlayers));
   }
 
   @override
@@ -572,27 +598,17 @@ class _playerSearchDialogBoxState extends State<playerSearchDialogBox> {
                   child: persoCancelRow(),
                 ),
               ),
-              FutureBuilder<List<int>>(
-                future: playerSearchCriterias.fetchPlayerIds(),
+              FutureBuilder<int>(
+                future: _numberPlayers,
                 builder: (context, snapshot) {
-                  bool tooManyResults =
-                      snapshot.hasData && snapshot.data!.length > 999;
                   return TextButton(
                     onPressed: () {
-                      if (tooManyResults) {
-                        context.showSnackBarError(
-                            'Too many results. Please add more filters to narrow down the search.');
-                        return;
-                      }
-
                       // Check if all the required fields are filled
                       if (playerSearchCriterias.multiverse == null) {
                         context.showSnackBarError(
                             'No multiverse selected, cannot search players');
                         return;
                       }
-
-                      // playerSearchCriterias.fetchPlayerIds();
 
                       Navigator.of(context).pop(playerSearchCriterias);
                     },
@@ -612,28 +628,19 @@ class _playerSearchDialogBoxState extends State<playerSearchDialogBox> {
                           ),
                         ] else if (snapshot.hasData) ...[
                           Tooltip(
-                            message: tooManyResults
-                                ? 'Too many results. Please add more filters to narrow down the search.'
-                                : 'Search for players',
+                            message: 'Search for players',
                             child: Row(
                               children: [
                                 Icon(Icons.person_search,
-                                    size: iconSizeMedium,
-                                    color: tooManyResults
-                                        ? Colors.red
-                                        : Colors.green),
+                                    size: iconSizeMedium, color: Colors.green),
                                 formSpacer3,
                                 Text('Search ',
                                     style: TextStyle(fontSize: fontSizeMedium)),
                                 Text(
-                                  tooManyResults
-                                      ? '999+'
-                                      : snapshot.data!.length.toString(),
+                                  snapshot.data!.toString(),
                                   style: TextStyle(
                                     fontSize: fontSizeMedium,
-                                    color: tooManyResults
-                                        ? Colors.red
-                                        : Colors.green,
+                                    color: Colors.green,
                                   ),
                                 ),
                                 Text(' Players',

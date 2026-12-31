@@ -7,6 +7,8 @@ import 'package:opengoalz/models/country.dart';
 import 'package:opengoalz/models/multiverse/multiverse.dart';
 import 'package:opengoalz/provider_user.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show PostgrestFilterBuilder;
 
 class PlayerSearchCriterias {
   List<int>? idPlayer;
@@ -57,20 +59,25 @@ class PlayerSearchCriterias {
               'teamwork': null,
             };
 
-  Map<String, dynamic> toMap() {
-    return {
-      'id_player': idPlayer,
-      'id_club': idClub,
-      if (multiverse != null) 'id_multiverse': multiverse!.id,
-      'id_country': countries.map((country) => country.id).toList(),
-      'min_age': selectedMinAge,
-      'max_age': selectedMaxAge,
-      // if (selectedStatus != null) 'selected_status': selectedStatus,
-      if (stats.isNotEmpty) 'selected_stats': stats,
-      if (firstName != null) 'first_name': firstName,
-      if (lastName != null) 'last_name': lastName,
-    };
-  }
+  /// To change the criterias without touching these ones
+  PlayerSearchCriterias copy() => PlayerSearchCriterias(
+        idPlayer: idPlayer,
+        idPlayerRemove: idPlayerRemove,
+        idClub: idClub,
+        multiverse: multiverse,
+        onTransferList: onTransferList,
+        retired: retired,
+        firstName: firstName,
+        lastName: lastName,
+        stats: Map.of(stats),
+      )
+        ..countries = List.of(countries)
+        ..defaultMinAge = defaultMinAge
+        ..defaultMaxAge = defaultMaxAge
+        ..selectedMinAge = selectedMinAge
+        ..selectedMaxAge = selectedMaxAge
+        ..minDateBirth = minDateBirth
+        ..maxDateBirth = maxDateBirth;
 
   Future<void> setDefaultMultiverse(BuildContext context) async {
     final selectedClub =
@@ -234,10 +241,8 @@ class PlayerSearchCriterias {
     );
   }
 
-  Future<List<int>> fetchPlayerIds() async {
-    // Build the query
-    var query = supabase.from('players').select('id');
-
+  /// Adds the filters to a request on the players
+  PostgrestFilterBuilder<T> applyTo<T>(PostgrestFilterBuilder<T> query) {
     // Apply filters based on the criteria
     if (idPlayer != null && idPlayer!.isNotEmpty) {
       query = query.inFilter('id', idPlayer!);
@@ -295,12 +300,6 @@ class PlayerSearchCriterias {
       }
     }
 
-    // Fetch the data from the database
-    final data = await query; // Now query includes the filter if it was applied
-
-    // Extract the IDs and add them to the playerIds list
-    List<int> playerIds = (data).map((item) => item['id'] as int).toList();
-
-    return playerIds;
+    return query;
   }
 }
