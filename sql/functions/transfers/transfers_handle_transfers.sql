@@ -59,13 +59,13 @@ BEGIN
         motivation = motivation - 5.0 * random()
     FROM temp_player_bids
     WHERE players.id = temp_player_bids.id
-        AND temp_player_bids.transfer_status = 'Free Player'
+        AND temp_player_bids.id_club IS NULL
         AND temp_player_bids.bid_count = 0;
 
     -- Loop over each player that needs to be handled
     FOR rec_player IN (
         SELECT * FROM temp_player_bids
-        WHERE NOT (transfer_status = 'Free Player' AND bid_count = 0)
+        WHERE NOT (id_club IS NULL AND bid_count = 0)
     ) LOOP
 
         -- Process each player and their bids
@@ -73,8 +73,7 @@ BEGIN
 
         IF rec_player.bid_count > 0 THEN
             PERFORM transfers_handle_sold(rec_player);
-        ---- The players without a club and without a bid are in the bulk update above
-        ELSIF rec_player.id_club IS NOT NULL THEN
+        ELSE
             PERFORM transfers_handle_no_bid(rec_player);
         END IF;
 
@@ -94,7 +93,8 @@ BEGIN
         experience = experience / 4.0
     WHERE date_retire IS NULL
     AND id_club IS NULL
-    AND motivation < 10;
+    AND motivation < 10
+    AND (inp_id_multiverse IS NULL OR id_multiverse = ANY(inp_id_multiverse));
 
     -- Drop the temporary table at the end of the function
     DROP TABLE IF EXISTS temp_player_bids;

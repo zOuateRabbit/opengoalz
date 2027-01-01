@@ -85,7 +85,8 @@ In `tests/`: `test_transfer_winner.sql`, `test_first_club_free.sql`,
 `test_retirement.sql`, `test_club_finances.sql`, `test_substitutions.sql`,
 `test_player_count.sql`, `test_unpaid_salary.sql`, `test_clean_data.sql`,
 `test_player_scores.sql`, `test_result_texts.sql`,
-`test_line_up_repair.sql`, `test_cup_schedule.sql` and
+`test_line_up_repair.sql`, `test_cup_schedule.sql`,
+`test_sales_without_bids.sql` and
 `test_new_division.sql` (1 minute).
 `tests/test_main_handle_clubs.sql` is older and depends on a given club.
 
