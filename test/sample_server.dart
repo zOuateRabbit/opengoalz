@@ -437,12 +437,12 @@ Future<void> loadAppFonts(
     String flutterRoot, Future<ByteData> Function(String) read) async {
   final folder = '$flutterRoot/bin/cache/artifacts/material_fonts';
   final roboto = FontLoader('Roboto');
-  for (final style in ['regular', 'medium', 'bold', 'italic', 'bolditalic']) {
-    roboto.addFont(read('$folder/roboto-$style.ttf'));
+  for (final style in ['Regular', 'Medium', 'Bold', 'Italic', 'BoldItalic']) {
+    roboto.addFont(read('$folder/Roboto-$style.ttf'));
   }
   await roboto.load();
   await (FontLoader('MaterialIcons')
-        ..addFont(read('$folder/materialicons-regular.otf')))
+        ..addFont(read('$folder/MaterialIcons-Regular.otf')))
       .load();
 }
 
