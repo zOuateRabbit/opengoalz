@@ -89,6 +89,15 @@ In `tests/`: `test_transfer_winner.sql`, `test_first_club_free.sql`,
 `test_new_division.sql` (1 minute).
 `tests/test_main_handle_clubs.sql` is older and depends on a given club.
 
+Before rewriting `simulate_game_main`, `simulate_game_set_is_played` or
+`transfers_handle_transfers` without changing what they do, run
+`tests/test_same_results.sql` with the new file (25 seconds): it plays the same
+situations with the live and the new version, and compares every table.
+
+```bash
+psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -v new=<file> -f tests/test_same_results.sql
+```
+
 ## Status
 
 1. Database security:
