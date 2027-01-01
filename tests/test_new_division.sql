@@ -95,6 +95,10 @@ BEGIN
         AND up.level = 2 AND up.continent = 'Europe' AND id_games_description IN (211, 212, 311, 312) AND id_club_left IS NOT NULL AND id_club_right IS NOT NULL) <> 8 THEN
         RAISE EXCEPTION 'FAIL: week 10 - the promotion games of the new division have no clubs';
     END IF;
+    IF NOT EXISTS (SELECT 1 FROM clubs_history JOIN clubs ON clubs.id = clubs_history.id_club WHERE clubs.id_multiverse = m.id AND description LIKE '%: Finished % of {Continent:0,%}')
+        OR EXISTS (SELECT 1 FROM clubs_history JOIN clubs ON clubs.id = clubs_history.id_club WHERE clubs.id_multiverse = m.id AND description LIKE '%NOT FOUND%') THEN
+        RAISE EXCEPTION 'FAIL: week 10 - the history of the clubs does not say the continent';
+    END IF;
 END $$;
 
 ROLLBACK TO SAVEPOINT start_of_test;

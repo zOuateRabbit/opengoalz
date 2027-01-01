@@ -81,7 +81,7 @@ BEGIN
 
     ------ Update message and league position for specific games
     ---- Handling of the international cup games (1st place game)
-    IF rec_game.id_games_description = 131 THEN
+    IF rec_game.id_games_description = 14 THEN
 
         -- Send messages
         text_title_winner := text_title_winner || ': International Cup Victory';
@@ -118,17 +118,17 @@ BEGIN
             FROM players
             WHERE players.id_club = rec_game.id_club_overall_loser;
 
-    ------ Handling of the 3rd place game of the international cups
-    ELSEIF rec_game.id_games_description IN (132, 133) THEN
+    ------ Handling of the 3rd and 5th place games of the international cups
+    ELSEIF rec_game.id_games_description IN (15, 16) THEN
         tmp_text1 :=
         CASE
-            WHEN rec_game.id_games_description = 132 THEN '3rd Place game of the '
+            WHEN rec_game.id_games_description = 15 THEN '3rd Place game of the '
             ELSE '5th Place game of the '
         END ||
         CASE
-            WHEN rec_game.league_number = 1 THEN ' Champions International Cup'
-            WHEN rec_game.league_number = 2 THEN ' Seconds International Cup'
-            ELSE ' Thirds International Cup'
+            WHEN rec_game.league_number = 1 THEN 'Champions International Cup'
+            WHEN rec_game.league_number = 2 THEN 'Seconds International Cup'
+            ELSE 'Thirds International Cup'
         END;
 
         -- Send messages
@@ -140,10 +140,10 @@ BEGIN
         ---- Insert into clubs_history table
         INSERT INTO clubs_history (id_club, is_ranking_description, description)
         VALUES (rec_game.id_club_overall_winner, TRUE,
-            'Season ' || rec_game.season_number || ': Finished 3rd of ' || string_parser(inp_entity_type := 'idLeague', inp_id := rec_game.id_league)),
+            'Season ' || rec_game.season_number || ': Finished ' || CASE WHEN rec_game.id_games_description = 15 THEN '3rd' ELSE '5th' END || ' of ' || string_parser(inp_entity_type := 'idLeague', inp_id := rec_game.id_league)),
         (
             rec_game.id_club_overall_loser, TRUE,
-            'Season ' || rec_game.season_number || ': Finished 4th of ' || string_parser(inp_entity_type := 'idLeague', inp_id := rec_game.id_league));
+            'Season ' || rec_game.season_number || ': Finished ' || CASE WHEN rec_game.id_games_description = 15 THEN '4th' ELSE '6th' END || ' of ' || string_parser(inp_entity_type := 'idLeague', inp_id := rec_game.id_league));
 
         ---- Insert into the players_history table for winning club
         INSERT INTO players_history (id_player, id_club, is_ranking_description, description)
@@ -256,10 +256,10 @@ BEGIN
             WHERE id = rec_game.id_club_right;
 
             -- Send messages
-            text_title_winner := text_title_winner || ': BARRAGE2 Defeat => We are demoted...';
-            text_title_loser := text_title_loser || ': BARRAGE2 Victory => We are promoted !';
-            text_message_winner := text_message_winner || '. This overall defeat in the 2nd barrage means that we are relegated to a lower league. It''s a disappointment but we''ll come back stronger next season, I''m sure we can make it !';
-            text_message_loser := text_message_loser || '. This overall victory in the 2nd barrage means that we are promoted to the upper league next season. Congratulations to you and all the players, we made it !';
+            text_title_winner := text_title_winner || ': BARRAGE2 Victory => We are promoted !';
+            text_title_loser := text_title_loser || ': BARRAGE2 Defeat => We are demoted...';
+            text_message_winner := text_message_winner || '. This overall victory in the 2nd barrage means that we are promoted to the upper league next season. Congratulations to you and all the players, we made it !';
+            text_message_loser := text_message_loser || '. This overall defeat in the 2nd barrage means that we are relegated to a lower league. It''s a disappointment but we''ll come back stronger next season, I''m sure we can make it !';
 
         END IF;
 
@@ -308,10 +308,10 @@ BEGIN
             WHERE id = rec_game.id_club_right;
 
             -- Send messages
-            text_title_winner := text_title_winner || ': BARRAGE3 Defeat => We are demoted...';
-            text_title_loser := text_title_loser || ': BARRAGE3 Victory => We are promoted !';
-            text_message_winner := text_message_winner || '. This overall defeat in the 3rd barrage means that we are relegated to a lower league. It''s a disappointment but we''ll come back stronger next season, I''m sure we can make it !';
-            text_message_loser := text_message_loser || '. This overall victory in the 3rd barrage means that we are promoted to the upper league next season. Congratulations to you and all the players, we made it !';
+            text_title_winner := text_title_winner || ': BARRAGE3 Victory => We are promoted !';
+            text_title_loser := text_title_loser || ': BARRAGE3 Defeat => We are demoted...';
+            text_message_winner := text_message_winner || '. This overall victory in the 3rd barrage means that we are promoted to the upper league next season. Congratulations to you and all the players, we made it !';
+            text_message_loser := text_message_loser || '. This overall defeat in the 3rd barrage means that we are relegated to a lower league. It''s a disappointment but we''ll come back stronger next season, I''m sure we can make it !';
 
         END IF; -- End right club won
     END IF; -- End of the handling of the different games

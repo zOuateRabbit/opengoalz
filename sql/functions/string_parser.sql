@@ -10,9 +10,13 @@ DECLARE
 BEGIN
     -- Validate input based on entity type
     CASE inp_entity_type
-        WHEN 'idPlayer', 'idClub', 'idLeague', 'idGame', 'idTeamcomp', 'idCountry', 'Continent' THEN
+        WHEN 'idPlayer', 'idClub', 'idLeague', 'idGame', 'idTeamcomp', 'idCountry' THEN
             IF inp_id IS NULL THEN
                 -- RAISE EXCEPTION 'inp_id must be provided for entity type %', inp_entity_type;
+                RETURN 'NOT FOUND';
+            END IF;
+        WHEN 'Continent' THEN
+            IF inp_text IS NULL THEN
                 RETURN 'NOT FOUND';
             END IF;
         WHEN 'uuidUser' THEN
@@ -38,14 +42,14 @@ BEGIN
             SELECT id::TEXT, 'S' || season_number || 'W' || week_number || ' game' AS name INTO loc_record FROM games WHERE id = inp_id;
             loc_name := COALESCE(inp_text, loc_record.name);
         WHEN 'idTeamcomp' THEN
-            SELECT id::TEXT, 'S' || season_number || 'W'  || week_number || ' teamcomp' AS name INTO loc_record FROM teamcomps WHERE id = inp_id;
+            SELECT id::TEXT, 'S' || season_number || 'W'  || week_number || ' teamcomp' AS name INTO loc_record FROM games_teamcomp WHERE id = inp_id;
             loc_name := COALESCE(inp_text, loc_record.name);
         WHEN 'idCountry' THEN
             SELECT id::TEXT, name INTO loc_record FROM countries WHERE id = inp_id;
             loc_name := COALESCE(inp_text, loc_record.name);
-         WHEN 'Continent' THEN
-            -- Since continents are not stored in a table with IDs, we directly use inp_text as the continent name.
-            RETURN '{' || inp_entity_type || '0,:' || inp_text || '}';
+        WHEN 'Continent' THEN
+            -- Continents have no table: the name is the text, and the id is always 0
+            RETURN '{' || inp_entity_type || ':0,' || inp_text || '}';
         WHEN 'uuidUser' THEN
             SELECT uuid_user::TEXT AS id, username AS name INTO loc_record FROM profiles WHERE uuid_user = inp_uuid_user;
             loc_name := COALESCE(inp_text, loc_record.name);
