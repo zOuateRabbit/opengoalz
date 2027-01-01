@@ -56,6 +56,9 @@ BEGIN
     END IF;
 END $$;
 
+------ What the next games would hide: the leagues of next season, after each result
+CREATE TEMP TABLE promotions (id_game BIGINT, number INT, clubs JSONB);
+
 ------ All the situations
 CREATE FUNCTION pg_temp.play() RETURNS VOID LANGUAGE plpgsql AS $$
 DECLARE
@@ -142,7 +145,11 @@ BEGIN
             score_cumul_with_penalty_left = item.score_l + COALESCE(item.penalty_l, 0) / 1000.0,
             score_cumul_with_penalty_right = item.score_r + COALESCE(item.penalty_r, 0) / 1000.0
         WHERE id = item.id;
+        UPDATE clubs SET pos_league_next_season = NULL, id_league_next_season = id_league
+        WHERE id_multiverse = loc_multiverse AND (pos_league_next_season IS NOT NULL OR id_league_next_season <> id_league);
         PERFORM simulate_game_set_is_played(item.id);
+        INSERT INTO promotions SELECT item.id, item.number, JSONB_AGG(JSONB_BUILD_ARRAY(id, pos_league_next_season, id_league_next_season) ORDER BY id)
+        FROM clubs WHERE id_multiverse = loc_multiverse AND (pos_league_next_season IS NOT NULL OR id_league_next_season <> id_league);
     END LOOP;
 
     ---------- 3. Whole games
@@ -192,7 +199,7 @@ END $$;
 ------ One number for each column, from all the rows written since the start
 CREATE FUNCTION pg_temp.fingerprint() RETURNS JSONB LANGUAGE plpgsql AS $$
 DECLARE
-    got JSONB := '{}';
+    got JSONB := (SELECT JSONB_BUILD_OBJECT('promotions after each game', MD5(STRING_AGG(CONCAT(id_game, ' ', number, clubs), ',' ORDER BY id_game, number))) FROM promotions);
     one JSONB;
     item RECORD;
     rows_left BIGINT;

@@ -98,6 +98,9 @@ situations with the live and the new version, and compares every table.
 psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -v new=<file> -f tests/test_same_results.sql
 ```
 
+Several files: join them in a temporary one. Never give it a migration: its
+`COMMIT` would keep everything.
+
 ## Status
 
 1. Database security:
