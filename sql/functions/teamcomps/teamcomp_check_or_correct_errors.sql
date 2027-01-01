@@ -29,6 +29,19 @@ BEGIN
 
 --RAISE NOTICE '###### 0) array_id_players: %', array_id_players;
 
+    ------ Check the number of players in the 14 starting positions, before any correction:
+    ------ an empty slot filled below is an error too, or the filled slot would not be saved
+    SELECT COUNT(id) INTO loc_count FROM unnest(array_remove(array_id_players[1:14],NULL)) AS id;
+    IF loc_count < 10 THEN
+        text_return := array_append(text_return, 11-loc_count || ' players missing in the starting slots of the teamcomp');
+    ELSIF loc_count = 10 THEN
+        text_return := array_append(text_return, ' 1 player missing in the starting slot of the teamcomp');
+    ELSIF loc_count = 12 THEN
+        text_return := array_append(text_return, ' 1 extra player found in the starting slot of the teamcomp, (12 players instead of 11)');
+    ELSIF loc_count > 12 THEN
+        text_return := array_append(text_return, loc_count - 11 || ' extra players found in the starting slots of the teamcomp, (' || loc_count || ' instead of 11)');
+    END IF;
+
     -- array_id_players := ARRAY[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
     -- array_id_players := ARRAY[1, 2, 3, NULL, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, NULL, NULL, NULL, 18, 19, 20];
 --RAISE NOTICE '0) array_id_players: %', array_id_players;
@@ -233,18 +246,6 @@ BEGIN
         END LOOP;
 
     END IF; -- End if try to correct
-
---RAISE NOTICE 'END Number of players in the 14 starting positions: loc_count= %', loc_count;
-    
-    IF loc_count < 10 THEN
-        text_return := array_append(text_return, 11-loc_count || ' players missing in the starting slots of the teamcomp');
-    ELSIF loc_count = 10 THEN
-        text_return := array_append(text_return, ' 1 player missing in the starting slot of the teamcomp');
-    ELSIF loc_count = 12 THEN
-        text_return := array_append(text_return, ' 1 extra player found in the starting slot of the teamcomp, (12 players instead of 11)');
-    ELSIF loc_count > 12 THEN
-        text_return := array_append(text_return, loc_count - 11 || ' extra players found in the starting slots of the teamcomp, (' || loc_count || ' instead of 11)');
-    END IF;
 
 --RAISE NOTICE '5) array_id_players= %', array_id_players;
 --RAISE NOTICE '###### Errors in teamcomp %: %', inp_id_teamcomp, text_return;

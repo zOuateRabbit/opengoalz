@@ -134,11 +134,13 @@ RAISE NOTICE '### Player is clubless and has no bids, already handled in bulk up
                         date_bid_end = date_trunc('minute', NOW()) + (INTERVAL '1 week' / rec_player.multiverse_speed)
                     WHERE id = rec_player.id;
 
-                    -- Remove the player from the club's teamcomps where he appears
+                    -- Remove the player from the club's teamcomps where he appears (only these:
+                    -- the others are often empty, to use the default one)
                     FOR rec_teamcomp IN (
                         SELECT id FROM games_teamcomp
                         WHERE id_club = rec_player.id_club
-                        AND is_played = FALSE)
+                        AND is_played = FALSE
+                        AND rec_player.id = ANY(teamcomp_fetch_players_id(id)))
                     LOOP
                         PERFORM teamcomp_check_or_correct_errors(
                             inp_id_teamcomp := rec_teamcomp.id,
@@ -264,18 +266,6 @@ RAISE NOTICE '### Player is clubless and has no bids, already handled in bulk up
                     revenues_transfers_done = revenues_transfers_done + rec_player.highest_bid_amount
                     WHERE id = rec_player.id_club;
 
-                -- Remove the player from the club's teamcomps where he appears
-                FOR rec_teamcomp IN (
-                    SELECT id FROM games_teamcomp
-                    WHERE id_club = rec_player.id_club
-                    AND is_played = FALSE)
-                LOOP
-                    PERFORM teamcomp_check_or_correct_errors(
-                        inp_id_teamcomp := rec_teamcomp.id,
-                        inp_bool_try_to_correct := TRUE,
-                        inp_bool_notify_user := FALSE);
-                END LOOP;
-
             END IF;
 
             -- Update the buying club's cash
@@ -312,6 +302,20 @@ RAISE NOTICE '### Player is clubless and has no bids, already handled in bulk up
                 transfer_status = NULL,
                 date_bid_end = NULL
             WHERE id = rec_player.id;
+
+            -- Remove the player from the club's teamcomps where he appears, now that he is in the other one (only these:
+            -- the others are often empty, to use the default one)
+            FOR rec_teamcomp IN (
+                SELECT id FROM games_teamcomp
+                WHERE id_club = rec_player.id_club
+                AND is_played = FALSE
+                AND rec_player.id = ANY(teamcomp_fetch_players_id(id)))
+            LOOP
+                PERFORM teamcomp_check_or_correct_errors(
+                    inp_id_teamcomp := rec_teamcomp.id,
+                    inp_bool_try_to_correct := TRUE,
+                    inp_bool_notify_user := FALSE);
+            END LOOP;
 
             -- Reset the poaching of the player (after his salary, which uses the affinity)
             UPDATE players_poaching SET
