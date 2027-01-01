@@ -58,7 +58,10 @@ BEGIN
         motivation = clamp(motivation
             + (random() * 20 - 8) -- Random [-8, +12]
             + ((70 - motivation) / 10) -- +7; -3 based on value
-            - ((expenses_missed / expenses_expected) ^ 0.5) * 10 -- Reduce motivation based on expenses_missed
+            -- Unpaid salary, in weeks: -5 for half a week, -10 for a week, -20 for 4 weeks
+            - 10 * LEAST(
+                expenses_missed::float8 / expenses_expected,
+                (expenses_missed::float8 / expenses_expected) ^ 0.5)
             -- Lower motivation if player is being poached
             - players1.affinity_max * (0.1 + RANDOM()) -- Reduce motivation based on the max affinity
             - (players1.poaching_count ^ 0.5) -- Reduce motivation for each poaching attempt
