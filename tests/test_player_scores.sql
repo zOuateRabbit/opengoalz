@@ -9,6 +9,28 @@ CREATE TEMP TABLE p AS
     WHERE id_multiverse = (SELECT MIN(id) FROM multiverses) AND date_death IS NULL
     ORDER BY id LIMIT 200;
 
+-- The short formula of the best score gives the same as the detailed one
+DO $$
+DECLARE
+    difference FLOAT8;
+BEGIN
+    SELECT MAX(ABS(players_calculate_player_best_weight(stats) - (
+        SELECT MAX(total) FROM (
+            SELECT (SELECT SUM(w) FROM UNNEST(players_calculate_player_weight(stats, pos)) AS w) AS total
+            FROM GENERATE_SERIES(1, 14) AS pos) AS positions))) INTO difference
+    FROM (
+        -- Real players, then one for each stat alone
+        SELECT ARRAY[keeper, defense, passes, playmaking, winger, scoring, freekick, motivation, form, experience, 100, stamina]::real[] AS stats
+        FROM players WHERE id IN (SELECT id FROM p)
+        UNION ALL
+        SELECT ARRAY(SELECT CASE WHEN i = stat THEN 100 ELSE 0 END FROM GENERATE_SERIES(1, 12) AS i)::real[]
+        FROM GENERATE_SERIES(1, 7) AS stat
+    ) AS all_stats;
+    IF difference > 0.001 THEN
+        RAISE EXCEPTION 'FAIL: the best score is % away from the detailed one', difference;
+    END IF;
+END $$;
+
 DO $$
 DECLARE
     id_new BIGINT;
