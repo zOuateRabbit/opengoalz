@@ -14,9 +14,10 @@ DECLARE
     loc_matrix_player_stats_right float4[21][12]; -- Matrix to hold player stats [21 players x {keeper, defense, passes, playmaking, winger, scoring, freekick, motivation, form, experience, stamina, energy}]
     loc_array_team_weights_left float4[7]; -- Array for team weights [left defense, central defense, right defense, midfield, left attack, central attack, right attack]
     loc_array_team_weights_right float4[7]; -- Array for team weights [left defense, central defense, right defense, midfield, left attack, central attack, right attack]
-    array_player_stats float4[12]; -- Array for player stats {keeper, defense, passes, playmaking, winger, scoring, freekick, motivation, form, experience, stamina, energy}
-    array_player_weights float4[7]; -- Array for player weights {left defense, central defense, right defense, midfield, left attack, central attack, right attack}
-    energy_coef float4; -- Array for player weights {left defense, central defense, right defense, midfield, left attack, central attack, right attack}
+    loc_array_substitutes_left_before int4[21]; -- The same, before the substitutions of this minute
+    loc_array_substitutes_right_before int4[21];
+    loc_position_weights_left float4[14][7]; -- Weights of each position, without the energy (see simulate_game_position_weights)
+    loc_position_weights_right float4[14][7];
     loc_period_game int; -- The period of the game (e.g., first half, second half, extra time)
     loc_minute_period_start int; -- The minute where the period starts
     loc_minute_period_end int := 0; -- The minute where the period ends
@@ -33,7 +34,6 @@ DECLARE
     minutes_extra_time int8 := 15; -- 15
     penalty_number int8; -- The number of penalties
     context game_context; -- Game context
-    index_player int; -- Index of the player
 BEGIN
     ------------------------------------------------------------------------------------------------------------------------------------------------
     ------------------------------------------------------------------------------------------------------------------------------------------------
@@ -82,80 +82,17 @@ BEGIN
     ------------------------------------------------------------------------------------------------------------------------------------------------
     ------------------------------------------------------------------------------------------------------------------------------------------------
     ------------ Step 2: Check teamcomps
-    ------ Check if there is an error in the left teamcomp
---RAISE NOTICE '###### Game [%] - Checking teamcomps % - %', inp_id_game, rec_game.id_club_left, rec_game.id_club_right;
---RAISE NOTICE '###### Game [%] - Club% [%] VS Club% [%]', inp_id_game, rec_game.id_club_left, (SELECT array_agg(id) FROM players where id_club = rec_game.id_club_left), rec_game.id_club_right, (SELECT array_agg(id) FROM players where id_club = rec_game.id_club_right);
-    BEGIN 
-        ---- If the left teamcomp has an error, then try to correct it
-        IF teamcomp_check_and_try_populate_if_error(
-            inp_id_teamcomp := rec_game.id_teamcomp_club_left)
-        IS NOT TRUE THEN
-            loc_score_left := -1;
-        END IF;
-    EXCEPTION
-        WHEN OTHERS THEN
-            loc_score_left := -1;
-    END;
-    
-    ------ Check if there is an error in the right teamcomp
-    BEGIN
-        ---- If the right teamcomp has an error, then try to correct it
-        IF teamcomp_check_and_try_populate_if_error(
-            inp_id_teamcomp := rec_game.id_teamcomp_club_right)
-        IS NOT TRUE THEN
-            loc_score_right := -1;
-        END IF;
-    EXCEPTION
-        WHEN OTHERS THEN
-            loc_score_right := -1;
-    END;
-
--- RAISE NOTICE 'Game [%] - Club% [% - %] Club%', inp_id_game, rec_game.id_club_left, loc_score_left, loc_score_right, rec_game.id_club_right;
+    ------ Check the line-ups, and repair them if needed
+    IF NOT simulate_game_is_teamcomp_valid(rec_game.id_teamcomp_club_left) THEN
+        loc_score_left := -1;
+    END IF;
+    IF NOT simulate_game_is_teamcomp_valid(rec_game.id_teamcomp_club_right) THEN
+        loc_score_right := -1;
+    END IF;
 
     ------ If one of the clubs is forfeit
     IF loc_score_left = -1 OR loc_score_right = -1 THEN
-        ---- If both clubs are forfeit
-        IF loc_score_left = -1 AND loc_score_right = -1 THEN
-
-            -- Send mails to the clubs
-            INSERT INTO mails (id_club_to, created_at, sender_role, is_game_result, title, message)
-            VALUES
-                (rec_game.id_club_left, rec_game.date_start, 'Referee', TRUE,
-                    'ERROR TEAMCOMP: For ' || string_parser(inp_entity_type := 'idGame', inp_id := rec_game.id) || ' of S' || rec_game.season_number || 'W' || rec_game.week_number,
-                    'We were not able to give a valid teamcomp for the ' || string_parser(inp_entity_type := 'idGame', inp_id := rec_game.id) || ' of S' || rec_game.season_number || 'W' || rec_game.week_number || ' against ' || rec_game.name_club_right || ' but they didnt either, we will see what the league decides but it might end with a draw'),
-                (rec_game.id_club_right, rec_game.date_start, 'Referee', TRUE,
-                    'ERROR TEAMCOMP: For ' || string_parser(inp_entity_type := 'idGame', inp_id := rec_game.id) || ' of S' || rec_game.season_number || 'W' || rec_game.week_number,
-                    'We were not able to give a valid teamcomp for the ' || string_parser(inp_entity_type := 'idGame', inp_id := rec_game.id) || ' of S' || rec_game.season_number || 'W' || rec_game.week_number || ' against ' || rec_game.name_club_left || ' but they didnt either, we will see what the league decides but it might end with a draw');
-
-        ---- If the left club is forfeit
-        ELSEIF loc_score_left = -1 THEN
-            loc_score_right := 3; -- Set the right club as winner by 3-0
-
-            -- Send mails to the clubs
-            INSERT INTO mails (id_club_to, created_at, sender_role, is_game_result, title, message)
-            VALUES
-                (rec_game.id_club_left, rec_game.date_start, 'Referee', TRUE,
-                    'ERROR TEAMCOMP: For ' || string_parser(inp_entity_type := 'idGame', inp_id := rec_game.id) || ' of S' || rec_game.season_number || 'W' || rec_game.week_number,
-                    'We were not able to give a valid teamcomp for the ' || string_parser(inp_entity_type := 'idGame', inp_id := rec_game.id) || ' of S' || rec_game.season_number || 'W' || rec_game.week_number || ' against ' || rec_game.name_club_right || ' is not valid, we will see what the league decides but it might end with a 3-0 defeat'),
-                (rec_game.id_club_right, rec_game.date_start, 'Referee', TRUE,
-                    'ERROR TEAMCOMP: For ' || string_parser(inp_entity_type := 'idGame', inp_id := rec_game.id) || ' of S' || rec_game.season_number || 'W' || rec_game.week_number,
-                    rec_game.name_club_left || ', our opponent for the ' || string_parser(inp_entity_type := 'idGame', inp_id := rec_game.id) || ' of S' || rec_game.season_number || 'W' || rec_game.week_number || ' was not able to give a valid teamcomp, we will see what the league decides but it might end with a 3-0 victory');
-
-        ---- If the right club is forfeit
-        ELSE
-            loc_score_left := 3; -- Set the left club as winner by 3-0
-
-            -- Send mails to the clubs
-            INSERT INTO mails (id_club_to, created_at, sender_role, is_game_result, title, message)
-            VALUES
-                (rec_game.id_club_left, rec_game.date_start, 'Referee', TRUE,
-                    string_parser(inp_entity_type := 'idGame', inp_id := rec_game.id) || ' of S' || rec_game.season_number || 'W' || rec_game.week_number || ': Opponent has no valid teamcomp',
-                    rec_game.name_club_right || ', our opponent for the ' || string_parser(inp_entity_type := 'idGame', inp_id := rec_game.id) || ' of S' || rec_game.season_number || 'W' || rec_game.week_number || ' was not able to give a valid teamcomp, we will see what the league decides but it might end with a 3-0 victory'),
-                (rec_game.id_club_right, rec_game.date_start, 'Referee', TRUE,
-                    string_parser(inp_entity_type := 'idGame', inp_id := rec_game.id) || ' of S' || rec_game.season_number || 'W' || rec_game.week_number || ': Cannot validate teamcomp',
-                    'We were not able to give a valid teamcomp for the ' || string_parser(inp_entity_type := 'idGame', inp_id := rec_game.id) || ' of S' || rec_game.season_number || 'W' || rec_game.week_number || ' against ' || rec_game.name_club_left || ' is not valid, we will see what the league decides but it might end with a 3-0 defeat');
-
-        END IF;
+        SELECT * INTO loc_score_left, loc_score_right FROM simulate_game_forfeit(rec_game, loc_score_left, loc_score_right);
 
     ------ If the game needs to be simulated, then set the initial score
     ELSE
@@ -195,12 +132,9 @@ BEGIN
                 loc_minute_period_end := loc_minute_period_start + minutes_half_time; -- Start minute of the first period
                 loc_minute_period_extra_time := 3 + ROUND(random() * 5); -- Extra time for the period
 
-                ------ Update players energy
-                FOR I IN 1..21 LOOP
-                    ---- Increase energy
-                    loc_matrix_player_stats_left[I][12] := LEAST(100, loc_matrix_player_stats_left[I][12] + 10.0 * (1.0 + loc_matrix_player_stats_left[I][11]/100.0));
-                    loc_matrix_player_stats_right[I][12] := LEAST(100, loc_matrix_player_stats_right[I][12] + 10.0 * (1.0 + loc_matrix_player_stats_right[I][11]/100.0));
-                END LOOP;
+                ------ The players rest
+                loc_matrix_player_stats_left := simulate_game_rest(loc_matrix_player_stats_left, 10.0);
+                loc_matrix_player_stats_right := simulate_game_rest(loc_matrix_player_stats_right, 10.0);
 
             ELSEIF loc_period_game = 3 THEN
                 loc_score_left_previous := COALESCE(rec_game.score_previous_left, 0);
@@ -216,12 +150,9 @@ BEGIN
                 loc_minute_period_end := loc_minute_period_start + minutes_extra_time; -- Start minute of the first period
                 loc_minute_period_extra_time := ROUND(random() * 2); -- Extra time for the period
 
-                ------ Update players energy
-                FOR I IN 1..21 LOOP
-                    ---- Increase energy
-                    loc_matrix_player_stats_left[I][12] := LEAST(100, loc_matrix_player_stats_left[I][12] + 5.0 * (1.0 + loc_matrix_player_stats_left[I][11]/100.0));
-                    loc_matrix_player_stats_right[I][12] := LEAST(100, loc_matrix_player_stats_right[I][12] + 5.0 * (1.0 + loc_matrix_player_stats_right[I][11]/100.0));
-                END LOOP;
+                ------ The players rest
+                loc_matrix_player_stats_left := simulate_game_rest(loc_matrix_player_stats_left, 5.0);
+                loc_matrix_player_stats_right := simulate_game_rest(loc_matrix_player_stats_right, 5.0);
 
             ELSE
                 loc_date_start_period := loc_date_start_period + (15 + loc_minute_period_extra_time) * INTERVAL '1 minute'; -- Start date of the second prolongation is the start date of the first prolongation plus 15 minutes + extra time
@@ -229,175 +160,43 @@ BEGIN
                 loc_minute_period_end := loc_minute_period_start + minutes_extra_time; -- Start minute of the first period
                 loc_minute_period_extra_time := 2 + ROUND(random() * 4); -- Extra time for the period
 
-                ------ Update players energy
-                FOR I IN 1..21 LOOP
-                    ---- Increase energy
-                    loc_matrix_player_stats_left[I][12] := LEAST(100, loc_matrix_player_stats_left[I][12] + 5.0 * (1.0 + loc_matrix_player_stats_left[I][11]/100.0));
-                    loc_matrix_player_stats_right[I][12] := LEAST(100, loc_matrix_player_stats_right[I][12] + 5.0 * (1.0 + loc_matrix_player_stats_right[I][11]/100.0));
-                END LOOP;
+                ------ The players rest
+                loc_matrix_player_stats_left := simulate_game_rest(loc_matrix_player_stats_left, 5.0);
+                loc_matrix_player_stats_right := simulate_game_rest(loc_matrix_player_stats_right, 5.0);
             END IF;
-
-            ------ Cheat CODE to calculate only once
-            ------ Calculate team weights (Array of 7 floats: LeftDefense, CentralDefense, RightDefense, MidField, LeftAttack, CentralAttack, RightAttack)
-            --loc_array_team_weights_left := simulate_game_calculate_game_weights(loc_matrix_player_stats_left, loc_array_substitutes_left);
-            --loc_array_team_weights_right := simulate_game_calculate_game_weights(loc_matrix_player_stats_right, loc_array_substitutes_right);
 
             ------ Iterate through the minutes of the game to generate the events of the game
             FOR loc_minute_game IN loc_minute_period_start..loc_minute_period_end + loc_minute_period_extra_time LOOP
-     
-                ------------------------------------------------------------------------
-                ------------------------------------------------------------------------
-                ------ Substitutions: the orders of the managers
-                IF rec_game.username_club_left IS NOT NULL THEN
-                    loc_array_substitutes_left := simulate_game_handle_orders(
-                        inp_id_game := rec_game.id,
-                        inp_id_club := rec_game.id_club_left,
-                        inp_id_teamcomp := rec_game.id_teamcomp_club_left,
-                        inp_array_players_id := loc_array_players_id_left,
-                        inp_array_substitutes := loc_array_substitutes_left,
-                        inp_period := loc_period_game,
-                        inp_minute := loc_minute_game,
-                        inp_date_start_period := loc_date_start_period,
-                        inp_score := loc_score_left - loc_score_right);
-                ------ The clubs without a manager replace their tired players
-                ELSIF loc_period_game = 2 AND loc_minute_game IN (60, 70, 80) THEN
-                    loc_array_substitutes_left := simulate_game_bot_substitutions(
-                        inp_id_game := rec_game.id,
-                        inp_id_club := rec_game.id_club_left,
-                        inp_array_players_id := loc_array_players_id_left,
-                        inp_array_substitutes := loc_array_substitutes_left,
-                        inp_matrix_player_stats := loc_matrix_player_stats_left,
-                        inp_period := loc_period_game,
-                        inp_minute := loc_minute_game,
-                        inp_date_start_period := loc_date_start_period);
+
+                ------ Substitutions
+                loc_array_substitutes_left_before := loc_array_substitutes_left;
+                loc_array_substitutes_right_before := loc_array_substitutes_right;
+                loc_array_substitutes_left := simulate_game_team_substitutions(
+                    rec_game, TRUE, loc_array_players_id_left, loc_array_substitutes_left, loc_matrix_player_stats_left,
+                    loc_period_game, loc_minute_game, loc_date_start_period, loc_score_left - loc_score_right);
+                loc_array_substitutes_right := simulate_game_team_substitutions(
+                    rec_game, FALSE, loc_array_players_id_right, loc_array_substitutes_right, loc_matrix_player_stats_right,
+                    loc_period_game, loc_minute_game, loc_date_start_period, loc_score_right - loc_score_left);
+
+                ------ Weights of the players, again after a substitution
+                IF loc_position_weights_left IS NULL OR loc_array_substitutes_left IS DISTINCT FROM loc_array_substitutes_left_before THEN
+                    loc_position_weights_left := simulate_game_position_weights(loc_array_players_id_left, loc_array_substitutes_left, loc_matrix_player_stats_left);
+                END IF;
+                IF loc_position_weights_right IS NULL OR loc_array_substitutes_right IS DISTINCT FROM loc_array_substitutes_right_before THEN
+                    loc_position_weights_right := simulate_game_position_weights(loc_array_players_id_right, loc_array_substitutes_right, loc_matrix_player_stats_right);
                 END IF;
 
-                IF rec_game.username_club_right IS NOT NULL THEN
-                    loc_array_substitutes_right := simulate_game_handle_orders(
-                        inp_id_game := rec_game.id,
-                        inp_id_club := rec_game.id_club_right,
-                        inp_id_teamcomp := rec_game.id_teamcomp_club_right,
-                        inp_array_players_id := loc_array_players_id_right,
-                        inp_array_substitutes := loc_array_substitutes_right,
-                        inp_period := loc_period_game,
-                        inp_minute := loc_minute_game,
-                        inp_date_start_period := loc_date_start_period,
-                        inp_score := loc_score_right - loc_score_left);
-                ------ The clubs without a manager replace their tired players
-                ELSIF loc_period_game = 2 AND loc_minute_game IN (60, 70, 80) THEN
-                    loc_array_substitutes_right := simulate_game_bot_substitutions(
-                        inp_id_game := rec_game.id,
-                        inp_id_club := rec_game.id_club_right,
-                        inp_array_players_id := loc_array_players_id_right,
-                        inp_array_substitutes := loc_array_substitutes_right,
-                        inp_matrix_player_stats := loc_matrix_player_stats_right,
-                        inp_period := loc_period_game,
-                        inp_minute := loc_minute_game,
-                        inp_date_start_period := loc_date_start_period);
-                END IF;
-
-                ------ Calculate the weights (Array of 7 floats: LeftDefense, CentralDefense, RightDefense, MidField, LeftAttack, CentralAttack, RightAttack)
-                ---- Initialize the team weights
-                loc_array_team_weights_left := '{100,100,100,100,100,100,100}';
-                loc_array_team_weights_right := '{100,100,100,100,100,100,100}';
-                ---- Loop through the 14 available positions of a game
-                FOR I IN 1..14 LOOP
-
-                    ---- Get the index of the player playing at the position I
-                    index_player := loc_array_substitutes_left[I];
-
-                    ---- If there is a player playing at the position I
-                    IF loc_array_players_id_left[index_player] IS NOT NULL THEN
-                        
-                        -- Fetch the stats of the player {keeper, defense, passes, playmaking, winger, scoring, freekick, motivation, form, experience, stamina, energy}
-                        FOR J IN 1..12 LOOP
-                            array_player_stats[J] := loc_matrix_player_stats_left[index_player][J];
-                        END LOOP;
-
-                        -- Fetch the weights of the player playing at the position I {LeftDefense, CentralDefense, RightDefense, MidField, LeftAttack, CentralAttack, RightAttack}
-                        array_player_weights := players_calculate_player_weight(array_player_stats, I);
-
-                        -- Calculate the energy coefficient of the player
-                        energy_coef := array_player_stats[12] / 100.0;
-
-                        -- Add the player weights to the team weights
-                        FOR J IN 1..7 LOOP
-                            array_player_weights[J] := array_player_weights[J] * energy_coef;
-                            loc_array_team_weights_left[J] := loc_array_team_weights_left[J] + array_player_weights[J];
-                        END LOOP;
-
-                        --Store the player weights in the game_player_stats_all table
-                        INSERT INTO game_player_stats_all (id_game, id_player, position, period, minute, is_left_club_player, weights, sum_weights)
-                        VALUES (
-                            rec_game.id, 
-                            loc_array_players_id_left[index_player], 
-                            I, loc_period_game, loc_minute_game, TRUE, -- Position, period, minute of the game and if the player is from the left club
-                            array_player_weights,
-                            (SELECT SUM(val) FROM unnest(array_player_weights) AS val)
-                        );
-
-                        ---- Increase stats based on the player's position
-                        ---- Reduce energy
-                        loc_matrix_player_stats_left[index_player][12] := GREATEST(0,
-                            loc_matrix_player_stats_left[index_player][12] - 1 + loc_matrix_player_stats_left[index_player][11] / 200.0);
-                        ---- Increase experience
-                        -- loc_matrix_player_stats_left[index_player][10] := LEAST(100,
-                        --     loc_matrix_player_stats_left[index_player][10] + 0.015);
-
-                    END IF;
-
-                    ---- Get the index of the player playing at the position I
-                    index_player := loc_array_substitutes_right[I];
-
-                    ---- If there is a player playing at the position I
-                    IF loc_array_players_id_right[index_player] IS NOT NULL THEN
-                        
-                        -- Fetch the stats of the player {keeper, defense, passes, playmaking, winger, scoring, freekick, motivation, form, experience, stamina, energy}
-                        FOR J IN 1..12 LOOP
-                            array_player_stats[J] := loc_matrix_player_stats_right[index_player][J];
-                        END LOOP;
-
-                        -- Fetch the weights of the player playing at the position I {LeftDefense, CentralDefense, RightDefense, MidField, LeftAttack, CentralAttack, RightAttack}
-                        array_player_weights := players_calculate_player_weight(array_player_stats, I);
-
-                        -- Calculate the energy coefficient of the player
-                        energy_coef := array_player_stats[12] / 100.0;
-
-                        -- Add the player weights to the team weights
-                        FOR J IN 1..7 LOOP
-                            array_player_weights[J] := array_player_weights[J] * energy_coef;
-                            loc_array_team_weights_right[J] := loc_array_team_weights_right[J] + array_player_weights[J];
-                        END LOOP;
-
-                        --Store the player weights in the game_player_stats_all table
-                        INSERT INTO game_player_stats_all (id_game, id_player, position, period, minute, is_left_club_player, weights, sum_weights)
-                        VALUES (
-                            rec_game.id, 
-                            loc_array_players_id_right[index_player], 
-                            I, loc_period_game, loc_minute_game, FALSE, -- Position, period, minute of the game and if the player is from the left club
-                            array_player_weights,
-                            (SELECT SUM(val) FROM unnest(array_player_weights) AS val)
-                        );
-
-                        ---- Increase stats based on the player's position
-                        ---- Reduce energy
-                        loc_matrix_player_stats_right[index_player][12] := GREATEST(0,
-                            loc_matrix_player_stats_right[index_player][12] - 1 + loc_matrix_player_stats_right[index_player][11] / 200.0);
-                        ---- Increase experience
-                        -- loc_matrix_player_stats_right[index_player][10] := LEAST(100,
-                        --     loc_matrix_player_stats_right[index_player][10] + 0.015);
-
-                    END IF;
-
-                END LOOP;
+                ------ Weights of the teams, and energy of the players
+                SELECT * INTO loc_matrix_player_stats_left, loc_array_team_weights_left FROM simulate_game_team_minute(
+                    rec_game.id, TRUE, loc_array_players_id_left, loc_array_substitutes_left, loc_position_weights_left,
+                    loc_period_game, loc_minute_game, loc_matrix_player_stats_left);
+                SELECT * INTO loc_matrix_player_stats_right, loc_array_team_weights_right FROM simulate_game_team_minute(
+                    rec_game.id, FALSE, loc_array_players_id_right, loc_array_substitutes_right, loc_position_weights_right,
+                    loc_period_game, loc_minute_game, loc_matrix_player_stats_right);
 
                 ------ Insert a new row in the game_stats table
                 INSERT INTO game_stats (id_game, period, minute, weights_left, weights_right)
                 VALUES (rec_game.id, loc_period_game, loc_minute_game, loc_array_team_weights_left, loc_array_team_weights_right);
-
-                ------ Calculate team weights (Array of 7 floats: LeftDefense, CentralDefense, RightDefense, MidField, LeftAttack, CentralAttack, RightAttack)
-                -- loc_array_team_weights_left := simulate_game_calculate_game_weights(loc_matrix_player_stats_left, loc_array_substitutes_left);
-                -- loc_array_team_weights_right := simulate_game_calculate_game_weights(loc_matrix_player_stats_right, loc_array_substitutes_right);
 
                 ------ Set the game context
                 context := ROW(
@@ -453,22 +252,17 @@ BEGIN
     END IF; -- End if the game needs to be simulated
 
     ------ Store the players stats
-    FOR I IN 1..21 LOOP
-        IF loc_array_players_id_left[I] IS NOT NULL THEN
-            UPDATE players SET
-                -- training_points_available = training_points_available + 5,
-                energy = loc_matrix_player_stats_left[I][12],
-                experience = loc_matrix_player_stats_left[I][10]
-            WHERE id = loc_array_players_id_left[I];
-        END IF;
-        IF loc_array_players_id_right[I] IS NOT NULL THEN
-            UPDATE players SET
-                -- training_points_available = training_points_available + 5,
-                energy = loc_matrix_player_stats_right[I][12],
-                experience = loc_matrix_player_stats_right[I][10]
-            WHERE id = loc_array_players_id_right[I];
-        END IF;
-    END LOOP;
+    UPDATE players SET
+        energy = stats.energy,
+        experience = stats.experience
+    FROM (
+        SELECT loc_array_players_id_left[i] AS id, loc_matrix_player_stats_left[i][12] AS energy, loc_matrix_player_stats_left[i][10] AS experience
+        FROM generate_series(1, 21) AS i
+        UNION ALL
+        SELECT loc_array_players_id_right[i], loc_matrix_player_stats_right[i][12], loc_matrix_player_stats_right[i][10]
+        FROM generate_series(1, 21) AS i
+    ) AS stats
+    WHERE players.id = stats.id;
 
     ------------ Store the results
     ------ Store the score
