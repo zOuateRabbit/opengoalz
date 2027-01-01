@@ -1,6 +1,6 @@
-CREATE OR REPLACE FUNCTION public.get_player_name(id_player bigint)
-RETURNS text
-LANGUAGE plpgsql
+CREATE OR REPLACE FUNCTION public.player_get_full_name(id_player bigint)
+ RETURNS text
+ LANGUAGE plpgsql
 AS $function$
 DECLARE
     player_name text;

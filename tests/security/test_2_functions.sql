@@ -73,7 +73,7 @@ DECLARE
 BEGIN
     FOREACH attempt IN ARRAY ARRAY[
         'CALL main_cron()',
-        'SELECT reset_project()',
+        'CALL clean_data()',
         'SELECT check_user_is(''security_test_b'')',
         format('SELECT club_create_players(%s)', club_b),
         format('SELECT transfers_handle_new_bid(%s, %s, 2000)', player_c, club_a),

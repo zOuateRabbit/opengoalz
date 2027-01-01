@@ -11,6 +11,7 @@ and a game engine written in PL/pgSQL inside a self-hosted Supabase. See
 | `lib/` | The Flutter app. It reads and writes the database directly, through `operationInDB` (`lib/postgresql_requests.dart`) |
 | `sql/functions/`, `sql/triggers/`, `sql/users/` | The game engine: the source of each function, one per file |
 | `sql/migrations/` | What was applied to the database, in order. Applied by hand |
+| `sql/archive/` | Functions removed from the database, kept to read them: not to run |
 | `sql/dump/` | Schema dump of January 2026: out of date, the live database is right |
 | `tests/` | SQL tests. `test/` has the Dart ones |
 

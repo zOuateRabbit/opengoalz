@@ -74,7 +74,7 @@ BEGIN
         'INSERT INTO public.mails (title, message) VALUES (''x'', ''x'')',
         'SELECT message FROM public.mails LIMIT 1',
         'SELECT credits_available FROM public.profiles LIMIT 1',
-        'SELECT public.reset_project()',
+        'CALL public.clean_data()',
         'CALL public.main_cron()'
     ] LOOP
         BEGIN

@@ -40,3 +40,29 @@ RETURN NULL;
 END;
 $function$
 ;
+
+-- Create the trigger
+DROP TRIGGER IF EXISTS trg_update_performance_score ON players;
+
+CREATE TRIGGER trg_update_performance_score
+AFTER INSERT OR UPDATE OF
+    keeper,
+    defense,
+    playmaking,
+    passes,
+    scoring,
+    freekick,
+    winger,
+    motivation,
+    form,
+    stamina,
+    experience,
+    loyalty,
+    leadership,
+    discipline,
+    communication,
+    composure,
+    teamwork
+ON players
+FOR EACH ROW
+EXECUTE FUNCTION public.trigger_players_stats_update_recalculate_all();

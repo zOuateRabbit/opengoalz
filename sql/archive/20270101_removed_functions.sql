@@ -1,4 +1,322 @@
--- DROP FUNCTION public.simulate_game_main(int8);
+-- The functions removed by sql/migrations/20270101_remove_old_functions.sql, as
+-- they were in the live database. Nothing used them. Only kept to read them or
+-- to bring one back: don't run this whole file.
+
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $function$
+DECLARE
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        -- Handle user creation
+        INSERT INTO public.profiles(uuid_user, username, email)
+        VALUES (NEW.id, NEW.raw_user_meta_data->>'username', NEW.email);
+
+        ---- Log user history
+        INSERT INTO public.profile_events (uuid_user, description)
+        VALUES (NEW.id, 'User created with username: ' || NEW.raw_user_meta_data->>'username');
+
+        RETURN NEW;
+    ELSIF TG_OP = 'DELETE' THEN
+
+        ---- Remove the user from the clubs and players table
+        -- UPDATE public.clubs
+        -- SET username = NULL
+        -- WHERE username = SELECT username FROM public.profiles WHERE uuid_user = OLD.id;
+
+        -- UPDATE public.players
+        -- SET username = NULL
+        -- WHERE username = SELECT username FROM public.profiles WHERE uuid_user = OLD.id;
+
+        ---- Handle user deletion
+        DELETE FROM public.profiles WHERE uuid_user = OLD.id;
+
+        ---- Log user history
+        INSERT INTO public.profile_events (uuid_user, description)
+        VALUES (OLD.id, 'User deleted with username: ' || (SELECT username FROM public.profiles WHERE uuid_user = OLD.id));
+
+        RETURN OLD;
+    END IF;
+END;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.initialize_leagues_teams_and_players()
+ RETURNS void
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+    multiverse RECORD; -- Record for the multiverses loop
+    game RECORD; -- Record for the game loop
+    continent public.continents; -- Continent loop
+    max_level_league INT8 := 2; -- Maximum level of the leagues to create
+    loc_id_league INT8; -- Temporary variable to store the id of the newly created leagues
+BEGIN
+
+    -- Loop throuh all multiverses
+    FOR multiverse IN (SELECT * FROM multiverses ORDER BY id) LOOP
+    
+        -- Create the 6 international leagues
+        FOR I IN 1..6 LOOP
+            INSERT INTO leagues (id_multiverse, season_number, continent, level, number, name, id_upper_league, cash_last_season)
+            VALUES (multiverse.id, multiverse.season_number, NULL, 0, I, 
+                CASE
+                    WHEN I=1 THEN 'Champions'
+                    WHEN I=2 THEN '2nd'
+                    WHEN I=3 THEN '3rd'
+                    ELSE I || 'th'
+                END || ' International Cup',
+                NULL, 0);
+        END LOOP;
+        
+        -- Loop through the continents to create the master league of each continent
+        FOR continent IN (SELECT unnest FROM unnest(enum_range(NULL::public.continents))
+            WHERE unnest != 'Antarctica') LOOP
+
+            loc_id_league := leagues_create_league( -- Function to create new league
+                inp_id_multiverse := multiverse.id, -- Id of the multiverse
+                inp_season_number := multiverse.season_number, -- Season number
+                inp_continent := continent, -- Continent of the league
+                inp_level := 1, -- Level of the league
+                inp_number := 1, -- Number of the league
+                inp_id_upper_league := NULL); -- Id of the upper league
+
+            -- Create its lower leagues until max level reached
+            PERFORM leagues_create_lower_leagues( -- Function to create the lower leagues
+                inp_id_upper_league := loc_id_league, -- Id of the upper league
+                inp_max_level := max_level_league); -- Maximum level of the league to create
+
+        END LOOP; -- End of the loop through continents
+        
+        -- Generate the games_teamcomp and the games of the season 
+        PERFORM main_generate_games_and_teamcomps(
+            inp_id_multiverse := multiverse.id,
+            inp_season_number := multiverse.season_number,
+            inp_date_start := multiverse.date_season_start);
+
+        UPDATE leagues SET is_finished = TRUE WHERE id_multiverse = multiverse.id;
+        -- Populate the league games of this season
+        FOR game IN (
+            SELECT * FROM games
+                WHERE id_multiverse = multiverse.id
+                AND season_number = multiverse.season_number
+                AND week_number <= 10
+        ) LOOP
+
+            -- Populate the game with the clubs
+            PERFORM main_populate_game(game);
+
+        END LOOP; -- End of the game loop
+
+        UPDATE leagues SET is_finished = NULL WHERE id_multiverse = multiverse.id;
+
+        -- Generate the games_teamcomp and the games of the season 
+        PERFORM main_generate_games_and_teamcomps(
+            inp_id_multiverse := multiverse.id,
+            inp_season_number := multiverse.season_number + 1,
+            inp_date_start := multiverse.date_season_end);
+        
+    END LOOP; -- End of the loop through multiverses
+
+END;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.is_player_in_teamcomp(inp_id_player bigint, inp_id_game bigint)
+ RETURNS boolean
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+    -- Check if the player is present in any of the available positions
+    IF EXISTS (
+        SELECT 1
+        FROM public.games_team_comp
+        WHERE id_game = inp_id_game
+          AND (idgoalkeeper = inp_id_player 
+                OR idleftbackwinger = inp_id_player 
+                OR idleftcentralback = inp_id_player 
+                OR idcentralback = inp_id_player 
+                OR idrightcentralback = inp_id_player 
+                OR idrightbackwinger = inp_id_player 
+                OR idleftwinger = inp_id_player 
+                OR idleftmidfielder = inp_id_player 
+                OR idcentralmidfielder = inp_id_player 
+                OR idrightmidfielder = inp_id_player 
+                OR idrightwinger = inp_id_player 
+                OR idleftstriker = inp_id_player 
+                OR idcentralstriker = inp_id_player 
+                OR idrightstriker = inp_id_player 
+                OR idsub1 = inp_id_player 
+                OR idsub2 = inp_id_player 
+                OR idsub3 = inp_id_player 
+                OR idsub4 = inp_id_player 
+                OR idsub5 = inp_id_player 
+                OR idsub6 = inp_id_player)
+    ) THEN
+        RETURN TRUE;
+    ELSE
+        RETURN FALSE;
+    END IF;
+END;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.multiverse_before_delete()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+    RAISE NOTICE 'Starting controlled deletion for multiverse % (%)', OLD.id, OLD.name;
+    
+    -- Lock the multiverse table to prevent concurrent operations
+    LOCK TABLE multiverses IN SHARE MODE;
+    RAISE NOTICE 'Acquired exclusive lock on multiverses table';
+    
+    DELETE from games WHERE id_multiverse = OLD.id;
+    -- DELETE from players WHERE id_multiverse = OLD.id;
+    DELETE from clubs WHERE id_multiverse = OLD.id;
+    
+    -- The original DELETE statement will handle the multiverse row itself
+    RAISE NOTICE 'Finished cleaning up data for multiverse % (%)', OLD.id, OLD.name;
+    
+    -- Return OLD to allow the original DELETE to proceed
+    RETURN OLD;
+END;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.players_check_club_players_count_no_less_than_16()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+    IF (SELECT COUNT(*) FROM players
+        WHERE id_club = NEW.id_club
+        AND date_bid_end IS NULL
+    ) <= 16 THEN
+        RAISE EXCEPTION 'A club cannot have less than 16 players, cannot put to sell or fire player';
+    END IF;
+    RETURN NEW;
+END;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.players_pay_expenses_missed()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+    expenses_missed_being_payed integer;
+BEGIN
+    -- Calculate missed expenses being paid
+    expenses_missed_being_payed := NEW.expenses_missed_payed - OLD.expenses_missed_payed;
+
+    -- Check if the club has enough cash to pay the missed expenses
+    IF (SELECT cash FROM clubs WHERE id = NEW.id_club) < expenses_missed_being_payed THEN
+        RAISE EXCEPTION 'Club [%] does not have enough cash to pay the [%] missed expenses of player [%]', NEW.id_club, expenses_missed_being_payed, NEW.id;
+    END IF;
+
+    -- Deduct the missed expenses from the club's cash
+    UPDATE clubs
+    SET cash = cash - expenses_missed_being_payed
+    WHERE id = NEW.id_club;
+
+    -- Reduce the expenses_missed
+    --UPDATE players SET
+    --    expenses_missed = expenses_missed - expenses_missed_being_payed
+    --    expenses
+
+    RETURN NEW;
+END;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.simulate_game_fetch_player_for_event(inp_array_player_ids bigint[], inp_array_multiplier double precision[] DEFAULT '{1,1,1,1,1,1,1,1,1,1,1,1,1,1}'::double precision[])
+ RETURNS bigint
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+    loc_sum float8 := 0; -- Sum of the multipliers
+    loc_cumulative_prob float8 := 0; -- Cumulative probability
+    loc_random_value float8; -- Random value
+    I int8; -- Index for the loop
+BEGIN
+
+    -- Calculate the sum of the weights
+    FOR I IN 1..14 LOOP
+        loc_sum := loc_sum + inp_array_multiplier[I];
+    END LOOP;
+
+    -- Generate random value and select player
+    loc_random_value := random();
+    FOR I IN 1..14 LOOP
+        loc_cumulative_prob := loc_cumulative_prob + (inp_array_multiplier[I] / loc_sum);
+        IF loc_random_value <= loc_cumulative_prob THEN
+            RETURN I;
+            EXIT;
+        END IF;
+    END LOOP;
+
+    RETURN NULL;
+END;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.simulate_game_minute_new(INOUT inp_rec_game record)
+ RETURNS record
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+    loc_goal_opportunity float4; -- Probability of opportunity
+    loc_team_left_goal_opportunity float4; -- Probability of left team opportunity
+    is_goal boolean;
+BEGIN
+
+RAISE NOTICE 'inp_rec_game= %', inp_rec_game;
+
+    loc_goal_opportunity = 0.05; -- Probability of a goal opportunity
+    loc_goal_opportunity = 1.0; -- Probability of a goal opportunity
+    -- loc_goal_opportunity = 0.00; -- Probability of a goal opportunity (for having 0-0 scores)
+
+RAISE NOTICE '### loc_team_left_goal_opportunity: % VS %', inp_rec_game.weights_left[4], inp_rec_game.weights_right[4];
+    loc_team_left_goal_opportunity = LEAST(GREATEST((inp_rec_game.weights_left[4] / inp_rec_game.weights_right[4]) - 0.5, 0.2), 0.8);
+RAISE NOTICE '### loc_team_left_goal_opportunity: %', loc_team_left_goal_opportunity;
+    IF random() < loc_goal_opportunity THEN -- Simulate an opportunity
+    
+        IF random() < loc_team_left_goal_opportunity THEN -- Simulate an opportunity for the left team
+            -- is_goal := simulate_game_goal_opportunity(
+            --     inp_rec_game := inp_rec_game,
+            --     context := context,
+            --     is_left_club := TRUE
+            -- );
+
+            -- IF is_goal THEN
+                inp_rec_game.score_left := inp_rec_game.score_left + 1;
+RAISE NOTICE '### GOAL LEFT';
+RAISE NOTICE 'DURING: Game [%] - [% - %]', inp_rec_game.id, inp_rec_game.score_left, inp_rec_game.score_right;
+
+            -- END IF;
+        ELSE -- Simulate an opportunity for the right team
+            -- is_goal := simulate_game_goal_opportunity(
+            --     inp_rec_game := inp_rec_game,
+            --     context := context,
+            --     is_left_club := FALSE
+            -- );
+
+            -- IF is_goal THEN
+                inp_rec_game.score_right := inp_rec_game.score_right + 1;
+RAISE NOTICE '### GOAL RIGHT';
+RAISE NOTICE 'DURING: Game [%] - [% - %]', inp_rec_game.id, inp_rec_game.score_left, inp_rec_game.score_right;
+            -- END IF;
+        END IF;
+    END IF;
+
+END;
+$function$
+;
 
 CREATE OR REPLACE FUNCTION public.simulate_game_speedy(inp_id_game bigint)
  RETURNS void
@@ -485,3 +803,177 @@ BEGIN
 END;
 $function$
 ;
+
+CREATE OR REPLACE FUNCTION public.simulate_week_games(multiverse record, inp_season_number bigint, inp_week_number bigint)
+ RETURNS boolean
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+    league RECORD; -- Record for the leagues loop
+    club RECORD; -- Record for the clubs loop
+    game RECORD; -- Record for the game loop
+    is_league_game_finished bool; -- If a game from the league was played, recalculate the rankings
+    pos integer; -- Position in the league
+BEGIN
+
+    ------------ Loop through all leagues of the multiverse
+    FOR league IN (
+        SELECT * FROM leagues WHERE id_multiverse = multiverse.id)
+    LOOP
+
+        ------ Loop through the games that need to be played for the current week of the current league
+        FOR game IN
+            (SELECT id FROM games
+                WHERE id_league = league.id
+                AND date_end IS NULL
+                AND season_number <= inp_season_number
+                AND week_number <= inp_week_number
+                AND now() > date_start
+                ORDER BY season_number, week_number, id)
+        LOOP
+
+            -- Simulate the game
+            PERFORM simulate_game_main(inp_id_game := game.id);
+        
+        END LOOP; -- End of the loop of the games simulation
+
+        -- Set to FALSE by default
+        is_league_game_finished := FALSE;
+
+        ------ Loop through the games that are finished for the current week of the current league
+        FOR game IN
+            (SELECT id FROM games
+                WHERE id_league = league.id
+                AND now() >= date_end
+                AND is_playing = TRUE
+                AND season_number <= inp_season_number
+                AND week_number <= inp_week_number
+                ORDER BY id)
+        LOOP
+            PERFORM simulate_game_set_is_played(inp_id_game := game.id);
+
+            -- Say that a game from the league was finished
+            is_league_game_finished := TRUE;
+        
+        END LOOP; -- End of the loop of the games simulation
+
+        -- If a game from the league was played, recalculate the rankings
+        IF is_league_game_finished = TRUE THEN
+            -- Calculate rankings for normal leagues
+            IF league.LEVEL > 0 AND multiverse.week_number <= 10 THEN
+                -- Calculate rankings for each clubs in the league
+                pos := 1;
+                FOR club IN
+                    (SELECT * FROM clubs
+                        WHERE id_league = league.id
+                        ORDER BY league_points DESC,
+                            (league_goals_for - league_goals_against) DESC,
+                            pos_last_season,
+                            created_at ASC)
+                LOOP
+                    -- Update the position in the league of this club
+                    UPDATE clubs
+                        SET pos_league = pos
+                        WHERE id = club.id;
+
+                    -- Update the leagues rankings
+                    UPDATE leagues
+                        SET id_clubs[pos] = club.id,
+                        points[pos] = club.league_points
+                        WHERE id = league.id;
+
+                    -- Update the position
+                    pos := pos + 1;
+                    
+                END LOOP; -- End of the loop through clubs
+            END IF; -- End of the calculation of the rankings of the normal leagues
+        END IF; -- End of the check if a game from the league was played
+    END LOOP; -- End of the loop through leagues
+
+    ------ If all games of the week are finished, return TRUE
+    IF (
+        -- Check if there are games from the current week that are not finished
+        SELECT COUNT(id)
+        FROM games
+        WHERE is_playing <> FALSE
+        AND season_number = inp_season_number
+        AND week_number = inp_week_number) > 0
+    THEN
+        RETURN FALSE;
+    ELSE
+        RETURN TRUE;
+    END IF;
+    
+END;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.teamcomp_fetch_players(inp_id_teamcomp bigint)
+ RETURNS TABLE(position_id integer, position_name text, players_coef double precision[], id_players bigint, full_name text, subs integer, players_stats double precision[], players_stats_other double precision[])
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+    RETURN QUERY
+    WITH teamcomp AS (
+        SELECT
+            UNNEST(ARRAY[
+                gt.idgoalkeeper,
+                gt.idleftbackwinger,
+                gt.idleftcentralback,
+                gt.idcentralback,
+                gt.idrightcentralback,
+                gt.idrightbackwinger,
+                gt.idleftwinger,
+                gt.idleftmidfielder,
+                gt.idcentralmidfielder,
+                gt.idrightmidfielder,
+                gt.idrightwinger,
+                gt.idleftstriker,
+                gt.idcentralstriker,
+                gt.idrightstriker,
+                gt.idsub1,
+                gt.idsub2,
+                gt.idsub3,
+                gt.idsub4,
+                gt.idsub5,
+                gt.idsub6
+            ]) AS id_players,
+            UNNEST(ARRAY[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]) AS position_id -- Match positions
+        FROM games_teamcomp gt
+        WHERE gt.id = inp_id_teamcomp
+    )
+    SELECT
+        teamcomp.position_id,
+        games_possible_position.position_name,
+        games_possible_position.coefs::double precision[] AS players_coef,
+        teamcomp.id_players,
+        (players.first_name || ' ' || players.last_name) AS full_name,
+        teamcomp.position_id AS subs,
+        ARRAY[
+            COALESCE(players.keeper, 0),
+            COALESCE(players.defense, 0),
+            COALESCE(players.passes, 0),
+            COALESCE(players.playmaking, 0),
+            COALESCE(players.winger, 0),
+            COALESCE(players.scoring, 0),
+            COALESCE(players.freekick, 0)
+        ] AS players_stats,
+        ARRAY[
+            COALESCE(players.motivation, 0),
+            COALESCE(players.form, 0),
+            COALESCE(players.experience, 0),
+            COALESCE(players.energy, 0),
+            COALESCE(players.stamina, 0)
+        ] AS players_stats_other
+    FROM
+        teamcomp
+    JOIN
+        games_possible_position ON teamcomp.position_id = games_possible_position.id
+    LEFT JOIN
+        players ON teamcomp.id_players = players.id
+    ORDER BY
+        teamcomp.position_id;
+END;
+$function$
+;
+
