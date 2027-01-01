@@ -1,6 +1,4 @@
--- DROP FUNCTION public.random_selection_of_index_from_array_with_weight(_float8, int4);
-
-CREATE OR REPLACE FUNCTION public.random_selection_of_index_from_array_with_weight(inp_array_weights double precision[], inp_additionnal_weight integer DEFAULT 0)
+CREATE OR REPLACE FUNCTION public.random_selection_of_index_from_array_with_weight(inp_array_weights real[], inp_additionnal_weight integer DEFAULT 0)
  RETURNS bigint
  LANGUAGE plpgsql
 AS $function$
@@ -15,7 +13,7 @@ BEGIN
     FOR I IN 1..array_length(inp_array_weights, 1) LOOP
         ---- Check if the weight is negative
         IF inp_array_weights[I] < 0 THEN
-            RAISE EXCEPTION 'Function random_selection_of_index_from_array_with_weight has a negative weight at index %', I;
+            RAISE EXCEPTION 'Selection of index from weighted array ==> a negative weight at index % for %', I, inp_array_weights;
         END IF;
         ---- Add the weight to the sum
         loc_sum := loc_sum + inp_array_weights[I];
@@ -25,7 +23,7 @@ BEGIN
     loc_sum := loc_sum + inp_additionnal_weight;
 
     IF loc_sum = 0 THEN
-        RAISE EXCEPTION 'Function random_selection_of_index_from_array_with_weight has a total sum of 0 (division by 0), cannot fetch an index';
+        RAISE EXCEPTION 'Total sum of 0 (division by 0), cannot fetch an index: %', inp_array_weights;
     END IF;
 
     ------ Generate random value

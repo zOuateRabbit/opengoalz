@@ -1,5 +1,5 @@
 CREATE OR REPLACE PROCEDURE public.clean_multiverse_to_delete()
-LANGUAGE plpgsql
+ LANGUAGE plpgsql
 AS $procedure$
 DECLARE
     v_multiverse_record RECORD;
@@ -52,6 +52,8 @@ BEGIN
         ---------------------------------------------------------------------------
         v_step_start_time := clock_timestamp();
         RAISE WARNING '%: Deleting players...', clock_timestamp();
+-- Kill players before delete because of cascade delete errors
+update players set date_death = now() where id_multiverse=v_multiverse_record.id;
         LOOP
             DELETE FROM players
             WHERE id IN (
@@ -100,4 +102,5 @@ BEGIN
         RAISE WARNING '%: Multiverse % deleted successfully. Total duration: %', clock_timestamp(), v_multiverse_record.id, clock_timestamp() - v_start_time;
     END LOOP;
 END;
-$procedure$;
+$procedure$
+;
