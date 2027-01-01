@@ -61,7 +61,7 @@ END IF;
                                 AND pos_league = (
                                     SELECT number FROM leagues WHERE id = loc_array_id_leagues[I]
                                 )
-                                ORDER BY league_points
+                                ORDER BY league_points, id -- The id for the ties: this runs once per game, and must give the same order
                         ) AS clubs_ids;
 
                     -- Otherwise it's the last part of the intercontinetal cup games so we rank the clubs
@@ -112,7 +112,7 @@ SELECT array_agg(id_club) INTO loc_array_selected_id_clubs FROM (
     SELECT games_with_points.*, league_points AS previous_league_points
     FROM games_with_points
     JOIN clubs ON clubs.id = games_with_points.id_club
-    ORDER BY total_points DESC, goal_average DESC, goals_for DESC, goals_against, previous_league_points DESC
+    ORDER BY total_points DESC, goal_average DESC, goals_for DESC, goals_against, previous_league_points DESC, id_club
 ) as subquery;
 
 --raise notice 'OUTPUT OF BIG FAT loc_array_selected_id_clubs = %',loc_array_selected_id_clubs;
